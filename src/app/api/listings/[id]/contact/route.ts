@@ -1,0 +1,53 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const body = await req.json().catch(() => ({}));
+    const channel = body.channel === 'telegram' ? 'TELEGRAM' : 'PHONE';
+
+    // Atomically increment contactClicks count on listing
+    const listing = await prisma.listing.update({
+      where: { id },
+      data: {
+        contactClicks: { increment: 1 },
+      },
+      select: {
+        id: true,
+        contactClicks: true,
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            telegramUsername: true,
+            region: true,
+          },
+        },
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      channel,
+      contactClicks: listing.contactClicks,
+      seller: {
+        name: listing.seller.name,
+        phone: listing.seller.phone,
+        telegramUsername: listing.seller.telegramUsername,
+        region: listing.seller.region,
+      },
+    });
+  } catch (error) {
+    console.error('Contact click error:', error);
+    return NextResponse.json(
+      { error: 'Bog‘lanish ma’lumotlarini olishda xatolik' },
+      { status: 500 }
+    );
+  }
+}
+

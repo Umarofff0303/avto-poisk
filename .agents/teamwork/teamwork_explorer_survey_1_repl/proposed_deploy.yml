@@ -1,0 +1,44 @@
+name: Production Deployment to AWS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to AWS EC2 / Lightsail
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Execute remote SSH deployment commands
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          port: ${{ secrets.AWS_PORT || 22 }}
+          script_stop: true
+          script: |
+            echo "🚀 Starting AvtoPoisk deployment on AWS..."
+            cd /home/ubuntu/avtopoisk || (echo "Directory not found, cloning..." && git clone https://github.com/${{ github.repository }}.git /home/ubuntu/avtopoisk && cd /home/ubuntu/avtopoisk)
+
+            # 1. Pull latest commit from main
+            git fetch --all
+            git reset --hard origin/main
+
+            # 2. Rebuild and launch production docker containers
+            docker compose -f docker-compose.prod.yml up -d --build
+
+            # 3. Execute Prisma database schema migrations
+            echo "📦 Running Prisma migrations..."
+            docker compose -f docker-compose.prod.yml exec -T app npx prisma migrate deploy
+
+            # 4. Cleanup old dangling images
+            docker image prune -f
+
+            echo "✅ AvtoPoisk deployment completed successfully!"
+
