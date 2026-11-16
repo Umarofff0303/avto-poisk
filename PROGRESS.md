@@ -116,3 +116,40 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm run build` → 28 ta route muvaffaqiyatli build bo‘ldi
   - `find src/components -type f | sort` → faqat mos sub-papkalarda, ildizda fayl yo‘q
 - **Ochiq muammolar / keyingi qadam:** Bosqich 3 to‘liq yakunlandi. Keyingi qadam: **Bosqich 4 — Telegram bot, PartRequest va SSE (asosiy oqim)**.
+
+---
+
+## [Bosqich 4] Telegram Bot, PartRequest va SSE (asosiy oqim) — 2026-11-16
+- **Nima qilindi:**
+  - **4.1 Bot ishga tushirish (grammY):**
+    - `scripts/bot-dev.ts` yaratildi (`npm run bot:dev`): long polling boshlanishidan oldin `deleteWebhook({ drop_pending_updates: true })` chaqiradi.
+    - `scripts/set-webhook.ts` yaratildi (`npm run bot:webhook`): prod muhitda secret token bilan webhook o‘rnatadi.
+    - `src/lib/telegram-bot.ts`: `isBotConfigured` tekshiruvi ulandi, token bo‘lmaganda ilova qulamaydi (disabled log rejimida ishlaydi).
+    - `/start`: salomlashish va Mini App ochish inline tugmasi.
+  - **4.2 PartRequest yaratilganda tarqatish:**
+    - `src/app/api/requests/route.ts`: Yangi qism so‘rovi yaratilganda so‘rovdagi mashina brendiga mos sotuvchilarga fon rejimida (asinxron) Telegram xabari tarqatiladi.
+    - Telegram tezlik chegarasi: xabarlar orasida 40ms kechikish (~25 xabar/sek) bilan yuboriladi.
+    - `403` (bot bloklangan) xatoligida sotuvchining `telegramId` si `null` qilinadi.
+    - Xabarda `💰 Narx taklif qilish` (`callback_data: "offer:<requestId>"` - 64 baytdan kichik) va `📱 Mini App-da ko‘rish` inline tugmalari mavjud.
+  - **4.3 Narx taklif qilish oqimi:**
+    - `src/lib/offer-parser.ts`: `parseOfferPrice` funksiyasi yaratildi (`250000`, `250 000`, `250000 so'm`, `20$`, `20 usd`, `25.5$` kabilarni to‘g‘ri ajratadi).
+    - `tests/offer-parser.test.ts`: barcha valyuta va son formatlari bo‘yicha to‘liq unit testlar yozildi (4/4 yashil).
+    - `src/lib/telegram-bot.ts`: `offer:<requestId>` callback bosilganda Redis’da `tg:offer:<telegramId>` (TTL 10 daqiqa) holat saqlanadi. Sotuvchi narx yozib yuborganida `RequestOffer` jadvaliga narx yoziladi (ikkala valyutada CBU kursi bilan saqlanadi), Redis holati tozalanadi va xaridorga SSE orqali `OFFER_SUBMITTED` hodisasi yuboriladi.
+  - **4.4 SSE (`/api/requests/[id]/stream`):**
+    - `src/app/api/requests/[id]/stream/route.ts` yaratildi: `dynamic = 'force-dynamic'`, `runtime = 'nodejs'`, `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `Connection: keep-alive`, `X-Accel-Buffering: no`.
+    - Har 20 soniyada heartbeat (`: ping\n\n`) yuboriladi.
+    - Redis Pub/Sub va mahalliy EventEmitter orqali xaridor va adminga real vaqtda takliflar yetkaziladi, `abort` da resurslar to‘liq tozalanadi (xotira oqishi oldi olindi).
+    - `src/app/requests/[id]/page.tsx`: `/api/requests/${requestId}/stream` ga ulandi va qayta ulanganda o‘tkazib yuborilgan takliflarni avtomatik sinxronlash qo‘shildi.
+  - **4.5 Yo‘riqnoma:**
+    - `docs/TELEGRAM_SETUP.md` fayli yaratildi: BotFather, token, HTTPS tunnel (cloudflared/ngrok), Mini App, menyu tugmasi va E2E test bo‘yicha to‘liq qo‘llanma.
+- **O‘zgargan fayllar:**
+  - `src/lib/offer-parser.ts`, `tests/offer-parser.test.ts`, `tests/part-request-bot-flow.test.ts`
+  - `src/lib/telegram-bot.ts`, `src/app/api/requests/route.ts`
+  - `src/app/api/requests/[id]/stream/route.ts`, `src/app/requests/[id]/page.tsx`
+  - `scripts/bot-dev.ts`, `scripts/set-webhook.ts`, `package.json`, `docs/TELEGRAM_SETUP.md`
+- **Tekshiruv (buyruq → natija):**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm run lint` → 0 xato (yashil)
+  - `npm test` → 13 ta to‘plam, 61 ta test muvaffaqiyatli o‘tdi (yashil)
+  - `npm run build` → 28 ta route va yangi SSE stream route muvaffaqiyatli build bo‘ldi
+- **Ochiq muammolar / keyingi qadam:** Bosqich 4 to‘liq yakunlandi. Keyingi qadam: **Bosqich 5 — Qidiruv (Meilisearch)**.

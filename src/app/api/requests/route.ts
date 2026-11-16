@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
     });
 
     // 4. Send Telegram Bot notification with WebApp Inline button to matching sellers
-    // Run asynchronously without blocking response
+    // Run asynchronously without blocking response with rate limiting (~25 msgs/sec)
     (async () => {
       for (const seller of matchingSellers) {
         if (seller.telegramId) {
@@ -142,6 +142,8 @@ export async function POST(req: NextRequest) {
             condition: partRequest.condition,
             region: partRequest.region,
           });
+          // Throttle to prevent Telegram 429 rate limit (~25 messages/second)
+          await new Promise((resolve) => setTimeout(resolve, 40));
         }
       }
     })().catch((botErr) => console.error('Error during Telegram broadcast:', botErr));

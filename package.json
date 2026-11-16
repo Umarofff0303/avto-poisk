@@ -18,7 +18,9 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "dev:setup": "npm run db:up && npm run db:migrate && npm run db:seed",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "bot:dev": "tsx scripts/bot-dev.ts",
+    "bot:webhook": "tsx scripts/set-webhook.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

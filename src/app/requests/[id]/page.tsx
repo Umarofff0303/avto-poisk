@@ -79,7 +79,8 @@ export default function LivePartRequestPage({
 
   // 2. Real-Time SSE Listener for Live Offers
   useEffect(() => {
-    const eventSource = new EventSource('/api/realtime');
+    const streamUrl = `/api/requests/${requestId}/stream`;
+    const eventSource = new EventSource(streamUrl);
 
     eventSource.addEventListener('OFFER_SUBMITTED', (event: MessageEvent) => {
       try {
@@ -101,7 +102,13 @@ export default function LivePartRequestPage({
     });
 
     eventSource.onerror = () => {
-      // Automatic browser SSE reconnection
+      // Automatic browser SSE reconnection: sync missed offers
+      fetch(`/api/requests/${requestId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.offers) setOffers(data.offers);
+        })
+        .catch(() => {});
     };
 
     return () => {
