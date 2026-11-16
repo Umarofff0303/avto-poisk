@@ -23,8 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
-# keep .env and .env.example if needed, but exclude sensitive local files
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo

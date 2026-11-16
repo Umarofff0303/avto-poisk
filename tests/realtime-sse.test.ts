@@ -3,7 +3,7 @@ import { publishRealtimeEvent, subscribeToRealtimeEvents, RealtimeEvent } from '
 
 describe('Real-Time SSE & Redis Pub/Sub Event System', () => {
   it('delivers PART_REQUEST_CREATED event to subscribed listeners', async () => {
-    let receivedEvent: RealtimeEvent | null = null;
+    let receivedEvent: any = null;
 
     const unsubscribe = subscribeToRealtimeEvents((event) => {
       if (event.type === 'PART_REQUEST_CREATED') {
@@ -35,7 +35,7 @@ describe('Real-Time SSE & Redis Pub/Sub Event System', () => {
   });
 
   it('delivers OFFER_SUBMITTED event to targeted buyer', async () => {
-    let receivedEvent: RealtimeEvent | null = null;
+    let receivedEvent: any = null;
 
     const unsubscribe = subscribeToRealtimeEvents((event) => {
       if (event.type === 'OFFER_SUBMITTED') {
