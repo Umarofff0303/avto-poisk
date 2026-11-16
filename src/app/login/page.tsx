@@ -23,12 +23,23 @@ function LoginForm() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
-  // If already logged in, redirect
+  // If already logged in, redirect based on role or callbackUrl
   useEffect(() => {
-    if (status === 'authenticated') {
-      router.push(callbackUrl);
+    if (status === 'authenticated' && session?.user) {
+      if (callbackUrl && callbackUrl !== '/' && !callbackUrl.includes('/login')) {
+        router.push(callbackUrl);
+      } else {
+        const role = (session.user as any)?.role;
+        if (role === 'ADMIN') {
+          router.push('/admin');
+        } else if (role === 'SELLER') {
+          router.push('/seller');
+        } else {
+          router.push('/');
+        }
+      }
     }
-  }, [status, router, callbackUrl]);
+  }, [status, session, router, callbackUrl]);
 
   // Countdown timer for resending OTP
   useEffect(() => {

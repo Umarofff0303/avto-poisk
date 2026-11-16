@@ -38,7 +38,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const tokenRecord = await prisma.emailOtpToken.findFirst({
           where: {
             email,
-            otpHash,
             expiresAt: { gt: new Date() },
           },
           orderBy: { createdAt: 'desc' },
@@ -46,6 +45,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!tokenRecord) {
           throw new Error('Noto‘g‘ri yoki muddati o‘tgan tasdiqlash kodi');
+        }
+
+        // Check if max attempts (5) reached
+        if (tokenRecord.attempts >= 5) {
+          await prisma.emailOtpToken.deleteMany({
+            where: { email },
+          });
+          throw new Error('Urinishlar soni oshib ketdi. Iltimos, yangi kod so‘rang.');
+        }
+
+        // Compare hash
+        if (tokenRecord.otpHash !== otpHash) {
+          const updated = await prisma.emailOtpToken.update({
+            where: { id: tokenRecord.id },
+            data: { attempts: { increment: 1 } },
+          });
+
+          if (updated.attempts >= 5) {
+            await prisma.emailOtpToken.deleteMany({
+              where: { email },
+            });
+            throw new Error('Urinishlar soni oshib ketdi. Iltimos, yangi kod so‘rang.');
+          }
+
+          throw new Error('Noto‘g‘ri tasdiqlash kodi');
         }
 
         // Delete used OTP

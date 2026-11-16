@@ -46,3 +46,35 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm test` → 40/40 test yashil
   - `npm run build` → muvaffaqiyatli yakunlandi
 - **Ochiq muammolar / keyingi qadam:** Bosqich 1 to‘liq qabul qilindi. Keyingi qadam: **Bosqich 2 — Autentifikatsiya va yetishmayotgan API**.
+
+---
+
+## [Bosqich 2] Autentifikatsiya va yetishmayotgan API — 2026-11-16
+- **Nima qilindi:**
+  - **2.1 `/login` sahifasi va Email OTP:** 
+    - Google OAuth va Email OTP integratsiya qilindi.
+    - `src/lib/auth.ts`: `attempts` hisoblagichi ulandi, 5 ta noto‘g‘ri urinishdan keyin token o‘chiriladi va hisob vaqtincha bloklanadi (`Urinishlar soni oshib ketdi`).
+    - `src/lib/redis.ts`: Redis asosida IP (10 so‘rov / 15 daq) va Email (5 so‘rov / 15 daq) bo‘yicha rate limiting va 60 soniya qayta yuborish cooldown mexanizmi yaratildi.
+    - `src/app/api/auth/send-otp/route.ts`: Xavfsiz 6 xonali OTP (`crypto.randomInt`), SHA-256 hash saqlash, dev rejimda faqat server konsoliga chiqarish (prod rejimda hech qachon chiqarmaslik) amalga oshirildi.
+    - `src/app/login/page.tsx`: Muvaffaqiyatli kirgach `callbackUrl` va rolga asoslangan yo‘naltirish (SELLER → `/seller`, ADMIN → `/admin`, BUYER → `/`).
+  - **2.2 TMA avto-login:**
+    - `src/lib/telegram-auth.ts`: `maxAgeSeconds = 3600` (1 soat) deb belgilandi, `crypto.timingSafeEqual` orqali HMAC-SHA256 tekshiruvi va xavfsiz BigInt id bilan ishlash ta'minlandi.
+  - **2.3 Navbar:**
+    - `src/components/UserNav.tsx`: TMA ichida "Chiqish" tugmasi yashirildi; sotuvchi (SELLER) roli uchun hamyon balansi API dan olinib profil menyusida ko‘rsatildi.
+  - **2.4 Yo‘l himoyasi:**
+    - `src/middleware.ts` yaratildi: `/seller/:path*` (avtorizatsiyadan o‘tgan bo‘lishi shart) va `/admin/:path*` (faqat `ADMIN` roli). Barcha server API route'larida ham qat'iy sessiya va rol tekshiruvi ta'minlandi.
+  - **2.5 Billing Status API:**
+    - `src/lib/billing.ts` da hisoblash mantiqi (`calculateBillingStatus`, `calculateListingFee`) yozildi (`FREE`, `FIXED_FEE`, `PERCENTAGE` va chegaraviy holatlar).
+    - `src/app/api/seller/billing-status/route.ts` frontend kutgan formatda (`balanceUzs`, `chargeMode`, `freeListingLimit`, `freeListingsUsed`, `freeListingsRemaining`, `nextListingFeeUzs`, `canPublish`) 401 himoya bilan ulandi.
+- **O‘zgargan fayllar:**
+  - `src/lib/billing.ts`, `src/lib/redis.ts`, `src/middleware.ts`
+  - `src/lib/auth.ts`, `src/lib/telegram-auth.ts`
+  - `src/app/api/auth/send-otp/route.ts`, `src/app/api/seller/billing-status/route.ts`
+  - `src/app/login/page.tsx`, `src/components/UserNav.tsx`
+  - `tests/billing-status.test.ts`, `tests/telegram-auth.test.ts`, `tests/auth-otp.test.ts`
+- **Tekshiruv (buyruq → natija):**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm run lint` → 0 xato (yashil)
+  - `npm test` → 10 to‘plam, 50 ta test muvaffaqiyatli o‘tdi (yashil)
+  - `npm run build` → 28 ta route va 45.5 kB Middleware bilan muvaffaqiyatli yakunlandi
+- **Ochiq muammolar / keyingi qadam:** Bosqich 2 to‘liq yakunlandi. Keyingi qadam: **Bosqich 3 — Sotuvchi oqimi, CSV UI va tozalash**.

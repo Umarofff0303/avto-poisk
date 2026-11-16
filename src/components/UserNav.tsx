@@ -8,7 +8,31 @@ import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown } from 'lu
 export function UserNav() {
   const { data: session, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
+  const [isTma, setIsTma] = useState(false);
+  const [sellerBalance, setSellerBalance] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Detect TMA environment
+  useEffect(() => {
+    if (typeof window !== 'undefined' && Boolean((window as any).Telegram?.WebApp?.initData)) {
+      setIsTma(true);
+    }
+  }, []);
+
+  // Fetch seller balance if role is SELLER
+  const role = (session?.user as any)?.role || 'BUYER';
+  useEffect(() => {
+    if (role === 'SELLER') {
+      fetch('/api/seller/billing-status')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data.balanceUzs === 'number') {
+            setSellerBalance(data.balanceUzs);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [role]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -41,7 +65,6 @@ export function UserNav() {
 
   const user = session.user as any;
   const displayName = user.name || user.email?.split('@')[0] || 'Foydalanuvchi';
-  const role = user.role || 'BUYER';
 
   return (
     <div className="relative" ref={menuRef}>
@@ -94,10 +117,17 @@ export function UserNav() {
             <Link
               href="/seller/wallet"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="flex items-center justify-between px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
-              <Wallet className="h-3.5 w-3.5 text-amber-600" />
-              <span>Hamyon & Balans</span>
+              <div className="flex items-center gap-2">
+                <Wallet className="h-3.5 w-3.5 text-amber-600" />
+                <span>Hamyon & Balans</span>
+              </div>
+              {role === 'SELLER' && sellerBalance !== null && (
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  {sellerBalance.toLocaleString('uz-UZ')} so‘m
+                </span>
+              )}
             </Link>
 
             {role === 'ADMIN' && (
@@ -112,18 +142,20 @@ export function UserNav() {
             )}
           </div>
 
-          <div className="border-t border-slate-100 pt-1 dark:border-slate-800">
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                signOut({ callbackUrl: '/' });
-              }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Chiqish</span>
-            </button>
-          </div>
+          {!isTma && (
+            <div className="border-t border-slate-100 pt-1 dark:border-slate-800">
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  signOut({ callbackUrl: '/' });
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Chiqish</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

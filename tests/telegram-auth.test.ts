@@ -64,8 +64,8 @@ describe('Telegram Mini App HMAC-SHA256 Validation', () => {
     expect(result.error).toContain('Invalid HMAC signature');
   });
 
-  it('rejects expired initData older than 24 hours', () => {
-    const expiredTimestamp = Math.floor(Date.now() / 1000) - (86400 + 3600); // 25 hours ago
+  it('rejects expired initData older than 1 hour', () => {
+    const expiredTimestamp = Math.floor(Date.now() / 1000) - (3600 + 60); // 1 hour and 1 minute ago
     const initData = createValidInitData({
       query_id: 'expired_query',
       user: JSON.stringify({ id: 222, first_name: 'OldUser' }),
@@ -74,7 +74,7 @@ describe('Telegram Mini App HMAC-SHA256 Validation', () => {
 
     const result = validateTelegramInitData(initData, botToken);
     expect(result.isValid).toBe(false);
-    expect(result.error).toContain('expired');
+    expect(result.error).toContain('initData expired (older than 1 hour)');
   });
 
   it('rejects initData with missing hash parameter', () => {

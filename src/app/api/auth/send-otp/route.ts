@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +14,39 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.toLowerCase().trim();
 
-    // Rate limiting: check recent OTP requests for this email (cooldown 60s)
+    // Determine client IP for rate limiting
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+
+    // 1. IP rate limit: max 10 requests per 15 minutes (900 seconds)
+    const ipLimit = await checkRateLimit(`ratelimit:otp:ip:${clientIp}`, 10, 900);
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Urinishlar soni oshib ketdi. Iltimos, keyinroq qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
+    // 2. Email rate limit: max 5 requests per 15 minutes (900 seconds)
+    const emailLimit = await checkRateLimit(`ratelimit:otp:email:${cleanEmail}`, 5, 900);
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Ushbu email uchun so‘rovlar chegarasi oshdi. 15 daqiqadan so‘ng qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
+    // 3. Cooldown check: 60 seconds interval between requests
+    const cooldownKey = `ratelimit:otp:cooldown:${cleanEmail}`;
+    const cooldownCheck = await checkRateLimit(cooldownKey, 1, 60);
+    if (!cooldownCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Iltimos, yangi kod so‘rashdan oldin 60 soniya kuting' },
+        { status: 429 }
+      );
+    }
+
+    // Fallback DB cooldown check
     const recentToken = await prisma.emailOtpToken.findFirst({
       where: {
         email: cleanEmail,
@@ -28,7 +61,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate secure 6-digit OTP
+    // Generate secure 6-digit OTP using crypto.randomInt
     const otp = crypto.randomInt(100000, 999999).toString();
     const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -39,6 +72,7 @@ export async function POST(req: NextRequest) {
         email: cleanEmail,
         otpHash,
         expiresAt,
+        attempts: 0,
       },
     });
 
@@ -70,10 +104,13 @@ export async function POST(req: NextRequest) {
         `,
       });
     } else {
-      // Console fallback in development mode — immediate zero-cost testing
-      console.log(`\n======================================================`);
-      console.log(`[DEV EMAIL OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<<`);
-      console.log(`======================================================\n`);
+      // In development mode only: log OTP to console for zero-cost rapid dev/test.
+      // NEVER print in production!
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`\n======================================================`);
+        console.log(`[DEV EMAIL OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<<`);
+        console.log(`======================================================\n`);
+      }
     }
 
     return NextResponse.json({ success: true, message: 'Tasdiqlash kodi yuborildi' });
@@ -82,4 +119,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Kod yuborishda xatolik yuz berdi' }, { status: 500 });
   }
 }
-

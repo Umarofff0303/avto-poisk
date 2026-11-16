@@ -24,12 +24,12 @@ export interface TelegramValidationResult {
  * 4. Build data_check_string = key1=value1\nkey2=value2...
  * 5. secret_key = HMAC_SHA256("WebAppData", bot_token)
  * 6. calculated_hash = HMAC_SHA256(secret_key, data_check_string)
- * 7. Validate hash with timingSafeEqual and verify auth_date freshness (<24h)
+ * 7. Validate hash with timingSafeEqual and verify auth_date freshness (<= 1 hour)
  */
 export function validateTelegramInitData(
   initData: string,
   botToken: string,
-  maxAgeSeconds = 86400
+  maxAgeSeconds = 3600
 ): TelegramValidationResult {
   if (!initData || !botToken) {
     return { isValid: false, error: 'Missing initData or botToken' };
@@ -74,7 +74,7 @@ export function validateTelegramInitData(
   const now = Math.floor(Date.now() / 1000);
 
   if (now - authDate > maxAgeSeconds) {
-    return { isValid: false, error: 'initData expired (older than 24 hours)' };
+    return { isValid: false, error: 'initData expired (older than 1 hour)' };
   }
 
   // Parse user object
