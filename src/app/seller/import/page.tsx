@@ -32,6 +32,12 @@ interface SkippedRow {
   reason: string;
 }
 
+interface NeedsReviewRow {
+  row: number;
+  title: string;
+  reason: string;
+}
+
 export default function CsvImportPage() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -39,6 +45,25 @@ export default function CsvImportPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [skippedRows, setSkippedRows] = useState<SkippedRow[]>([]);
+  const [needsReviewRows, setNeedsReviewRows] = useState<NeedsReviewRow[]>([]);
+
+  const handleDownloadTemplate = () => {
+    const csvContent =
+      'Part Name,Price,Currency,OEM,Category\n' +
+      'Cobalt old fara original,450000,UZS,96473229,Optika\n' +
+      'Lacetti radiator,50,USD,,Sovutish\n' +
+      'Gentra orqa bamper,350000,UZS,,Kuzov\n' +
+      'Nexia 3 oldi amortizator,280000,UZS,95123456,Xodovoy\n';
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'avtopoisk_namuna_shablon.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -82,6 +107,7 @@ export default function CsvImportPage() {
 
       setSummary(data.summary);
       setSkippedRows(data.skippedRows || []);
+      setNeedsReviewRows(data.needsReviewRows || []);
     } catch (err: any) {
       setErrorMsg(err.message || 'Xatolik yuz berdi');
     } finally {
@@ -103,13 +129,23 @@ export default function CsvImportPage() {
           </p>
         </div>
 
-        <Link
-          href="/seller/listings/new"
-          className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
-        >
-          <span>Qo‘lda 1 ta e'lon qo‘shish</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadTemplate}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>Namuna shablonni yuklab olish (.csv)</span>
+          </button>
+          <Link
+            href="/seller/listings/new"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <span>Qo‘lda 1 ta e'lon qo‘shish</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
       {/* Guide Card */}
@@ -217,6 +253,31 @@ export default function CsvImportPage() {
                     ...va yana {skippedRows.length - 20} ta qator
                   </li>
                 )}
+              </ul>
+            </div>
+          )}
+
+          {/* Needs Review (Gemini Safety Filtered Rows) */}
+          {needsReviewRows.length > 0 && (
+            <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/40 dark:bg-orange-950/30">
+              <div className="flex items-center gap-2 text-xs font-semibold text-orange-900 dark:text-orange-300">
+                <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0" />
+                <span>
+                  Qo‘lda ko‘rib chiqish kerak ({needsReviewRows.length} ta) — Gemini xavfsizlik filtri bloklagan, lekin import to‘xtamadi:
+                </span>
+              </div>
+              <ul className="mt-2 max-h-40 overflow-y-auto space-y-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+                {needsReviewRows.map((r, idx) => (
+                  <li key={idx} className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-orange-700 dark:text-orange-400">
+                      {r.row}-qator:
+                    </span>
+                    <span className="font-medium text-slate-900 dark:text-white">{r.title}</span>
+                    <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800 dark:bg-orange-900/60 dark:text-orange-300">
+                      Sabab: {r.reason}
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
           )}

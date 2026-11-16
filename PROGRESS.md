@@ -78,3 +78,41 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm test` → 10 to‘plam, 50 ta test muvaffaqiyatli o‘tdi (yashil)
   - `npm run build` → 28 ta route va 45.5 kB Middleware bilan muvaffaqiyatli yakunlandi
 - **Ochiq muammolar / keyingi qadam:** Bosqich 2 to‘liq yakunlandi. Keyingi qadam: **Bosqich 3 — Sotuvchi oqimi, CSV UI va tozalash**.
+
+---
+
+## [Bosqich 3] Sotuvchi oqimi, CSV UI va tozalash — 2026-11-16
+- **Nima qilindi:**
+  - **3.1 E’lon yaratish (end-to-end):**
+    - `src/app/api/seller/listings/route.ts`: Balans yetarli bo‘lmaganda `402` status va `{ error, requiredFee, currentBalance, topUpUrl: '/seller/wallet' }` qaytarish ulandi; balans yetmasa e’lon yaratilmaydi.
+    - E’lon yaratish, balansdan haq yechish yoki bepul limitni oshirish bitta `prisma.$transaction` ichida atomik bajariladi.
+    - Muvaffaqiyatli e'lonlar Meilisearch qidiruv tizimiga indekslanadi.
+    - `src/app/seller/listings/new/page.tsx`: 402 holatida xabar ko‘rsatib hamyon sahifasiga yo‘naltirish mantiqi qo‘shildi.
+  - **3.2 Hamyon va top-up:**
+    - `src/app/api/admin/topup/[id]/route.ts`: `updateMany({ where: { id: topUpId, status: 'PENDING' }, data: { status: 'APPROVED' } })` orqali idempotentlik ta’minlandi. `count === 1` bo‘lsaagina sotuvchi balansi oshiriladi va `WalletTransaction` yozuvi yangilanadi.
+    - `tests/monetization-wallet.test.ts`: Idempotentlik va parallel tasdiqlashda hisobni ikki marta oshirmaslik bo‘yicha test qo‘shildi.
+  - **3.3 CSV/Excel import UI va Gemini xavfsizlik filtri:**
+    - `src/lib/gemini-classifier.ts` yaratildi: Zod validatsiyasi, rekursiv ikkiga bo‘lish (`classifyBatchWithSafetySplit`) va `PROHIBITED_CONTENT` / `blockReason` xavfsizlik filtrlari ushlanganda bitta qatorgacha bo‘linib, baribir bloklansa `NEEDS_REVIEW` (sabab: `ai_blocked`) sifatida belgilanishi ta'minlandi.
+    - `tests/gemini-safety-filter.test.ts`: Partiya bo‘linishi va `NEEDS_REVIEW` holatlari bo‘yicha unit testlar yozildi va o‘tdi.
+    - `src/app/api/import/csv/route.ts`: 5MB fayl hajmi va 5000 qator chegaralari o‘rnatildi, `needsReviewRows` va `summary` JSON javobiga qo‘shildi.
+    - `src/app/seller/import/page.tsx`: "Namuna shablonni yuklab olish (.csv)" tugmasi va natijada "Qo‘lda ko‘rib chiqish kerak" bo‘limi qo‘shildi.
+  - **3.4 `/listings/[id]` detal sahifasi:**
+    - Next.js Image komponenti bilan rasm optimizatsiyasi qilindi.
+    - "Boshqa qism kerakmi? Qism bo‘yicha so‘rov qoldirish" bloki va havolasi ulandi.
+  - **3.5 Dublikat komponentlarni tozalash:**
+    - `src/components/` ildizidagi 5 ta re-export stubi (`CarSelector.tsx`, `ImageUploader.tsx`, `ListingCard.tsx`, `PartRequestModal.tsx`, `PriceDisplay.tsx`) o‘chirildi.
+    - `CurrencyToggle.tsx` va `UserNav.tsx` mos ravishda `src/components/ui/` ga ko‘chirildi va `layout.tsx` importlari yangilandi. Ildizda hech qanday tarqoq komponent qolmadi.
+- **O‘zgargan fayllar:**
+  - `src/lib/gemini-classifier.ts`, `tests/gemini-safety-filter.test.ts`
+  - `src/app/api/seller/listings/route.ts`, `src/app/seller/listings/new/page.tsx`
+  - `src/app/api/admin/topup/[id]/route.ts`, `tests/monetization-wallet.test.ts`
+  - `src/app/api/import/csv/route.ts`, `src/app/seller/import/page.tsx`
+  - `src/app/listings/[id]/page.tsx`, `src/app/layout.tsx`
+  - `src/components/ui/CurrencyToggle.tsx`, `src/components/ui/UserNav.tsx`
+- **Tekshiruv (buyruq → natija):**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm run lint` → 0 xato (yashil)
+  - `npm test` → 11 ta to‘plam, 54 ta test muvaffaqiyatli o‘tdi (yashil)
+  - `npm run build` → 28 ta route muvaffaqiyatli build bo‘ldi
+  - `find src/components -type f | sort` → faqat mos sub-papkalarda, ildizda fayl yo‘q
+- **Ochiq muammolar / keyingi qadam:** Bosqich 3 to‘liq yakunlandi. Keyingi qadam: **Bosqich 4 — Telegram bot, PartRequest va SSE (asosiy oqim)**.

@@ -156,9 +156,12 @@ export default function ListingDetailPage({
         <div className="lg:col-span-7 space-y-4">
           <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
             {listing.images && listing.images.length > 0 ? (
-              <img
+              <Image
                 src={listing.images[selectedImageIndex] || listing.images[0]}
                 alt={listing.title}
+                width={800}
+                height={600}
+                unoptimized
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -184,7 +187,14 @@ export default function ListingDetailPage({
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt="" className="h-full w-full object-cover" />
+                  <Image
+                    src={img}
+                    alt=""
+                    width={80}
+                    height={80}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -334,6 +344,19 @@ export default function ListingDetailPage({
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Request part link */}
+            <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4 text-center dark:border-blue-900/40 dark:bg-blue-950/20">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Boshqa yoki kerakli ehtiyot qismni topmadingizmi?
+              </p>
+              <Link
+                href="/?request=open"
+                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition-colors"
+              >
+                <span>Qism bo‘yicha so‘rov qoldirish</span>
+              </Link>
             </div>
 
             {/* Meta */}

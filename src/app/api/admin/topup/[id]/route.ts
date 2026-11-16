@@ -37,20 +37,24 @@ export async function POST(
       const amountNum = Number(topUp.amount);
 
       if (action === 'APPROVE') {
-        // Increment seller wallet balance
+        // Idempotent atomic update with status: 'PENDING' guard
+        const updateResult = await tx.topUpRequest.updateMany({
+          where: { id: topUpId, status: 'PENDING' },
+          data: {
+            status: 'APPROVED',
+            adminNotes: reason || 'Tasdiqlandi',
+          },
+        });
+
+        if (updateResult.count !== 1) {
+          throw new Error('Ushbu to‘lov so‘rovi allaqachon ko‘rib chiqilgan');
+        }
+
+        // Only increment balance if exactly 1 record was transitioned from PENDING to APPROVED
         const updatedSeller = await tx.user.update({
           where: { id: topUp.sellerId },
           data: {
             walletBalance: { increment: amountNum },
-          },
-        });
-
-        // Update TopUpRequest status
-        const updatedTopUp = await tx.topUpRequest.update({
-          where: { id: topUpId },
-          data: {
-            status: 'APPROVED',
-            adminNotes: reason || 'Tasdiqlandi',
           },
         });
 
@@ -70,13 +74,17 @@ export async function POST(
         };
       } else {
         // REJECT
-        const updatedTopUp = await tx.topUpRequest.update({
-          where: { id: topUpId },
+        const updateResult = await tx.topUpRequest.updateMany({
+          where: { id: topUpId, status: 'PENDING' },
           data: {
             status: 'REJECTED',
             adminNotes: reason || 'Rad etildi',
           },
         });
+
+        if (updateResult.count !== 1) {
+          throw new Error('Ushbu to‘lov so‘rovi allaqachon ko‘rib chiqilgan');
+        }
 
         await tx.walletTransaction.updateMany({
           where: { topUpRequestId: topUpId },

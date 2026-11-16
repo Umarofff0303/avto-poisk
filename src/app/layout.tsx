@@ -3,8 +3,8 @@ import Script from 'next/script';
 import Link from 'next/link';
 import { CurrencyProvider } from '@/context/CurrencyContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
-import { CurrencyToggle } from '@/components/CurrencyToggle';
-import { UserNav } from '@/components/UserNav';
+import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
+import { UserNav } from '@/components/ui/UserNav';
 import { Car, Search, PlusCircle, Wallet, Shield, Bell } from 'lucide-react';
 import './globals.css';
 

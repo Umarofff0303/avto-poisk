@@ -76,35 +76,40 @@ export async function POST(req: NextRequest) {
     }
 
     const currentBalance = Number(user.walletBalance);
-    const hasEnoughBalance = currentBalance >= feeToDeduct;
-
-    // If fee required but insufficient balance -> save as DRAFT
-    const listingStatus = isFree || hasEnoughBalance ? 'ACTIVE' : 'DRAFT';
+    if (!isFree && currentBalance < feeToDeduct) {
+      return NextResponse.json(
+        {
+          error: 'E‘lon joylashtirish uchun hamyoningizda mablag‘ yetarli emas. Iltimos, hamyonni to‘ldiring.',
+          requiredFee: feeToDeduct,
+          currentBalance,
+          topUpUrl: '/seller/wallet',
+        },
+        { status: 402 }
+      );
+    }
 
     // 3. Database transaction
     const listing = await prisma.$transaction(async (tx) => {
       // Deduct fee or increment freeQuotaUsed
-      if (listingStatus === 'ACTIVE') {
-        if (isFree) {
-          await tx.user.update({
-            where: { id: sellerId },
-            data: { freeQuotaUsed: { increment: 1 } },
-          });
-        } else if (feeToDeduct > 0) {
-          await tx.user.update({
-            where: { id: sellerId },
-            data: { walletBalance: { decrement: feeToDeduct } },
-          });
+      if (isFree) {
+        await tx.user.update({
+          where: { id: sellerId },
+          data: { freeQuotaUsed: { increment: 1 } },
+        });
+      } else if (feeToDeduct > 0) {
+        await tx.user.update({
+          where: { id: sellerId },
+          data: { walletBalance: { decrement: feeToDeduct } },
+        });
 
-          await tx.walletTransaction.create({
-            data: {
-              userId: sellerId,
-              amount: feeToDeduct,
-              type: 'LISTING_FEE',
-              status: 'COMPLETED',
-            },
-          });
-        }
+        await tx.walletTransaction.create({
+          data: {
+            userId: sellerId,
+            amount: feeToDeduct,
+            type: 'LISTING_FEE',
+            status: 'COMPLETED',
+          },
+        });
       }
 
       // Create Listing
@@ -121,7 +126,7 @@ export async function POST(req: NextRequest) {
           currency: currency || 'UZS',
           description: description || null,
           images: Array.isArray(images) ? images : [],
-          status: listingStatus,
+          status: 'ACTIVE',
           compatibleModels: {
             create: carModelIds.map((modelId: string) => ({
               carModelId: modelId,

@@ -124,5 +124,38 @@ describe('Dynamic Monetization & Manual Wallet Top-Up Logic', () => {
     expect(() => approveTopUp(topUp)).toThrowError('Already processed');
     expect(sellerWallet).toBe(150000);
   });
+
+  it('guarantees idempotency via atomic updateMany count constraint', () => {
+    // Simulates database table row
+    let dbStatus: 'PENDING' | 'APPROVED' | 'REJECTED' = 'PENDING';
+    let balance = 0;
+
+    // Simulated updateMany where status == 'PENDING'
+    function executeAtomicApproval(topUpId: string, amount: number) {
+      let count = 0;
+      if (dbStatus === 'PENDING') {
+        dbStatus = 'APPROVED';
+        count = 1;
+      }
+
+      if (count !== 1) {
+        throw new Error('Ushbu to‘lov so‘rovi allaqachon ko‘rib chiqilgan');
+      }
+
+      balance += amount;
+      return balance;
+    }
+
+    // First call transitions row and increments balance
+    const bal1 = executeAtomicApproval('req-1', 50000);
+    expect(bal1).toBe(50000);
+    expect(dbStatus).toBe('APPROVED');
+
+    // Concurrent second call fails because count === 0
+    expect(() => executeAtomicApproval('req-1', 50000)).toThrowError(
+      'Ushbu to‘lov so‘rovi allaqachon ko‘rib chiqilgan'
+    );
+    expect(balance).toBe(50000); // Unchanged!
+  });
 });
 

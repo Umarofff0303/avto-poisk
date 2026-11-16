@@ -3,6 +3,11 @@ import * as XLSX from 'xlsx';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { indexListing } from '@/lib/meilisearch';
+import {
+  classifyBatchWithSafetySplit,
+  type ClassifiedPart,
+  type ImportRow,
+} from '@/lib/gemini-classifier';
 
 interface RawCsvRow {
   [key: string]: any;
@@ -100,6 +105,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'CSV yoki Excel fayl yuklanmadi' }, { status: 400 });
     }
 
+    // Enforce 5MB file size limit
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Fayl hajmi 5MB dan oshmasligi kerak' }, { status: 400 });
+    }
+
     // Read file buffer using xlsx
     const buffer = await file.arrayBuffer();
     const workbook = XLSX.read(buffer, { type: 'buffer' });
@@ -109,6 +119,11 @@ export async function POST(req: NextRequest) {
 
     if (rawData.length === 0) {
       return NextResponse.json({ error: 'Fayl bo‘sh' }, { status: 400 });
+    }
+
+    // Enforce 5000 rows limit
+    if (rawData.length > 5000) {
+      return NextResponse.json({ error: 'Fayldagi qatorlar soni 5000 tadan oshmasligi kerak' }, { status: 400 });
     }
 
     // 1. Fetch SystemConfig and Car Models catalog
@@ -188,57 +203,50 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    // 3. Batch Normalization (50 rows per batch) with Gemini or Regex fallback
-    const normalizedParts: NormalizedPart[] = [];
+    // 3. Batch Normalization (50 rows per batch) with Gemini Safety Split or Rule-Based Fallback
+    const fallbackNormalizer = (r: ImportRow): ClassifiedPart => {
+      const part = ruleBasedNormalizer(r, modelsCatalog, rate);
+      return {
+        ...part,
+        category: part.category || 'Umumiy',
+        status: 'READY',
+      };
+    };
+
+    let genAIModel: any = null;
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const { GoogleGenerativeAI } = await import('@google/generative-ai');
+        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        genAIModel = genAI.getGenerativeModel({
+          model: 'gemini-2.5-flash',
+          generationConfig: { responseMimeType: 'application/json' },
+        });
+      } catch (err) {
+        console.warn('Could not initialize Gemini model:', err);
+      }
+    }
+
+    const normalizedParts: ClassifiedPart[] = [];
     const BATCH_SIZE = 50;
 
     for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
       const batch = validRows.slice(i, i + BATCH_SIZE);
+      let batchResults: ClassifiedPart[];
 
-      let batchNormalized: NormalizedPart[] = [];
-
-      // Check if GEMINI_API_KEY is available
-      if (process.env.GEMINI_API_KEY) {
-        try {
-          const { GoogleGenerativeAI } = await import('@google/generative-ai');
-          const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-          const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-
-          const prompt = `You are an expert auto-parts cataloging AI for Uzbekistan.
-Catalog of Car Models (ID and Name): ${JSON.stringify(modelsCatalog.map((m) => ({ id: m.id, name: m.name })))}
-Exchange rate USD to UZS: ${rate}
-
-Normalize this array of auto parts into structured JSON array. Return ONLY raw JSON array.
-Rows: ${JSON.stringify(batch)}
-
-Schema per item:
-{
-  "rowNumber": number,
-  "title": string,
-  "normalizedTitle": string (in Uzbek Latin and Russian),
-  "oemNumber": string or null,
-  "condition": "NEW" | "USED" | "ORIGINAL" | "ANALOG",
-  "carModelIds": string[],
-  "priceUzs": number,
-  "priceUsd": number,
-  "currency": "UZS" | "USD",
-  "category": string
-}`;
-
-          const result = await model.generateContent(prompt);
-          const responseText = result.response.text();
-          const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-          batchNormalized = JSON.parse(cleanJson);
-        } catch (geminiError) {
-          console.warn('Gemini 2.5 Flash batch call failed, using rule-based fallback:', geminiError);
-          batchNormalized = batch.map((r) => ruleBasedNormalizer(r, modelsCatalog, rate));
-        }
+      if (genAIModel) {
+        batchResults = await classifyBatchWithSafetySplit(
+          batch,
+          genAIModel,
+          modelsCatalog,
+          rate,
+          fallbackNormalizer
+        );
       } else {
-        // Rule-based regex fallback
-        batchNormalized = batch.map((r) => ruleBasedNormalizer(r, modelsCatalog, rate));
+        batchResults = batch.map(fallbackNormalizer);
       }
 
-      normalizedParts.push(...batchNormalized);
+      normalizedParts.push(...batchResults);
     }
 
     // 4. Calculate total import fees according to SystemConfig
@@ -296,6 +304,9 @@ Schema per item:
 
       // Insert listings
       for (const part of normalizedParts) {
+        const isNeedsReview = part.status === 'NEEDS_REVIEW';
+        const listingStatus = isNeedsReview ? 'DRAFT' : 'ACTIVE';
+
         const created = await tx.listing.create({
           data: {
             sellerId,
@@ -307,44 +318,64 @@ Schema per item:
             priceUzs: part.priceUzs,
             currency: part.currency,
             category: part.category,
-            status: 'ACTIVE',
+            status: listingStatus,
             compatibleModels: {
               create: part.carModelIds.map((mId) => ({ carModelId: mId })),
             },
           },
         });
 
-        // Index in Meilisearch
-        await indexListing({
-          id: created.id,
-          title: created.title,
-          normalizedTitle: created.normalizedTitle,
-          oemNumber: created.oemNumber,
-          category: created.category,
-          condition: created.condition,
-          priceUsd: Number(created.priceUsd),
-          priceUzs: Number(created.priceUzs),
-          currency: created.currency,
-          images: [],
-          status: 'ACTIVE',
-          region: user?.region,
-          sellerId,
-          sellerName: user?.name,
-          carBrands: [],
-          carModels: [],
-          carModelIds: part.carModelIds,
-          createdAt: Date.now(),
-        });
+        // Index in Meilisearch only if ACTIVE
+        if (listingStatus === 'ACTIVE') {
+          await indexListing({
+            id: created.id,
+            title: created.title,
+            normalizedTitle: created.normalizedTitle,
+            oemNumber: created.oemNumber,
+            category: created.category,
+            condition: created.condition,
+            priceUsd: Number(created.priceUsd),
+            priceUzs: Number(created.priceUzs),
+            currency: created.currency,
+            images: [],
+            status: 'ACTIVE',
+            region: user?.region,
+            sellerId,
+            sellerName: user?.name,
+            carBrands: [],
+            carModels: [],
+            carModelIds: part.carModelIds,
+            createdAt: Date.now(),
+          });
+        }
       }
     });
 
+    const readyParts = normalizedParts.filter((p) => p.status === 'READY');
+    const needsReviewParts = normalizedParts.filter((p) => p.status === 'NEEDS_REVIEW');
+
     return NextResponse.json({
       success: true,
-      importedCount: normalizedParts.length,
+      summary: {
+        totalRows: rawData.length,
+        validCount: validRows.length,
+        skippedCount: skippedRows.length,
+        insertedCount: readyParts.length,
+        needsReviewCount: needsReviewParts.length,
+        feeDeducted: totalFee,
+        remainingBalance: Math.max(0, currentBalance - totalFee),
+      },
+      importedCount: readyParts.length,
       skippedCount: skippedRows.length,
+      needsReviewCount: needsReviewParts.length,
       feeDeducted: totalFee,
       skippedRows,
-      message: `${normalizedParts.length} ta e'lon muvaffaqiyatli import qilindi va Meilisearch qidiruviga joylandi.`,
+      needsReviewRows: needsReviewParts.map((p) => ({
+        row: p.rowNumber,
+        title: p.title,
+        reason: p.reason || 'ai_blocked',
+      })),
+      message: `${readyParts.length} ta e'lon muvaffaqiyatli import qilindi va qidiruvga joylandi.${needsReviewParts.length > 0 ? ` ${needsReviewParts.length} ta qator xavfsizlik sababli qo‘lda ko‘rib chiqish uchun saqlandi.` : ''}`,
     });
   } catch (error) {
     console.error('CSV import error:', error);

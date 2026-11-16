@@ -145,18 +145,15 @@ export default function NewListingPage() {
 
       if (!res.ok) {
         const errJson = await res.json();
+        if (res.status === 402) {
+          setErrorMsg(errJson.error || 'Balans yetarli emas. Iltimos, hamyoningizni to‘ldiring.');
+          setTimeout(() => router.push('/seller/wallet'), 2500);
+          return;
+        }
         throw new Error(errJson.error || 'E‘lonni yaratishda xatolik yuz berdi');
       }
 
-      const resData = await res.json();
-      if (resData.status === 'DRAFT') {
-        alert(
-          'Hisobingizda mablag‘ yetarli bo‘lmagani sababli e‘lon QORALAMA (DRAFT) sifatida saqlandi. Iltimos, hamyonni to‘ldiring.'
-        );
-        router.push('/seller/wallet');
-      } else {
-        router.push('/seller/listings');
-      }
+      router.push('/seller/wallet');
     } catch (err: any) {
       setErrorMsg(err.message || 'Xatolik yuz berdi');
     } finally {
