@@ -2,9 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
+import { checkRateLimit } from '@/lib/redis';
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limiting: max 30 uploads per 10 minutes per IP
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const rateLimit = await checkRateLimit(`ratelimit:upload:${clientIp}`, 30, 600);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Rasm yuklash limiti oshdi. Iltimos, 10 daqiqadan keyin qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
 

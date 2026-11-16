@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import { fetchCbuUsdRate, recalculateActiveListingPrices } from '@/lib/currency';
 
 export async function GET(req: NextRequest) {
@@ -12,6 +13,23 @@ export async function POST(req: NextRequest) {
 
 async function handleSync(req: NextRequest) {
   try {
+    // Security check: must be either authenticated ADMIN or have valid CRON_SECRET header
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = req.headers.get('authorization')?.replace('Bearer ', '');
+    const cronHeader = req.headers.get('x-cron-secret');
+    const isCronAuthorized = cronSecret && (cronHeader === cronSecret || authHeader === cronSecret);
+
+    if (!isCronAuthorized) {
+      const session = await auth().catch(() => null);
+      const isAdmin = (session?.user as any)?.role === 'ADMIN';
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Ruxsat berilmagan: faqat admin yoki ruxsat etilgan cron xizmati chaqira oladi' },
+          { status: 403 }
+        );
+      }
+    }
+
     // 1. Fetch current SystemConfig
     let config = await prisma.systemConfig.findUnique({
       where: { id: 'singleton' },
@@ -32,7 +50,7 @@ async function handleSync(req: NextRequest) {
 
     // 2. Fetch from CBU if manual override is not enabled
     if (!config.manualOverride) {
-      effectiveRate = await fetchCbuUsdRate();
+      effectiveRate = await fetchCbuUsdRate(true);
       source = 'CBU_LIVE_API';
 
       // Update rate in SystemConfig

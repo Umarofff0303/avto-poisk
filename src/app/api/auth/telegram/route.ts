@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateTelegramInitData } from '@/lib/telegram-auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
 
 export async function POST(req: NextRequest) {
   try {
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const rateCheck = await checkRateLimit(`ratelimit:tma_auth:${clientIp}`, 30, 300);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Kirish urinishlari soni oshib ketdi. Birozdan so‘ng qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const { initData } = body;
 

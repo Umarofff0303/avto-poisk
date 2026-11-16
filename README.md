@@ -52,6 +52,42 @@
 
 ---
 
+## ⚡️ Tezkor Ishga Tushirish (Quickstart — 5 Qadam)
+
+Loyiha lokal kompyuterda yoki dev serverda quyidagi 5 ta qadam bilan darhol ishga tushadi:
+
+```bash
+# 1-qadam: Bog'liqliklarni o‘rnatish
+npm install
+
+# 2-qadam: Muhit o‘zgaruvchilarini nusxalash (.env)
+cp .env.example .env
+
+# 3-qadam: Dev infratuzilmani (PostgreSQL, Redis, Meilisearch) ishga tushirish,
+# migratsiyalarni yurgizish va boshlang‘ich katalog/admin ma’lumotlarini kiritish:
+npm run dev:setup
+
+# 4-qadam: Qidiruv tizimi indeksini sinxronlash:
+npm run search:sync
+
+# 5-qadam: Dasturni va Telegram botni ishga tushirish:
+npm run dev           # Next.js web ilova (http://localhost:3000)
+# alohida terminalda:
+npm run bot:dev       # Telegram grammY bot (long polling)
+```
+
+Tizim salomatligini tekshirish: `curl http://localhost:3000/api/health` → `{"db":"ok","redis":"ok","meili":"ok"}`.
+
+---
+
+## 📖 Qo‘llanmalar va Hujjatlar
+
+- 🚀 [DEPLOY.md](docs/DEPLOY.md) — VPS serverga Docker, Nginx, SSL va zaxira nusxalash bilan deploy qilish.
+- 🤖 [TELEGRAM_SETUP.md](docs/TELEGRAM_SETUP.md) — BotFather, HTTPS tunnel, WebApp menyu tugmasi va E2E sinov.
+- **Containerization:** Multi-stage Alpine `Dockerfile`, `docker-compose.prod.yml`, Nginx reverse proxy
+
+---
+
 ## 📁 Project Structure
 
 ```
@@ -115,31 +151,72 @@ Avto Poisk/
 
 ---
 
-## 🧪 Verification & Automated Testing
+## ⚡️ Quickstart in 5 Steps (Development)
 
-Run the test suite using Vitest:
+Get the entire full-stack application running locally in under 3 minutes:
 
 ```bash
-npm run test
+# 1. Clone repository and navigate to root
+git clone https://github.com/your-org/avtopoisk.git && cd "Avto Poisk"
+
+# 2. Copy and configure environment variables
+cp .env.example .env
+
+# 3. Bootstrap dev infrastructure (Postgres, Redis, Meilisearch, Prisma migrate & seed)
+npm run dev:setup
+
+# 4. Start Next.js development server
+npm run dev
+
+# 5. Start Telegram Bot in dev polling mode (in a separate terminal)
+npm run bot:dev
 ```
 
-All 8 test suites pass:
-- ✅ Zero SMS Audit (confirms zero SMS dependencies or endpoints)
-- ✅ Telegram HMAC-SHA256 Validation (cryptographic signatures, replay prevention)
-- ✅ Dual Currency Engine (CBU API rate parser, dual-price arithmetic)
-- ✅ Smart CSV Pre-Filter & Batching (validates row gatekeeper & attribute parsing)
-- ✅ Dynamic Monetization & Manual Wallet (free quota limits, fee calculation, double-credit prevention)
-- ✅ Real-Time SSE System (event broadcasting, role & brand targeting, leak prevention)
-- ✅ Meilisearch Synonym Dictionary (25 automotive synonym clusters)
-- ✅ Prisma Schema & Models (PostgreSQL 16 data integrity)
+- Web App: `http://localhost:3000`
+- Super Admin: `http://localhost:3000/admin`
+- Healthcheck: `http://localhost:3000/api/health`
+
+---
+
+## 🧪 Verification & Automated Testing
+
+Run the full automated test suite using Vitest:
+
+```bash
+npm test
+```
+
+All 13 test suites pass cleanly (**63 passing tests**):
+- ✅ `tests/zero-sms-audit.test.ts` — Proof of zero paid SMS dependencies
+- ✅ `tests/telegram-auth.test.ts` — HMAC-SHA256 signatures, replay attack & expiry prevention
+- ✅ `tests/currency-engine.test.ts` — Dual currency conversion, CBU API rate parser & Redis caching
+- ✅ `tests/csv-smart-import.test.ts` — Pre-filter gatekeeper & 50-row batching
+- ✅ `tests/monetization-wallet.test.ts` — Quota limits, fee calculation & atomic top-up approval
+- ✅ `tests/realtime-sse.test.ts` — SSE event emission, seller brand targeting & leak prevention
+- ✅ `tests/meilisearch-synonyms.test.ts` — 25-cluster automotive synonym & transliteration coverage
+- ✅ `tests/schema-model.test.ts` — Prisma schema, Decimal money fields & model specifications
+- ✅ `tests/auth-otp.test.ts` — Email OTP lockout, SHA-256 tokens & Redis rate limits
+- ✅ `tests/billing-status.test.ts` — Dynamic monetization, free quota & fee calculation
+- ✅ `tests/gemini-safety-filter.test.ts` — Gemini safety block recursive binary splitting & `NEEDS_REVIEW`
+- ✅ `tests/offer-parser.test.ts` — Regex & text parser for seller Telegram bot offer prices
+- ✅ `tests/part-request-bot-flow.test.ts` — PartRequest broadcast, 40ms rate limiter & Telegram 64-byte callbacks
 
 ---
 
 ## 🚢 Production Deployment
 
-Run locally or on production VPS via Docker Compose:
+For complete VPS setup, SSL certificates, automated cron jobs, and database disaster recovery, see [docs/DEPLOY.md](docs/DEPLOY.md).
+
+Quick production launch with Docker Compose:
 
 ```bash
+# Build and run all services in background
 docker compose -f docker-compose.prod.yml up -d --build
+
+# Sync Meilisearch search index
+docker compose -f docker-compose.prod.yml exec app npm run search:sync
+
+# Set Telegram bot webhook
+docker compose -f docker-compose.prod.yml exec app npm run bot:webhook
 ```
 

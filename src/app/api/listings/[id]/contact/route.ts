@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const limit = await checkRateLimit(`ratelimit:contact:${clientIp}`, 30, 60);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'So‘rovlar soni oshib ketdi. Bir ozdan so‘ng qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
     const channel = body.channel === 'telegram' ? 'TELEGRAM' : 'PHONE';

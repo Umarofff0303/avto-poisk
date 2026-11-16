@@ -21,7 +21,9 @@
     "seed": "tsx prisma/seed.ts",
     "bot:dev": "tsx scripts/bot-dev.ts",
     "bot:webhook": "tsx scripts/set-webhook.ts",
-    "search:sync": "tsx scripts/meili-sync.ts"
+    "search:sync": "tsx scripts/meili-sync.ts",
+    "db:backup": "bash scripts/backup-db.sh",
+    "db:restore": "bash scripts/restore-db.sh"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

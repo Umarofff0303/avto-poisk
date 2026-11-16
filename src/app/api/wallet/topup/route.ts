@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
+
+const TopupRequestSchema = z.object({
+  amount: z.union([z.number(), z.string()]),
+  receiptImage: z.string().min(1, 'To‘lov chekining rasmini yuklash majburiy'),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,20 +18,30 @@ export async function POST(req: NextRequest) {
 
     const userId = session.user.id as string;
 
-    const body = await req.json();
-    const { amount, receiptImage } = body;
-
-    const numericAmount = parseFloat(amount);
-    if (!numericAmount || isNaN(numericAmount) || numericAmount < 10000) {
+    // Rate limit: max 10 top-up requests per 10 minutes per user
+    const rateCheck = await checkRateLimit(`ratelimit:topup:${userId}`, 10, 600);
+    if (!rateCheck.allowed) {
       return NextResponse.json(
-        { error: 'Minimal to‘ldirish summasi 10 000 so‘m bo‘lishi kerak' },
+        { error: 'To‘lov so‘rovlari soni oshib ketdi. Iltimos, keyinroq urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    const parsed = TopupRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    if (!receiptImage || typeof receiptImage !== 'string') {
+    const { amount, receiptImage } = parsed.data;
+
+    const numericAmount = typeof amount === 'number' ? amount : parseFloat(amount);
+    if (!numericAmount || isNaN(numericAmount) || numericAmount < 10000) {
       return NextResponse.json(
-        { error: 'To‘lov chekining rasmini yuklash majburiy' },
+        { error: 'Minimal to‘ldirish summasi 10 000 so‘m bo‘lishi kerak' },
         { status: 400 }
       );
     }

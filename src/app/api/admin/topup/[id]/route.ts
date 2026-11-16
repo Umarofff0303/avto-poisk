@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { publishRealtimeEvent } from '@/lib/realtime';
 import { bot } from '@/lib/telegram-bot';
+
+const TopUpActionSchema = z.object({
+  action: z.enum(['APPROVE', 'REJECT']),
+  reason: z.string().optional().nullable(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -15,8 +21,16 @@ export async function POST(
     }
 
     const { id: topUpId } = await params;
-    const body = await req.json();
-    const { action, reason } = body;
+    const body = await req.json().catch(() => null);
+    const parsed = TopUpActionSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Noto‘g‘ri amal', details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const { action, reason } = parsed.data;
 
     // Execute approval or rejection inside atomic Prisma transaction
     const result = await prisma.$transaction(async (tx) => {

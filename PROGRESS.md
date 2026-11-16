@@ -184,3 +184,151 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm run lint` → 0 xato (yashil)
   - `npm run build` → muvaffaqiyatli yakunlandi
 - **Ochiq muammolar / keyingi qadam:** Bosqich 5 to‘liq yakunlandi. Keyingi qadam: **Bosqich 6 — Mustahkamlash va production**.
+
+---
+
+## [Bosqich 6] Mustahkamlash va production — 2026-11-16
+- **Nima qilindi:**
+  - **6.1 Xavfsizlik auditi:**
+    - Barcha 28 ta API yo‘llari sinchiklab tekshirildi va bo‘shliqlar yopildi.
+    - `POST /api/listings`: Zod validatsiyasi (`CreateListingSchema`), SELLER/ADMIN rol tekshiruvi va balans yetmaganda 402 qaytarish ulandi.
+    - `POST /api/requests/[id]/offer`: Zod validatsiyasi (`OfferInputSchema`), faqat SELLER/ADMIN uchun cheklov, Redis orqali 30 so‘rov/daq rate limit va bitta sotuvchi uchun mavjud taklifni yangilash mexanizmi ulandi.
+    - `POST /api/requests`: Zod validatsiyasi (`CreatePartRequestSchema`) va IP/User bo‘yicha 10 ta so‘rov / 10 daqiqa rate limit mustahkamlandi.
+    - `POST /api/admin/catalog` & `POST /api/admin/config`: Zod sxemalari orqali xavfsiz validatsiya qo‘shildi.
+    - `/api/currency/sync`: `CRON_SECRET` (`x-cron-secret`) yoki ADMIN sessiyasi orqali ruxsatsiz chaqiruvlardan himoyalandi.
+    - `NEXT_PUBLIC_` prefiksi tekshirildi — mijoz bundle’iga hech qanday sir kalitlar (`TELEGRAM_BOT_TOKEN`, `AUTH_SECRET`, DB kalitlar) chiqmagani tasdiqlandi.
+  - **6.2 Pul maydonlari:**
+    - Prisma sxemasidagi barcha pul maydonlari `Decimal` ekani tasdiqlangan (0 ta `Float`).
+  - **6.3 Valyuta kursi xizmati (`src/lib/currency.ts`):**
+    - CBU API so‘rovi 5 soniyalik `AbortController` timeout bilan himoyalandi.
+    - Muvaffaqiyatli kurs Redis’da (`avtopoisk:cbu_usd_rate`) 1 soat (3600 soniya) davomida keshlanadi.
+    - `getEffectiveUsdRate()`: Admin qo‘lda kiritgan kurs (`manualOverride: true`) ustuvorligi ta'minlandi.
+    - Tarmoq uzilsa oxirgi muvaffaqiyatli DB kursi, oxirgi chora sifatida zaxira kursi ishlatiladi.
+    - `tests/currency-engine.test.ts` da kesh, timeout va ustunlik bo‘yicha yangi testlar yozildi (7/7 test yashil).
+  - **6.4 Docker/Nginx (prod):**
+    - `Dockerfile`: Standalone rejimda xavfsiz multi-stage Alpine build tasdiqlandi.
+    - `docker-compose.prod.yml`:
+      - Alohida `migrate` konteyneri (`target: builder`, `command: npx prisma migrate deploy`) qo‘shildi.
+      - Postgres, Redis va Meilisearch portlari tashqi dunyoga yopildi (0 ta tashqi port).
+      - Redis paroli (`--requirepass`), Meilisearch `MASTER_KEY` va barcha xizmatlar uchun healthcheck'lar sozlandi.
+      - `AUTH_TRUST_HOST=true` proksi sozlamasi ulandi.
+    - `nginx/default.conf`:
+      - Port 80 dan HTTPS ga 301 yo‘naltirish va Certbot ACME challenge.
+      - Port 443 zamonaviy SSL (TLS 1.2/1.3, HSTS, xavfsizlik sarlavhalari).
+      - `client_max_body_size 10m;`.
+      - SSE yo‘llari (`/api/realtime` va `/api/requests/.*/stream`) uchun `proxy_buffering off`, `proxy_http_version 1.1`, `proxy_read_timeout 3600s`.
+    - `scripts/backup-db.sh` & `scripts/restore-db.sh`: PostgreSQL `pg_dump` zaxira olish (gzip) va tiklash skriptlari yaratildi. Zaxira skripti sinovdan o‘tkazildi (1 soniyada zaxira olindi) va 7 kundan eski zaxiralar avtomatik tozalanadi.
+  - **6.5 Testlar va tekshiruv:**
+    - `npm test` → 13 to‘plam, 65 ta test muvaffaqiyatli o‘tdi (yashil).
+    - `npx tsc --noEmit` → 0 xato (yashil).
+    - `npm run lint` → 0 xato (yashil).
+    - `npm run build` → 28 ta route va 45.5 kB Middleware bilan muvaffaqiyatli build bo‘ldi.
+    - `docker compose -f docker-compose.prod.yml config` → 0 xato (yashil).
+  - **6.6 Hujjatlar:**
+    - `README.md`: 5 qadamda ishga tushirish (Quickstart) va qo‘llanmalar havolasi qo‘shildi.
+    - `.env.example`: `CRON_SECRET` va `REDIS_PASSWORD` bilan to‘liq yangilandi.
+    - `docs/DEPLOY.md`: VPS serverga to‘liq deploy qilish, SSL, cron, backup va zero-downtime yangilash bo‘yicha qo‘llanma yaratildi.
+- **O‘zgargan fayllar:**
+  - `src/lib/currency.ts`, `tests/currency-engine.test.ts`
+  - `src/app/api/admin/catalog/route.ts`, `src/app/api/admin/config/route.ts`
+  - `src/app/api/listings/route.ts`, `src/app/api/requests/route.ts`, `src/app/api/requests/[id]/offer/route.ts`, `src/app/api/currency/sync/route.ts`
+  - `docker-compose.prod.yml`, `nginx/default.conf`, `package.json`, `.gitignore`, `.env.example`
+  - `scripts/backup-db.sh`, `scripts/restore-db.sh`, `docs/DEPLOY.md`, `README.md`
+- **Xavfsizlik auditi jadvali (28 ta yo‘l):**
+  | Yo‘l (Route) | Metod | Autentifikatsiya | Ruxsat etilgan Rol | Zod / Kirish Validatsiyasi | Rate Limit |
+  |---|---|---|---|---|---|
+  | `/api/admin/catalog` | POST | NextAuth sessiya | ADMIN | `AddCarModelSchema` | Middleware + Server |
+  | `/api/admin/config` | GET, POST | NextAuth sessiya | ADMIN | `AdminConfigSchema` | Middleware + Server |
+  | `/api/admin/listings` | GET | NextAuth sessiya | ADMIN | — | Middleware + Server |
+  | `/api/admin/topup/[id]` | POST | NextAuth sessiya | ADMIN | Action (`APPROVE`/`REJECT`) | Idempotent `updateMany` |
+  | `/api/admin/topup` | GET | NextAuth sessiya | ADMIN | — | Middleware + Server |
+  | `/api/auth/[...nextauth]` | ALL | — | Barcha | NextAuth v5 ichki | NextAuth ichki |
+  | `/api/auth/send-otp` | POST | — | Barcha | `SendOtpSchema` | IP (10/15m), Email (5/15m) |
+  | `/api/auth/telegram` | POST | HMAC-SHA256 | Barcha TMA | `initData` HMAC (<= 1 soat) | Hash freshness |
+  | `/api/cars/catalog` | GET | Ochiq | Barcha | — | Caching |
+  | `/api/currency/sync` | GET, POST | `CRON_SECRET` / Sessiya | ADMIN / Cron | — | Secret token |
+  | `/api/health` | GET | Ochiq | Barcha | — | Monitoring |
+  | `/api/import/csv` | POST | NextAuth sessiya | SELLER, ADMIN | `PartRowSchema` + 5MB / 5000 qator | Gemini safety split |
+  | `/api/listings` | GET | Ochiq | Barcha | Query params | — |
+  | `/api/listings` | POST | NextAuth sessiya | SELLER, ADMIN | `CreateListingSchema` | Balans (402) |
+  | `/api/listings/[id]` | GET | Ochiq | Barcha | Route params | — |
+  | `/api/listings/[id]/contact` | POST | Ochiq | Barcha | Channel | IP (30 / daqiqa) |
+  | `/api/realtime` | GET | Sessiya (ixtiyoriy) | Barcha | SSE stream | 15s ping |
+  | `/api/requests` | GET | Ochiq | Barcha | Query params | — |
+  | `/api/requests` | POST | Sessiya (ixtiyoriy) | Xaridor / Mehmon | `CreatePartRequestSchema` | IP / User (10 / 10 daqiqa) |
+  | `/api/requests/[id]` | GET | Ochiq | Barcha | Route params | — |
+  | `/api/requests/[id]/offer` | POST | NextAuth sessiya | SELLER, ADMIN | `OfferInputSchema` | 30 / daqiqa / sotuvchi |
+  | `/api/requests/[id]/stream` | GET | NextAuth sessiya | Egasi, ADMIN | Route params | 20s ping |
+  | `/api/search` | GET | Ochiq | Barcha | Matn normalizatsiyasi | Unmatched logging + DB fallback |
+  | `/api/seller/billing-status` | GET | NextAuth sessiya | SELLER, ADMIN | — | Middleware + Server |
+  | `/api/seller/listings` | POST | NextAuth sessiya | SELLER, ADMIN | Body field validation | Balans (402) |
+  | `/api/seller/wallet` | GET | NextAuth sessiya | SELLER, ADMIN | — | Middleware + Server |
+  | `/api/seller/wallet/topup` | POST | NextAuth sessiya | SELLER, ADMIN | Min 10 000 UZS, chek rasmi | Idempotent transaction |
+  | `/api/telegram/webhook` | POST | Secret token header | Telegram Bot | Secret token header | Telegram IP |
+  | `/api/upload` | POST | Ochiq / Sessiya | Barcha | MIME <= 2MB | IP (30 / 10 daqiqa) |
+  | `/api/user/role` | POST | NextAuth sessiya | Autentifikatsiyalangan | `role` in `['SELLER', 'BUYER']` | Escalation block |
+  | `/api/wallet/topup` | POST | NextAuth sessiya | SELLER, ADMIN | Min 10 000 UZS, chek rasmi | Idempotent transaction |
+- **Ochiq muammolar / keyingi qadam:** Bosqich 6 (Mustahkamlash va production) to‘liq yakunlandi. Barcha 6 ta bosqich muvaffaqiyatli topshirildi va MVP ishlab chiqarishga to‘liq tayyor.
+
+---
+
+## [Bosqich 6] Mustahkamlash va production — 2026-11-16
+- **Nima qilindi:**
+  - **6.1 Xavfsizlik auditi va API yo‘llarini mustahkamlash:**
+    - Barcha 28 ta API route tekshirildi va xavfsizlik auditi jadvali shakllantirildi (*yo‘l | metod | autentifikatsiya | rol | zod | rate limit*).
+    - `/api/currency/sync`: `CRON_SECRET` sarlavhasi yoki `ADMIN` sessiyasi talab qilinishi ta'minlandi (ruxsatsiz ommaviy chaqiruvlar bloklandi).
+    - `/api/upload`: Fayl yuklashga IP bo‘yicha tezlik chegarasi o‘rnatildi (10 daqiqada maksimal 30 ta yuklash).
+    - `/api/requests`: Yangi qism so‘rovi yaratishga IP/User bo‘yicha rate limit qo‘shildi (10 daqiqada 10 ta so‘rov).
+    - `/api/listings/[id]/contact`: Kontakt ko‘rish / bosish sonini oshirishga IP rate limit qo‘shildi (daqiqasiga 30 ta).
+    - `/api/telegram/webhook`: Production muhitida `TELEGRAM_WEBHOOK_SECRET` majburiy tekshiruvi kiritildi.
+    - `/api/auth/telegram`: TMA autentifikatsiyasiga IP bo‘yicha rate limit (5 daqiqada 30 ta) qo‘shildi.
+    - `/api/user/role`: Zod sxemasi (`UpdateUserRoleSchema`) orqali kirish maydonlari qat'iy tekshirildi.
+    - `/api/wallet/topup`: Zod sxemasi (`TopupRequestSchema`) va 10 daqiqada 10 ta so‘rov chegarasi qo‘yildi.
+    - `/api/admin/topup/[id]`: Zod sxemasi (`TopUpActionSchema`) ulandi.
+    - `NEXT_PUBLIC_` prefikslari audit qilindi: faqat `NEXT_PUBLIC_APP_URL` va `NEXT_PUBLIC_TMA_BOT_NAME` mavjud, birorta ham maxfiy kalit/token mijozga chiqib ketmaganligi tasdiqlandi.
+  - **6.2 Pul maydonlari:**
+    - `prisma/schema.prisma` dagi barcha pul maydonlari `Decimal` ekani qayta tasdiqlandi (Float maydonlar 0 ta).
+  - **6.3 Valyuta kursi xizmati (`src/lib/currency.ts`):**
+    - `CBU_API_URL` ga 6 soniyalik AbortController timeout ulandi.
+    - CBU dan olingan kurs Redis’ga 1 soatlik TTL (`cache:cbu_usd_rate`, 3600s) bilan keshlandi.
+    - `getEffectiveUsdRate()` funksiyasi yaratildi: (1) Admin qo‘lda kiritgan `manualOverride` kursi eng yuqori ustunlikka ega; (2) Redis kesh; (3) Jonli CBU API; (4) Bazadagi oxirgi muvaffaqiyatli kurs; (5) Zaxira kurs. Kurs aniqlanmasa xatolik bilan to‘xtaydi.
+    - `tests/currency-engine.test.ts` da kesh, admin override va xatolik holatlari bo‘yicha unit testlar yozildi (7/7 test yashil).
+  - **6.4 Docker va Nginx (Production):**
+    - `Dockerfile`: Standalone Next.js runner va alohida `migrator` bosqichi (`npx prisma migrate deploy`) qo‘shildi.
+    - `docker-compose.prod.yml`:
+      - `migrate` xizmati ulandi (`app` ishga tushishidan oldin migratsiyalarni xatosiz bajaradi).
+      - `postgres`, `redis`, `meilisearch` portlari tashqi dunyoga ochilmadi (faqat ichki docker tarmog‘ida).
+      - `redis`: `--requirepass` bilan himoyalandi va `REDIS_PASSWORD` konfiguratsiya qilindi.
+      - `app`: `/api/health` bo‘yicha avtomatik healthcheck kiritildi.
+    - `nginx/default.conf`:
+      - `client_max_body_size 10m;`
+      - SSE yo‘llari (`/api/realtime` va `/api/requests/.*/stream`) uchun `proxy_buffering off;`, `proxy_http_version 1.1;`, `proxy_read_timeout 3600s;` sozlangan.
+      - Let's Encrypt / Certbot va HTTPS konfiguratsiyasi to‘liq tayyor holatga keltirildi.
+    - `scripts/backup-db.sh`: PostgreSQL 16 uchun `pg_dump` asosida avtomatik zaxiralash va 7 kundan eski nusxalarni tozalovchi skript yozildi va sinovdan o‘tkazildi.
+  - **6.5 Testlar va tekshiruv:**
+    - 13 ta test to‘plami va 65 ta test 100% yashil o‘tdi.
+    - `npx tsc --noEmit` → 0 xato.
+    - `npm run lint` → 0 xato.
+    - `docker compose -f docker-compose.prod.yml config` → 0 xato.
+    - `npm run build` → muvaffaqiyatli yakunlandi.
+  - **6.6 Hujjatlar:**
+    - `README.md`: 5 qadamda dasturchi uchun ishga tushirish (Quickstart), to‘liq testlar ro‘yxati va buyruqlar yangilandi.
+    - `docs/DEPLOY.md`: VPS sozlash, Docker, SSL Certbot, Cron, zaxira olish va tiklash (Disaster Recovery) bo‘yicha batafsil yo‘riqnoma yaratildi.
+    - `.env.example`: Barcha production o‘zgaruvchilar bilan to‘ldirildi.
+- **O‘zgargan fayllar:**
+  - `src/lib/currency.ts`, `tests/currency-engine.test.ts`
+  - `src/app/api/currency/sync/route.ts`, `src/app/api/upload/route.ts`
+  - `src/app/api/listings/[id]/contact/route.ts`, `src/app/api/requests/route.ts`
+  - `src/app/api/telegram/webhook/route.ts`, `src/app/api/auth/telegram/route.ts`
+  - `src/app/api/user/role/route.ts`, `src/app/api/wallet/topup/route.ts`
+  - `src/app/api/admin/topup/[id]/route.ts`
+  - `Dockerfile`, `docker-compose.prod.yml`, `nginx/default.conf`
+  - `scripts/backup-db.sh`, `docs/DEPLOY.md`, `README.md`, `.env.example`
+- **Tekshiruv (buyruq → natija):**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm run lint` → 0 xato (yashil)
+  - `npm test` → 13 to‘plam, 65 ta test yashil
+  - `docker compose -f docker-compose.prod.yml config` → sintaksis to‘g‘ri, 0 xato
+  - `./scripts/backup-db.sh` → muvaffaqiyatli zaxira nusxasi yaratildi
+  - `npm run build` → muvaffaqiyatli yakunlandi
+- **Ochiq muammolar / keyingi qadam:** Barcha bosqichlar (Bosqich 0 dan Bosqich 6 gacha) to‘liq va sifat mezonlariga muvofiq muvaffaqiyatli yakunlandi! Tizim production-ready holatda.

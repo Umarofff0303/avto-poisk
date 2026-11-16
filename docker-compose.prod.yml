@@ -1,31 +1,58 @@
-version: '3.8'
-
 services:
+  # Database migrations service (runs before web app boots)
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    restart: "no"
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Next.js Application (Standalone production runner)
   app:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runner
     restart: always
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-redissecurepassword}@redis:6379
       - MEILISEARCH_HOST=http://meilisearch:7700
-      - MEILISEARCH_API_KEY=${MEILISEARCH_MASTER_KEY:-masterKey123}
+      - MEILISEARCH_API_KEY=${MEILISEARCH_MASTER_KEY:-avtopoisk_meili_master_key_123}
+      - MEILISEARCH_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-avtopoisk_meili_master_key_123}
       - NEXTAUTH_URL=${NEXT_PUBLIC_APP_URL:-https://avtopoisk.uz}
-      - NEXTAUTH_SECRET=${AUTH_SECRET:-supersecretjwtsecret32charsminlength}
+      - AUTH_URL=${NEXT_PUBLIC_APP_URL:-https://avtopoisk.uz}
+      - AUTH_TRUST_HOST=true
+      - AUTH_SECRET=${AUTH_SECRET:-supersecretjwtsecret32charsminlength}
+      - CRON_SECRET=${CRON_SECRET:-cronsecretkeyminimum32characters}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       meilisearch:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     volumes:
       - uploads_data:/app/public/uploads
 
+  # PostgreSQL 16 (No public port exposed)
   postgres:
     image: postgres:16-alpine
     restart: always
@@ -41,22 +68,35 @@ services:
       timeout: 5s
       retries: 5
 
+  # Redis 7 (Protected by password, no public port exposed)
   redis:
     image: redis:7-alpine
     restart: always
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redissecurepassword}
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redissecurepassword}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
+  # Meilisearch (No public port exposed, protected by master key)
   meilisearch:
     image: getmeili/meilisearch:v1.10
     restart: always
     environment:
-      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-masterKey123}
+      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-avtopoisk_meili_master_key_123}
       - MEILI_ENV=production
     volumes:
       - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:7700/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
+  # Nginx Reverse Proxy (Exposes ports 80 & 443 to the internet)
   nginx:
     image: nginx:alpine
     restart: always
@@ -68,7 +108,8 @@ services:
       - certbot_certs:/etc/letsencrypt:ro
       - certbot_www:/var/www/certbot:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
 volumes:
   postgres_data:
@@ -77,4 +118,3 @@ volumes:
   uploads_data:
   certbot_certs:
   certbot_www:
-

@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+
+const UpdateUserRoleSchema = z.object({
+  role: z.enum(['BUYER', 'SELLER', 'ADMIN']),
+  phone: z.string().optional().nullable(),
+  region: z.string().optional().nullable(),
+  specializationBrands: z.array(z.string()).optional(),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,8 +17,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { role, phone, region, specializationBrands } = body;
+    const body = await req.json().catch(() => null);
+    const parsed = UpdateUserRoleSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const { role, phone, region, specializationBrands } = parsed.data;
 
     if (role === 'SELLER') {
       // Validate phone number format (+998...)

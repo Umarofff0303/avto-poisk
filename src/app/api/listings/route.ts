@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { indexListing } from '@/lib/meilisearch';
+
+const CreateListingSchema = z.object({
+  title: z.string().min(2, 'Nom kamida 2 ta belgidan iborat bo‘lishi kerak').max(200),
+  oemNumber: z.string().optional().nullable(),
+  category: z.string().optional().nullable(),
+  condition: z.enum(['NEW', 'USED']).optional(),
+  currency: z.enum(['UZS', 'USD']).optional(),
+  price: z.union([z.number(), z.string()]),
+  description: z.string().optional().nullable(),
+  carModelIds: z.array(z.string()).min(1, 'Kamida bitta mos model tanlang'),
+  images: z.array(z.string()).optional(),
+});
 
 export async function GET(req: NextRequest) {
   try {
@@ -72,8 +85,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
+    const userRole = (session.user as any)?.role;
+    if (userRole !== 'SELLER' && userRole !== 'ADMIN') {
+      return NextResponse.json({ error: 'Faqat sotuvchilar e‘lon yarata oladi' }, { status: 403 });
+    }
+
     const sellerId = session.user.id;
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    const parsed = CreateListingSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
     const {
       title,
       oemNumber,
@@ -84,11 +110,7 @@ export async function POST(req: NextRequest) {
       description,
       carModelIds,
       images,
-    } = body;
-
-    if (!title || !price || !Array.isArray(carModelIds) || carModelIds.length === 0) {
-      return NextResponse.json({ error: 'Majburiy maydonlar to‘liq kiritilmadi' }, { status: 400 });
-    }
+    } = parsed.data;
 
     // 1. Fetch User and SystemConfig
     const [user, config] = await Promise.all([
@@ -109,7 +131,10 @@ export async function POST(req: NextRequest) {
     };
 
     const rate = Number(effectiveConfig.usdToUzsRate);
-    const numericPrice = parseFloat(price);
+    const numericPrice = typeof price === 'number' ? price : parseFloat(price);
+    if (isNaN(numericPrice) || numericPrice <= 0) {
+      return NextResponse.json({ error: 'Narx musbat son bo‘lishi kerak' }, { status: 400 });
+    }
 
     // Compute dual prices
     let priceUsd: number;
@@ -140,8 +165,19 @@ export async function POST(req: NextRequest) {
     const currentBalance = Number(user.walletBalance);
     const hasEnoughBalance = currentBalance >= feeToDeduct;
 
-    // If fee required but insufficient balance -> save as DRAFT
-    const listingStatus = isFree || hasEnoughBalance ? 'ACTIVE' : 'DRAFT';
+    if (!isFree && !hasEnoughBalance) {
+      return NextResponse.json(
+        {
+          error: 'Balansingizda mablag‘ yetarli emas. E‘lon joylashtirish uchun hamyonni to‘ldiring.',
+          requiredFee: feeToDeduct,
+          currentBalance,
+          topUpUrl: '/seller/wallet',
+        },
+        { status: 402 }
+      );
+    }
+
+    const listingStatus = 'ACTIVE';
 
     // 3. Database transaction
     const listing = await prisma.$transaction(async (tx) => {

@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
 import { publishRealtimeEvent } from '@/lib/realtime';
+
+const OfferInputSchema = z.object({
+  price: z.union([z.number(), z.string()]),
+  currency: z.enum(['UZS', 'USD']).default('UZS'),
+  condition: z.enum(['NEW', 'USED']).default('NEW'),
+  comment: z.string().max(1000).optional().nullable(),
+  deliveryDays: z.union([z.number(), z.string()]).optional().nullable(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -13,14 +23,39 @@ export async function POST(
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
+    const userRole = (session.user as any)?.role;
+    if (userRole !== 'SELLER' && userRole !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Faqat sotuvchilar va administratorlar narx taklif qila oladi' },
+        { status: 403 }
+      );
+    }
+
     const { id: requestId } = await params;
     const sellerId = session.user.id;
 
-    const body = await req.json();
-    const { price, currency = 'UZS', condition = 'NEW', comment, deliveryDays } = body;
+    // Rate limit: 30 offer submissions per minute per seller
+    const rateCheck = await checkRateLimit(`rate:offer:${sellerId}`, 30, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Juda ko‘p so‘rov yuborildi. Iltimos, biroz kuting.' },
+        { status: 429 }
+      );
+    }
 
-    const numericPrice = parseFloat(price);
-    if (!numericPrice || numericPrice <= 0) {
+    const body = await req.json().catch(() => null);
+    const parsed = OfferInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Taklif ma’lumotlari noto‘g‘ri kiritildi', details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const { price, currency, condition, comment, deliveryDays } = parsed.data;
+
+    const numericPrice = typeof price === 'number' ? price : parseFloat(price);
+    if (isNaN(numericPrice) || numericPrice <= 0) {
       return NextResponse.json({ error: 'Narxni to‘g‘ri kiriting' }, { status: 400 });
     }
 
@@ -52,29 +87,60 @@ export async function POST(
       priceUsd = Math.round((numericPrice / rate) * 100) / 100;
     }
 
-    // Create RequestOffer
-    const offer = await prisma.requestOffer.create({
-      data: {
-        requestId,
-        sellerId,
-        priceUsd,
-        priceUzs,
-        condition,
-        comment: comment || null,
-        deliveryDays: deliveryDays ? parseInt(deliveryDays, 10) : 0,
-      },
-      include: {
-        seller: {
-          select: {
-            id: true,
-            name: true,
-            phone: true,
-            telegramUsername: true,
-            region: true,
+    const parsedDeliveryDays = deliveryDays ? parseInt(String(deliveryDays), 10) : 0;
+
+    // Check if seller already has an offer for this request
+    const existingOffer = await prisma.requestOffer.findFirst({
+      where: { requestId, sellerId },
+    });
+
+    let offer;
+    if (existingOffer) {
+      offer = await prisma.requestOffer.update({
+        where: { id: existingOffer.id },
+        data: {
+          priceUsd,
+          priceUzs,
+          condition,
+          comment: comment || null,
+          deliveryDays: isNaN(parsedDeliveryDays) ? 0 : parsedDeliveryDays,
+        },
+        include: {
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              telegramUsername: true,
+              region: true,
+            },
           },
         },
-      },
-    });
+      });
+    } else {
+      offer = await prisma.requestOffer.create({
+        data: {
+          requestId,
+          sellerId,
+          priceUsd,
+          priceUzs,
+          condition,
+          comment: comment || null,
+          deliveryDays: isNaN(parsedDeliveryDays) ? 0 : parsedDeliveryDays,
+        },
+        include: {
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              telegramUsername: true,
+              region: true,
+            },
+          },
+        },
+      });
+    }
 
     // Broadcast SSE update directly to the buyer's screen
     await publishRealtimeEvent({

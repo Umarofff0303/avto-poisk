@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/redis';
 import { publishRealtimeEvent } from '@/lib/realtime';
 import { notifySellersAboutPartRequest } from '@/lib/telegram-bot';
+
+const CreatePartRequestSchema = z.object({
+  partName: z.string().min(2, 'Detal nomi kamida 2 ta belgi bo‘lishi kerak').max(200),
+  carModelId: z.string().min(1, 'Model tanlanishi shart'),
+  carBrand: z.string().optional().nullable(),
+  carModel: z.string().optional().nullable(),
+  year: z.union([z.number(), z.string()]).optional().nullable(),
+  vinCode: z.string().max(30).optional().nullable(),
+  condition: z.enum(['NEW', 'USED']).optional().nullable(),
+  region: z.string().optional().nullable(),
+  description: z.string().max(2000).optional().nullable(),
+  images: z.array(z.string()).optional(),
+  buyerPhone: z.string().min(7, 'Telefon raqamini to‘g‘ri kiriting'),
+});
 
 export async function GET(req: NextRequest) {
   try {
@@ -48,10 +64,31 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+
     const session = await auth().catch(() => null);
     const buyerId = session?.user?.id || null;
 
-    const body = await req.json();
+    // Rate limit: max 10 requests per 10 minutes per IP/user
+    const rateLimitKey = buyerId ? `ratelimit:requests:user:${buyerId}` : `ratelimit:requests:ip:${clientIp}`;
+    const limit = await checkRateLimit(rateLimitKey, 10, 600);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'So‘rovlar soni oshib ketdi. Iltimos, 10 daqiqadan so‘ng qayta urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    const parsed = CreatePartRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
     const {
       partName,
       carModelId,
@@ -64,11 +101,9 @@ export async function POST(req: NextRequest) {
       description,
       images,
       buyerPhone,
-    } = body;
+    } = parsed.data;
 
-    if (!partName || !carModelId || !buyerPhone) {
-      return NextResponse.json({ error: 'Majburiy maydonlar to‘liq kiritilmadi' }, { status: 400 });
-    }
+    const parsedYear = year ? parseInt(String(year), 10) : null;
 
     // 1. Create PartRequest record
     const partRequest = await prisma.partRequest.create({
@@ -76,7 +111,7 @@ export async function POST(req: NextRequest) {
         buyerId,
         partName,
         carModelId,
-        year: year ? parseInt(year, 10) : null,
+        year: parsedYear && !isNaN(parsedYear) ? parsedYear : null,
         vinCode: vinCode || null,
         condition: condition || null,
         region: region || null,
