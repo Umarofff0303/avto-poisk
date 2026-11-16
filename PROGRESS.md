@@ -153,3 +153,34 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm test` → 13 ta to‘plam, 61 ta test muvaffaqiyatli o‘tdi (yashil)
   - `npm run build` → 28 ta route va yangi SSE stream route muvaffaqiyatli build bo‘ldi
 - **Ochiq muammolar / keyingi qadam:** Bosqich 4 to‘liq yakunlandi. Keyingi qadam: **Bosqich 5 — Qidiruv (Meilisearch)**.
+
+---
+
+## [Bosqich 5] Qidiruv (Meilisearch) — 2026-11-16
+- **Nima qilindi:**
+  - **5.1 & 5.4 Indeks sozlamalari va e'lonlarni boyitish:**
+    - `src/lib/meilisearch.ts`: `setupMeiliSearchIndex()` funksiyasida `searchableAttributes` (`title`, `description`, `oemNumber`, `category`, `carBrand`, `carModel`, `searchText`), `filterableAttributes`, `sortableAttributes`, sinonimlar (25 ta avto ehtiyot qism klasteri) va typo tolerance (`enabled: true`, `minWordSizeForTypos: { oneTypo: 4, twoTypos: 8 }`) idempotent sozlandi.
+    - `MEILISEARCH_API_KEY` muhit o‘zgaruvchisi `MEILISEARCH_MASTER_KEY` (`avtopoisk_meili_master_key_123`) bilan to‘liq moslashtirildi.
+    - E’lon yaratish/yangilash paytida `searchText` maydoni lotin va kirill yozuvlaridagi barcha variantlar bilan boyitilib Meilisearch indeksiga yoziladi.
+  - **5.2 Matn normalizatsiyasi va o‘zbek kirill/lotin transliteratsiyasi:**
+    - `src/lib/transliteration.ts` yaratildi: o‘zbek kirill (`ў`, `ғ`, `қ`, `ҳ`, `ш`, `ч`, `ю`, `я` va h.k.) va rus harflarini o‘zbek lotin alifbosiga o‘giruvchi to‘liq qoidalar to‘plami yozildi.
+    - Apostroflar (`o‘`, `oʻ`, `o'`, `o’`, `` o` ``) yagona standart `o'` ko‘rinishiga keltirildi.
+    - `buildSearchText()` va `normalizeSearchText()` funksiyalari orqali 4 xil yozuvda (lotin, o‘zbek kirill, rus tili, jargon/sinonimlar) qidiruv imkoniyati yaratildi.
+    - `tests/meilisearch-synonyms.test.ts` kengaytirildi: `"тормоз колодкаси"`, `"колодки"`, `"nakladka"`, `"tormoz kolodkasi"` bo‘yicha unit testlar yozildi (8/8 test yashil).
+  - **5.3 Sinxronizatsiya skripti (`npm run search:sync`):**
+    - `scripts/meili-sync.ts` yaratildi: bazadagi barcha faol (`status: 'ACTIVE'`) e’lonlarni 500 tadan partiyada olib, transliteratsiya qilingan `searchText` bilan Meilisearch indeksiga upsert qiladi.
+    - `package.json` ga `search:sync: "tsx scripts/meili-sync.ts"` skripti qo‘shildi. Ketma-ket ikki marta yurgizilganda 0 xato bilan idempotent ishlashi tasdiqlandi.
+  - **5.5 Zaxira (fallback) va 5.6 Natijasiz qidiruvlarni qayd qilish:**
+    - `src/app/api/search/route.ts`: qidiruv so‘rovi `normalizeSearchText` orqali transliteratsiya qilinadi; agar Meilisearch o‘chirilgan yoki javob bermasa avtomatik ravishda Prisma insensitive `contains` orqali bazadan zaxira qidiruvi amalga oshiriladi.
+    - Qidiruv natijasi 0 bo‘lgan holatlarda so‘rov Redis `avtopoisk:unmatched_queries` ro‘yxatiga shaxsiy ma’lumotlarsiz keshlanadi va server konsoliga kelgusi sinonimlar bazasini boyitish uchun xavfsiz log qilinadi.
+- **O‘zgargan fayllar:**
+  - `src/lib/meilisearch.ts`, `src/lib/transliteration.ts`
+  - `scripts/meili-sync.ts`, `package.json`
+  - `src/app/api/search/route.ts`, `tests/meilisearch-synonyms.test.ts`
+- **Tekshiruv (buyruq → natija):**
+  - `npm run search:sync` → 2 marta ketma-ket muvaffaqiyatli o‘tdi (idempotent, 0 xato)
+  - `npm test` → 13 to‘plam, 63 ta test muvaffaqiyatli o‘tdi (yashil)
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm run lint` → 0 xato (yashil)
+  - `npm run build` → muvaffaqiyatli yakunlandi
+- **Ochiq muammolar / keyingi qadam:** Bosqich 5 to‘liq yakunlandi. Keyingi qadam: **Bosqich 6 — Mustahkamlash va production**.

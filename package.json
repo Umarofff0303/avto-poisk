@@ -20,7 +20,8 @@
     "dev:setup": "npm run db:up && npm run db:migrate && npm run db:seed",
     "seed": "tsx prisma/seed.ts",
     "bot:dev": "tsx scripts/bot-dev.ts",
-    "bot:webhook": "tsx scripts/set-webhook.ts"
+    "bot:webhook": "tsx scripts/set-webhook.ts",
+    "search:sync": "tsx scripts/meili-sync.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

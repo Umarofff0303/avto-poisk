@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { meiliClient, LISTINGS_INDEX_NAME, isMeiliSearchHealthy } from '@/lib/meilisearch';
 import { prisma } from '@/lib/prisma';
+import { normalizeSearchText } from '@/lib/transliteration';
+import { getRedisClient } from '@/lib/redis';
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const query = searchParams.get('q') || '';
+    const rawQuery = searchParams.get('q') || '';
+    const query = normalizeSearchText(rawQuery);
     const modelId = searchParams.get('modelId');
     const condition = searchParams.get('condition');
     const region = searchParams.get('region');
@@ -62,9 +65,25 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ suggestions, processingTimeMs: searchRes.processingTimeMs });
       }
 
+      const totalHits = searchRes.estimatedTotalHits || searchRes.hits.length;
+
+      // 5.6 Log unmatched searches for analytics & dictionary enrichment
+      if (totalHits === 0 && rawQuery.trim() !== '') {
+        const redis = getRedisClient();
+        if (redis) {
+          redis
+            .lpush(
+              'avtopoisk:unmatched_queries',
+              JSON.stringify({ q: rawQuery.trim(), time: Date.now() })
+            )
+            .catch(() => {});
+          redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {});
+        }
+      }
+
       return NextResponse.json({
         hits: searchRes.hits,
-        total: searchRes.estimatedTotalHits || searchRes.hits.length,
+        total: totalHits,
         processingTimeMs: searchRes.processingTimeMs,
         source: 'meilisearch',
       });
@@ -75,12 +94,13 @@ export async function GET(req: NextRequest) {
       status: 'ACTIVE',
     };
 
-    if (query) {
+    if (query || rawQuery) {
       where.OR = [
+        { title: { contains: rawQuery, mode: 'insensitive' } },
+        { normalizedTitle: { contains: rawQuery, mode: 'insensitive' } },
         { title: { contains: query, mode: 'insensitive' } },
-        { normalizedTitle: { contains: query, mode: 'insensitive' } },
-        { oemNumber: { contains: query, mode: 'insensitive' } },
-        { description: { contains: query, mode: 'insensitive' } },
+        { oemNumber: { contains: rawQuery, mode: 'insensitive' } },
+        { description: { contains: rawQuery, mode: 'insensitive' } },
       ];
     }
 

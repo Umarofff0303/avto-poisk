@@ -60,5 +60,45 @@ describe('Meilisearch 25-Cluster Multi-Script Synonym Dictionary', () => {
       expect(AUTO_PARTS_SYNONYMS[key].length).toBeGreaterThan(0);
     }
   });
+
+  it('transliterates Cyrillic to Latin and unifies Uzbek apostrophes', async () => {
+    const { transliterateCyrillicToLatin, normalizeApostrophes, normalizeSearchText } =
+      await import('@/lib/transliteration');
+
+    // Transliterate Uzbek Cyrillic
+    expect(transliterateCyrillicToLatin('тормоз колодкаси')).toBe('tormoz kolodkasi');
+    expect(transliterateCyrillicToLatin('ўнг фара')).toBe("o'ng fara");
+    expect(transliterateCyrillicToLatin('ғилдирак')).toBe("g'ildirak");
+
+    // Apostrophe normalization
+    expect(normalizeApostrophes('o‘ng')).toBe("o'ng");
+    expect(normalizeApostrophes('oʻng')).toBe("o'ng");
+    expect(normalizeApostrophes('g‘ildirak')).toBe("g'ildirak");
+
+    // Search text normalizer creates multi-script representation
+    const normalized = normalizeSearchText('тормоз колодкаси');
+    expect(normalized).toContain('тормоз колодкаси');
+    expect(normalized).toContain('tormoz kolodkasi');
+  });
+
+  it('multi-script queries "тормоз колодкаси", "колодки", "nakladka", "tormoz kolodkasi" map to the same brake pad cluster', () => {
+    // Check that all 4 variations resolve to the brake pad cluster
+    const clusterTokens = [
+      'kolodka',
+      'nakladka',
+      'колодки',
+      'tormoz kolodkasi',
+    ];
+
+    // Every token is in the dictionary or in the synonyms of 'kolodka'
+    const synonymsOfKolodka = AUTO_PARTS_SYNONYMS['kolodka'];
+    expect(synonymsOfKolodka).toContain('колодки');
+    expect(synonymsOfKolodka).toContain('nakladka');
+    expect(synonymsOfKolodka).toContain('tormoz kolodkasi');
+
+    // And reverse mapping exists
+    expect(AUTO_PARTS_SYNONYMS['колодки']).toContain('kolodka');
+    expect(AUTO_PARTS_SYNONYMS['nakladka']).toContain('kolodka');
+  });
 });
 

@@ -1,7 +1,11 @@
 import { MeiliSearch } from 'meilisearch';
+import { buildSearchText } from '@/lib/transliteration';
 
 const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST || 'http://127.0.0.1:7700';
-const MEILISEARCH_API_KEY = process.env.MEILISEARCH_API_KEY || 'masterKey';
+const MEILISEARCH_API_KEY =
+  process.env.MEILISEARCH_API_KEY ||
+  process.env.MEILISEARCH_MASTER_KEY ||
+  'avtopoisk_meili_master_key_123';
 
 export const meiliClient = new MeiliSearch({
   host: MEILISEARCH_HOST,
@@ -143,6 +147,7 @@ export async function setupMeiliSearchIndex() {
     await index.updateSearchableAttributes([
       'title',
       'normalizedTitle',
+      'searchText',
       'oemNumber',
       'carBrands',
       'carModels',
@@ -153,6 +158,8 @@ export async function setupMeiliSearchIndex() {
     // 2. Filterable attributes for instant faceted search
     await index.updateFilterableAttributes([
       'carModelIds',
+      'carBrands',
+      'carModels',
       'condition',
       'region',
       'priceUzs',
@@ -167,7 +174,16 @@ export async function setupMeiliSearchIndex() {
     // 4. Multi-language synonym dictionary
     await index.updateSynonyms(AUTO_PARTS_SYNONYMS);
 
-    // 5. Ranking rules for high relevancy
+    // 5. Typo tolerance configuration
+    await index.updateTypoTolerance({
+      enabled: true,
+      minWordSizeForTypos: {
+        oneTypo: 4,
+        twoTypos: 8,
+      },
+    });
+
+    // 6. Ranking rules for high relevancy
     await index.updateRankingRules([
       'words',
       'typo',
@@ -201,6 +217,7 @@ export interface ListingSearchDoc {
   id: string;
   title: string;
   normalizedTitle?: string | null;
+  searchText?: string;
   description?: string | null;
   oemNumber?: string | null;
   category?: string | null;
@@ -225,7 +242,11 @@ export interface ListingSearchDoc {
 export async function indexListing(doc: ListingSearchDoc): Promise<void> {
   try {
     const index = meiliClient.index(LISTINGS_INDEX_NAME);
-    await index.addDocuments([doc]);
+    const enrichedDoc: ListingSearchDoc = {
+      ...doc,
+      searchText: doc.searchText || buildSearchText(doc),
+    };
+    await index.addDocuments([enrichedDoc], { primaryKey: 'id' });
   } catch (error) {
     console.warn(`[Meilisearch] Failed to index listing ${doc.id}:`, error);
   }
