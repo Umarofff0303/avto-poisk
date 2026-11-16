@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Phone, Send, MapPin, Star, ShieldCheck, Car } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 
@@ -81,7 +82,7 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   return (
     <div className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-      <div>
+      <Link href={`/listings/${listing.id}`} className="block">
         {/* Image Container with WebP format */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
           <Image
@@ -153,7 +154,7 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
           </div>
         </div>
-      </div>
+      </Link>
 
       {/* Action Buttons: Phone & Telegram with click telemetry */}
       <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3 dark:border-slate-800">

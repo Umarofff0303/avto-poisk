@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CurrencyProvider } from '@/context/CurrencyContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { CurrencyToggle } from '@/components/CurrencyToggle';
+import { UserNav } from '@/components/UserNav';
 import { Car, Search, PlusCircle, Wallet, Shield, Bell } from 'lucide-react';
 import './globals.css';
 
@@ -60,9 +61,10 @@ export default function RootLayout({
                 </Link>
               </nav>
 
-              {/* Global Currency Toggle */}
+              {/* Global Currency Toggle & User Profile */}
               <div className="flex items-center gap-3">
                 <CurrencyToggle />
+                <UserNav />
               </div>
             </div>
           </header>

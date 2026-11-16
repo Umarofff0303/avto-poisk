@@ -77,6 +77,49 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
+    Credentials({
+      id: 'telegram-initdata',
+      name: 'Telegram Mini App',
+      credentials: {
+        initData: { label: 'initData', type: 'text' },
+      },
+      async authorize(credentials) {
+        if (!credentials?.initData) return null;
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        if (!botToken) return null;
+
+        const { validateTelegramInitData } = await import('@/lib/telegram-auth');
+        const validation = validateTelegramInitData(credentials.initData as string, botToken);
+        if (!validation.isValid || !validation.user) return null;
+
+        const telegramUser = validation.user;
+        const telegramIdBigInt = BigInt(telegramUser.id);
+        const fullName = [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ');
+
+        const user = await prisma.user.upsert({
+          where: { telegramId: telegramIdBigInt },
+          update: {
+            name: fullName || undefined,
+            telegramUsername: telegramUser.username || null,
+            telegramPhotoUrl: telegramUser.photo_url || null,
+          },
+          create: {
+            telegramId: telegramIdBigInt,
+            name: fullName || 'Telegram Foydalanuvchisi',
+            telegramUsername: telegramUser.username || null,
+            telegramPhotoUrl: telegramUser.photo_url || null,
+            role: 'BUYER',
+          },
+        });
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        };
+      },
+    }),
   ],
   callbacks: {
     async jwt({ token, user, trigger, session }) {

@@ -7,6 +7,7 @@ import { Search, SlidersHorizontal, X, ArrowUpDown, Shield, AlertCircle } from '
 import { useCurrency } from '@/context/CurrencyContext';
 import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
+import { PartRequestModal } from '@/components/requests/PartRequestModal';
 
 const REGIONS = [
   'Toshkent shahar',
@@ -49,6 +50,7 @@ export default function BuyerHomePage() {
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
 
   // Listing data states
   const [listings, setListings] = useState<ListingItem[]>([]);
@@ -287,7 +289,7 @@ export default function BuyerHomePage() {
             <div className="mt-5">
               <button
                 type="button"
-                onClick={() => alert("Barcha sotuvchilarga so'rov yuborish (PartRequest) ochiladi")}
+                onClick={() => setIsRequestModalOpen(true)}
                 className="inline-flex items-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
               >
                 Barcha sotuvchilarga so‘rov yuborish
@@ -296,6 +298,14 @@ export default function BuyerHomePage() {
           </div>
         )}
       </div>
+
+      {/* Part Request Modal */}
+      <PartRequestModal
+        isOpen={isRequestModalOpen}
+        onClose={() => setIsRequestModalOpen(false)}
+        initialQuery={searchQuery}
+        initialCar={selectedCar}
+      />
     </div>
   );
 }
