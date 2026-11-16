@@ -218,8 +218,9 @@ export async function POST(req: NextRequest) {
       try {
         const { GoogleGenerativeAI } = await import('@google/generative-ai');
         const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        const modelName = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
         genAIModel = genAI.getGenerativeModel({
-          model: 'gemini-2.5-flash',
+          model: modelName,
           generationConfig: { responseMimeType: 'application/json' },
         });
       } catch (err) {
