@@ -44,11 +44,11 @@ export default function RootLayout({
           {/* Top Navbar */}
           <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-xl">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-              <Link href="/" className="group flex items-center gap-2.5 font-display text-lg font-bold tracking-display text-zinc-100">
-                <span className="flex h-8 w-8 items-center justify-center border border-teal-400/40 bg-teal-400/10 text-teal-300 transition-colors group-hover:bg-teal-400/15">
+              <Link href="/" className="group flex items-center gap-2 font-bold text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 text-zinc-950 shadow-lg shadow-teal-500/30 transition-transform group-hover:scale-105">
                   <Car className="h-4 w-4" />
                 </span>
-                <span>AVTO<span className="text-zinc-500">POISK</span></span>
+                <span className="text-base">Avto<span className="text-teal-400">Poisk</span></span>
               </Link>
 
               {/* Desktop Navigation */}
