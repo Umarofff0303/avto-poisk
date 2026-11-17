@@ -88,7 +88,7 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
   };
 
   return (
-    <article className={`precision-card group flex min-w-0 flex-col rounded-xl p-3.5 sm:p-4 ${featured ? 'md:col-span-2' : ''}`}>
+    <article className={`precision-card engine-hover-card group flex min-w-0 flex-col rounded-2xl p-3.5 sm:p-4.5 border border-white/[0.08] ${featured ? 'md:col-span-2 hud-glow' : ''}`}>
       <div className="flex min-w-0 gap-3.5">
         <Link
           href={`/listings/${listing.id}`}

@@ -58,6 +58,15 @@ interface SearchSuggestion {
 }
 
 const quickQueries = ['kolodka', '96473229', 'фара', 'Gentra'] as const;
+const POPULAR_BRANDS = [
+  { name: 'Chevrolet', query: 'Chevrolet' },
+  { name: 'BYD', query: 'BYD' },
+  { name: 'Daewoo', query: 'Daewoo' },
+  { name: 'Hyundai', query: 'Hyundai' },
+  { name: 'Kia', query: 'Kia' },
+  { name: 'Chery', query: 'Chery' },
+  { name: 'Toyota', query: 'Toyota' },
+] as const;
 const formatCount = (value: number) => new Intl.NumberFormat('uz-UZ').format(value);
 
 export default function BuyerHomePage() {
@@ -178,35 +187,35 @@ export default function BuyerHomePage() {
   const sourceLabel = isLoading ? 'YUKLANMOQDA' : searchError ? 'MAVJUD EMAS' : searchSource === 'meilisearch' ? 'QIDIRUV INDEKSI' : 'MA’LUMOTLAR BAZASI';
 
   return (
-    <div className="min-h-screen bg-background pb-5">
+    <div className="min-h-screen bg-background carbon-telemetry-bg pb-12">
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-9 sm:px-6 sm:pt-14 lg:px-8">
         <BentoGrid className="items-stretch lg:gap-5">
           <section className="lg:col-span-8">
             <div className="mb-8 lg:pr-12">
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-[10px]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                  <span className="h-2 w-2 rounded-full bg-teal-400 tachometer-live" />
                   AVTOPOISK <span className="text-zinc-700">/</span> QIDIRUV TERMINALI
                 </div>
                 <a
                   href="https://t.me/AvtoPoiskapp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/50 transition-all"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/50 transition-all active:scale-95"
                 >
                   <Send className="h-3 w-3" />
                   <span>Telegram Bot: @AvtoPoiskapp</span>
                 </a>
               </div>
               <h1 className="font-display text-[2.45rem] font-semibold leading-[1.06] tracking-display text-zinc-100 sm:text-5xl lg:text-[3.6rem]">
-                Ehtiyot qismni aniq toping.
+                Ehtiyot qismni <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-teal-400 to-emerald-400">aniq toping.</span>
               </h1>
               <p className="mt-4 max-w-lg text-[15px] leading-7 text-zinc-400">
                 OEM raqami, detal nomi, avtomobil modeli yoki VIN orqali O‘zbekiston bozorini qidiring.
               </p>
             </div>
 
-            <div ref={searchBoxRef} className="precision-card relative rounded-2xl p-4 sm:p-6">
+            <div ref={searchBoxRef} className="precision-card hud-glow relative rounded-3xl p-5 sm:p-7 border border-white/[0.12] bg-[#0d0e12]/90 backdrop-blur-md">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
@@ -314,6 +323,23 @@ export default function BuyerHomePage() {
                         className="border border-white/[0.08] px-2 py-1 font-mono text-[10px] text-zinc-400 transition-colors hover:border-teal-400/40 hover:text-teal-200"
                       >
                         {query}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-3">
+                    <span className="mr-1 font-mono text-[9px] uppercase tracking-wide text-zinc-500">Mashhur Brendlar:</span>
+                    {POPULAR_BRANDS.map((brand) => (
+                      <button
+                        key={brand.name}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(brand.query);
+                          setDebouncedQuery(brand.query);
+                        }}
+                        className="car-brand-chip rounded-xl px-2.5 py-1 font-mono text-[10px] font-semibold text-zinc-300"
+                      >
+                        {brand.name}
                       </button>
                     ))}
                   </div>

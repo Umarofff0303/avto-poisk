@@ -7,15 +7,21 @@ function TelegramAuthBridge() {
   const { status } = useSession();
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && status === 'unauthenticated') {
+    if (typeof window !== 'undefined') {
       const tg = (window as any).Telegram?.WebApp;
       if (tg) {
         try {
           tg.ready();
           tg.expand();
+          // Match Telegram native UI with website's carbon stealth automotive palette
+          tg.setHeaderColor?.('#09090b');
+          tg.setBackgroundColor?.('#09090b');
+          if (tg.enableClosingConfirmation) {
+            tg.enableClosingConfirmation();
+          }
         } catch {}
 
-        if (tg.initData) {
+        if (status === 'unauthenticated' && tg.initData) {
           signIn('telegram-initdata', {
             initData: tg.initData,
             redirect: false,

@@ -1,4 +1,4 @@
-import { Bot, InlineKeyboard } from 'grammy';
+import { Bot, InlineKeyboard, Keyboard } from 'grammy';
 import { prisma } from '@/lib/prisma';
 import { getRedisClient } from '@/lib/redis';
 import { parseOfferPrice } from '@/lib/offer-parser';
@@ -63,25 +63,81 @@ bot.command('start', async (ctx) => {
     console.error('[TelegramBot] Start binding error:', err);
   }
 
-  const keyboard = new InlineKeyboard()
+  // Ensure persistent chat menu button is set for this user
+  try {
+    await ctx.setChatMenuButton({
+      menu_button: {
+        type: 'web_app',
+        text: '🚀 AvtoPoisk',
+        web_app: { url: APP_URL },
+      },
+    });
+  } catch (menuErr) {
+    console.warn('Failed to set chat menu button for user:', menuErr);
+  }
+
+  const inlineKeyboard = new InlineKeyboard()
     .webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL)
     .row()
-    .url('💬 Qo‘llab-quvvatlash', 'https://t.me/avtopoisk_support');
+    .webApp('🔍 Ehtiyot qismlar qidiruvi', `${APP_URL}/`)
+    .webApp('🏪 Do‘kon ochish', `${APP_URL}/seller/register`)
+    .row()
+    .url('💬 Qo‘llab-quvvatlash (Operator)', 'https://t.me/avtopoisk_support');
 
-  let greetingText = `Assalomu alaykum, <b>${ctx.from?.first_name || 'Foydalanuvchi'}</b>!\n\n` +
-    `<b>AvtoPoisk</b> — O‘zbekistondagi barcha avtomobil ehtiyot qismlarini topish va sotish platformasi.\n\n`;
+  let greetingText =
+    `🏎️ <b>AVTOPOISK — O‘zbekiston Avto Ehtiyot Qismlari Ekotizimi</b>\n` +
+    `══════════════════════════════\n` +
+    `Assalomu alaykum, <b>${ctx.from?.first_name || 'Foydalanuvchi'}</b>!\n\n` +
+    `Avtomobilingiz uchun barcha turdagi original va sifatli ehtiyot qismlarni eng maqbul narxlarda toping yoki do‘koningiz ehtiyot qismlarini soting.\n\n` +
+    `⚡ <b>Asosiy imkoniyatlar:</b>\n` +
+    `• 🔍 <b>Smart Qidiruv:</b> OEM kod, qism nomi yoki VIN orqali\n` +
+    `• 🚗 <b>Barcha brendlar:</b> Chevrolet, BYD, Daewoo, Hyundai, Kia, Chery, Toyota\n` +
+    `• 📡 <b>Jonli So‘rov:</b> Detal topilmasa so‘rov qoldiring — sotuvchilar darhol narx taklif qiladi\n` +
+    `• 💱 <b>2 ta valyuta:</b> So‘m va USD da avtomatik hisob-kitob\n` +
+    `• 🏪 <b>Sotuvchilar uchun:</b> Rasmiy shartnoma, CSV yuklash va bot orqali tezkor narx berish\n\n`;
 
   if (boundUser) {
-    greetingText += `✅ <b>Akkaunt muvaffaqiyatli bog‘landi!</b>\n` +
+    greetingText +=
+      `✅ <b>Akkaunt muvaffaqiyatli bog‘landi!</b>\n` +
       `Siz tizimga <b>${boundUser.role === 'SELLER' ? 'SOTUVCHI (SELLER)' : 'XARIDOR'}</b> sifatida ulandingiz.\n\n`;
   }
 
-  greetingText += `👇 Qismlarni qidirish, e‘lon berish yoki narx taklif qilish uchun Mini App-ni oching:`;
+  greetingText += `👇 <b>Ilovani ishga tushirish uchun quyidagi tugmani bosing:</b>`;
 
   await ctx.reply(greetingText, {
     parse_mode: 'HTML',
-    reply_markup: keyboard,
+    reply_markup: inlineKeyboard,
   });
+});
+
+// Shortcut commands for instant access
+bot.command(['app', 'mini', 'open', 'web'], async (ctx) => {
+  await ctx.reply(`🏎️ <b>AvtoPoisk Mini App</b>-ni to‘liq ekranda ochish uchun quyidagi tugmani bosing:`, {
+    parse_mode: 'HTML',
+    reply_markup: new InlineKeyboard().webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL),
+  });
+});
+
+bot.command('search', async (ctx) => {
+  await ctx.reply(`🔍 <b>Ehtiyot qismlarni qidirish</b> uchun qidiruv terminalini oching:`, {
+    parse_mode: 'HTML',
+    reply_markup: new InlineKeyboard().webApp('🔍 Qidiruv terminali', `${APP_URL}/`),
+  });
+});
+
+bot.command('help', async (ctx) => {
+  await ctx.reply(
+    `🛠️ <b>AvtoPoisk Yordam Markazi</b>\n\n` +
+      `• <b>Mini App ochish:</b> Pastdagi "🚀 AvtoPoisk" menyu tugmasini yoki /app komandasini bosing\n` +
+      `• <b>Sotuvchi bo‘lish:</b> Do‘koningizni ro‘yxatdan o‘tkazish uchun /start orqali "Do‘kon ochish" ga o‘ting\n` +
+      `• <b>Savollar yoki takliflar:</b> @avtopoisk_support`,
+    {
+      parse_mode: 'HTML',
+      reply_markup: new InlineKeyboard()
+        .webApp('🚀 Ilovani ochish', APP_URL)
+        .url('💬 Operatorga yozish', 'https://t.me/avtopoisk_support'),
+    }
+  );
 });
 
 // 2. Callback query handler: "💰 Narx taklif qilish" inline button click
