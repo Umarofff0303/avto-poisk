@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, AlertCircle, Info, DollarSign, Car, Check, ArrowRight } from 'lucide-react';
+import { PlusCircle, AlertCircle, Info, DollarSign, Car, Check, ArrowRight, Sparkles } from 'lucide-react';
 import { ImageUploader } from '@/components/upload/ImageUploader';
 import { useCurrency } from '@/context/CurrencyContext';
 
@@ -43,6 +43,46 @@ export default function NewListingPage() {
   const [catalog, setCatalog] = useState<CarBrandOption[]>([]);
   const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAutofilling, setIsAutofilling] = useState(false);
+
+  const handleAiAutofill = async () => {
+    if (!oemNumber.trim() && !title.trim()) return;
+    setIsAutofilling(true);
+    try {
+      const res = await fetch('/api/ai/autofill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oemNumber: oemNumber.trim(), partialTitle: title.trim() }),
+      });
+      if (!res.ok) throw new Error('AI to‘ldirish xatosi');
+      const json = await res.json();
+      const data = json.data;
+      if (data) {
+        if (data.title && !title) setTitle(data.title);
+        if (data.category && !category) setCategory(data.category);
+        if (data.description && !description) setDescription(data.description);
+        if (data.condition) setCondition(data.condition);
+        if (data.oemNumber && !oemNumber) setOemNumber(data.oemNumber);
+
+        // Auto-select car model if matched in catalog
+        if (data.suggestedModel && catalog.length > 0) {
+          for (const brand of catalog) {
+            const matched = brand.models.find((m) =>
+              m.name.toLowerCase().includes(data.suggestedModel.toLowerCase())
+            );
+            if (matched && !selectedModelIds.includes(matched.id)) {
+              setSelectedModelIds((prev) => [...prev, matched.id]);
+              break;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('AI Autofill error:', err);
+    } finally {
+      setIsAutofilling(false);
+    }
+  };
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Load car catalog and billing info
@@ -229,9 +269,20 @@ export default function NewListingPage() {
         {/* OEM & Category */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              OEM raqami (Ixtiyoriy)
-            </label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                OEM raqami (Ixtiyoriy)
+              </label>
+              <button
+                type="button"
+                disabled={isAutofilling || (!oemNumber.trim() && !title.trim())}
+                onClick={handleAiAutofill}
+                className="inline-flex items-center gap-1 rounded-md bg-teal-500/10 px-2 py-0.5 text-[11px] font-semibold text-teal-400 hover:bg-teal-500/20 disabled:opacity-40 transition-colors"
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>{isAutofilling ? 'AI to‘ldirmoqda…' : 'AI bilan to‘ldirish'}</span>
+              </button>
+            </div>
             <input
               type="text"
               value={oemNumber}
