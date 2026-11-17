@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Car, Search, Check, AlertCircle, RefreshCw } from 'lucide-react';
+import { decodeVin as parseVinHelper } from '@/lib/vin-decoder';
 
 export interface CarBrandItem {
   id: string;
@@ -180,11 +181,26 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
   };
 
   const decodeVin = (vin: string) => {
-    // 1. Decode year from 10th character
-    const yearChar = vin.charAt(9);
-    const decodedYear = VIN_YEAR_MAP[yearChar];
+    // 1. Use dedicated Uzbekistan VIN decoder engine
+    const parsed = parseVinHelper(vin);
 
-    // 2. Match prefix against catalog
+    if (parsed.brandId && parsed.modelId) {
+      const decoded: SelectedCar = {
+        brandId: parsed.brandId,
+        brandName: parsed.brandName,
+        modelId: parsed.modelId,
+        modelName: parsed.modelName,
+        year: parsed.year,
+        vin,
+      };
+      setVinDecodedCar(decoded);
+      setVinError(null);
+      onSelectCar(decoded);
+      return;
+    }
+
+    // 2. Fallback to catalog vinPrefixes
+    const decodedYear = parsed.year;
     let matchedBrand: CarBrandItem | undefined;
     let matchedModel: CarModelItem | undefined;
 
@@ -217,13 +233,15 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
     } else {
       // Recognized year, general VIN
       const genericDecoded: SelectedCar = {
+        brandId: parsed.brandId,
+        brandName: parsed.brandName,
         year: decodedYear,
         vin,
       };
       setVinDecodedCar(genericDecoded);
       setVinError(
         decodedYear
-          ? `Ishlab chiqarilgan yil aniqlandi: ${decodedYear}-yil, biroq avtomobil modeli topilmadi. Modelni qo'lda tanlang.`
+          ? `Ishlab chiqarilgan yil aniqlandi: ${decodedYear}-yil (${parsed.brandName || 'Xorijiy'}), biroq avtomobil modeli topilmadi. Modelni pastdan tanlang.`
           : 'VIN kod bo‘yicha avtomobil modeli topilmadi. Iltimos, pastdan modelni tanlang.'
       );
       onSelectCar(genericDecoded);

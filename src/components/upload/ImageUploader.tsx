@@ -17,6 +17,7 @@ interface ImageUploaderProps {
   initialImages?: string[];
   maxImages?: number;
   className?: string;
+  uploadEndpoint?: string;
 }
 
 interface ImageUploadItem {
@@ -35,6 +36,7 @@ export function ImageUploader({
   initialImages = [],
   maxImages = 5,
   className = '',
+  uploadEndpoint = '/api/upload',
 }: ImageUploaderProps) {
   const [images, setImages] = useState<ImageUploadItem[]>(
     initialImages.map((url, index) => ({
@@ -102,9 +104,14 @@ export function ImageUploader({
         );
 
         const formData = new FormData();
-        formData.append('file', compressedFile, 'part-' + uploadId + '.webp');
+        const isReceipt = uploadEndpoint.includes('receipt');
+        const filePrefix = isReceipt ? 'receipt-' : 'part-';
+        formData.append('file', compressedFile, filePrefix + uploadId + '.webp');
+        if (isReceipt) {
+          formData.append('type', 'receipt');
+        }
 
-        const res = await fetch('/api/upload', {
+        const res = await fetch(uploadEndpoint, {
           method: 'POST',
           body: formData,
         });

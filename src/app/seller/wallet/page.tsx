@@ -245,9 +245,10 @@ export default function SellerWalletPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              To‘lov cheki skrinshoti (WebP formatga avtomatik siqiladi)
+              To‘lov cheki skrinshoti (Xavfsiz himoyalangan serverda saqlanadi)
             </label>
             <ImageUploader
+              uploadEndpoint="/api/upload?type=receipt"
               onUploadComplete={(urls) => setReceiptUrls(urls)}
               maxImages={1}
             />

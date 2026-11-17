@@ -35,6 +35,12 @@ next-env.d.ts
 /public/uploads/*
 !/public/uploads/.gitkeep
 
+# Protected private storage
+/storage/*
+!/storage/.gitkeep
+/private-storage/*
+!/private-storage/.gitkeep
+
 # Database backups
 /backups/*
 !/backups/.gitkeep

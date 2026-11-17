@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Car, Check, Copy, MapPin, Package, Phone, Send } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, MapPin, Package, Phone, Send } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 
 export interface ListingItem {
@@ -28,10 +28,10 @@ interface ListingCardProps {
 }
 
 const CONDITION_LABELS: Record<ListingItem['condition'], { label: string; className: string }> = {
-  NEW: { label: 'YANGI', className: 'border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-400' },
-  USED: { label: 'ISHLATILGAN', className: 'border-white/[0.08] bg-white/[0.03] text-zinc-400' },
-  ORIGINAL: { label: 'ORIGINAL', className: 'border-white/[0.08] bg-white/[0.03] text-zinc-300' },
-  ANALOG: { label: 'ANALOG', className: 'border-white/[0.08] bg-white/[0.03] text-zinc-400' },
+  NEW: { label: 'YANGI', className: 'border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' },
+  USED: { label: 'ISHLANGAN', className: 'border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400' },
+  ORIGINAL: { label: 'ORIGINAL', className: 'border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' },
+  ANALOG: { label: 'ANALOG', className: 'border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400' },
 };
 
 export function ListingCard({ listing, featured = false }: ListingCardProps) {
@@ -88,12 +88,12 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
   };
 
   return (
-    <article className={`precision-card engine-hover-card group flex min-w-0 flex-col rounded-2xl p-3.5 sm:p-4.5 border border-white/[0.08] ${featured ? 'md:col-span-2 hud-glow' : ''}`}>
+    <article className={`group flex min-w-0 flex-col rounded-md border border-zinc-200/80 bg-white p-3.5 transition-colors duration-150 hover:border-zinc-400 dark:border-zinc-800 dark:bg-[#121215] dark:hover:border-zinc-600 sm:p-4 ${featured ? 'md:col-span-2' : ''}`}>
       <div className="flex min-w-0 gap-3.5">
         <Link
           href={`/listings/${listing.id}`}
           aria-label={`${listing.title} tafsilotlarini ochish`}
-          className={`relative block shrink-0 overflow-hidden border border-white/[0.08] bg-[#09090b] ${featured ? 'h-24 w-24 sm:h-32 sm:w-36' : 'h-20 w-20 sm:h-24 sm:w-24'}`}
+          className={`relative block shrink-0 overflow-hidden rounded-sm border border-zinc-200/80 bg-zinc-100 dark:border-zinc-800 dark:bg-[#09090b] ${featured ? 'h-24 w-24 sm:h-32 sm:w-36' : 'h-20 w-20 sm:h-24 sm:w-24'}`}
         >
           {primaryImage ? (
             <Image
@@ -105,80 +105,76 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
               loading="lazy"
             />
           ) : (
-            <span className="flex h-full items-center justify-center text-zinc-700" aria-hidden="true"><Package className="h-8 w-8" strokeWidth={1} /></span>
+            <span className="flex h-full items-center justify-center text-zinc-400 dark:text-zinc-700" aria-hidden="true"><Package className="h-8 w-8" strokeWidth={1} /></span>
           )}
-          <span className="absolute bottom-1.5 left-1.5 border border-white/10 bg-[#09090b]/85 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wide text-zinc-300">
-            {conditionInfo.label}
-          </span>
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-600">
-            <span className="h-1 w-1 rounded-full bg-emerald-400" />
-            Faol e’lon
+          <div className="mb-1.5 flex items-center">
+            <span className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wider ${conditionInfo.className}`}>
+              {conditionInfo.label}
+            </span>
           </div>
           <Link href={`/listings/${listing.id}`} className="group/title block">
-            <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 tracking-display text-zinc-100 transition-colors group-hover/title:text-white sm:text-[15px]">
+            <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 tracking-display text-zinc-900 transition-colors group-hover/title:text-zinc-600 dark:text-zinc-100 dark:group-hover/title:text-white sm:text-[15px]">
               {listing.title}
             </h3>
           </Link>
 
           {listing.oemNumber ? (
-            <div className="mt-2 flex items-center gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-wide text-zinc-600">OEM</span>
-              <span className="truncate font-mono text-[10px] font-medium tabular-nums text-zinc-300">{listing.oemNumber}</span>
+            <div className="mt-2 min-w-0">
               <button
                 type="button"
                 onClick={copyOem}
                 title="OEM kodini nusxalash"
                 aria-label="OEM kodini nusxalash"
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-zinc-600 transition-colors hover:text-teal-200"
+                className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded border border-zinc-200 bg-zinc-100 px-2 py-0.5 font-mono text-xs tracking-wider text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
               >
-                {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                <span className="truncate uppercase">{listing.oemNumber}</span>
+                {copied ? <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3 w-3 shrink-0" />}
               </button>
-              {copied ? <span className="font-mono text-[8px] text-emerald-400">NUSXALANDI</span> : null}
             </div>
           ) : (
-            <div className="mt-2 font-mono text-[9px] text-zinc-600">OEM KODI KO‘RSATILMAGAN</div>
+            <div className="mt-2 font-mono text-[9px] tracking-wide text-zinc-500 dark:text-zinc-600">OEM KODI KO‘RSATILMAGAN</div>
           )}
-
-          {listing.carModels?.length ? (
-            <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[10px] text-zinc-500">
-              <Car className="h-3 w-3 shrink-0 text-zinc-600" />
-              <span className="truncate">{listing.carModels.join(', ')}</span>
-            </div>
-          ) : null}
         </div>
       </div>
 
-      <div className={`mt-3 grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-3 ${featured ? 'sm:grid-cols-[1.1fr_1fr]' : ''}`}>
+      <div className={`mt-3 grid grid-cols-1 gap-2.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-800 ${featured ? 'sm:grid-cols-[1.1fr_1fr]' : ''}`}>
         <div>
-          <div className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-600">Narx</div>
+          <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Narx</div>
           <PriceDisplay
             priceUzs={listing.priceUzs}
             priceUsd={listing.priceUsd}
             showSecondary
-            className="mt-1 font-mono text-base font-semibold tabular-nums text-zinc-100"
-            secondaryClassName="ml-2 font-mono text-[10px] tabular-nums text-zinc-500"
+            className="mt-0.5 font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100"
+            secondaryClassName="ml-2 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-500"
           />
         </div>
 
-        <div className={`flex min-w-0 items-end justify-between gap-3 ${featured ? 'sm:border-l sm:border-white/[0.08] sm:pl-4' : ''}`}>
+        <div className={`flex min-w-0 items-end justify-between gap-3 ${featured ? 'sm:border-l sm:border-zinc-200/80 sm:pl-4 dark:sm:border-zinc-800' : ''}`}>
           <div className="min-w-0">
-            <div className="font-mono text-[8px] uppercase tracking-[0.15em] text-zinc-600">Sotuvchi</div>
-            <p className="mt-1 truncate text-[11px] font-medium text-zinc-300">{listing.sellerName || 'Sotuvchi'}</p>
+            <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Sotuvchi</div>
+            <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-700 dark:text-zinc-300">{listing.sellerName || 'Sotuvchi'}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-1 text-[10px] text-zinc-500">
-            <MapPin className="h-3 w-3 text-zinc-600" />
+          <div className="flex shrink-0 items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-500">
+            <MapPin className="h-3 w-3 text-zinc-400 dark:text-zinc-600" />
             <span className="max-w-[110px] truncate">{listing.region || 'O‘zbekiston'}</span>
           </div>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-2 border-t border-white/[0.08] pt-3">
+      {listing.carModels?.length ? (
+        <div className="mt-2.5 border-t border-zinc-200/80 pt-2.5 dark:border-zinc-800">
+          <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Mos avtomobillar</div>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-600 dark:text-zinc-400">{listing.carModels.join(' · ')}</p>
+        </div>
+      ) : null}
+
+      <div className="mt-3 flex items-center gap-2 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
         <Link
           href={`/listings/${listing.id}`}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 border border-teal-400/25 bg-teal-400/[0.06] px-2 text-[10px] font-semibold text-teal-200 transition-colors hover:border-teal-400/50 hover:bg-teal-400/10"
+          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-sm border border-zinc-300 bg-zinc-100 px-2 text-[10px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
         >
           TMA da ochish <ArrowUpRight className="h-3 w-3" />
         </Link>
@@ -187,7 +183,7 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
           disabled={loadingAction !== null}
           onClick={() => handleContact('phone')}
           aria-label="Sotuvchiga qo‘ng‘iroq qilish"
-          className="inline-flex h-8 w-9 shrink-0 items-center justify-center border border-white/[0.08] text-zinc-400 transition-colors hover:border-white/20 hover:text-zinc-100 disabled:opacity-50"
+          className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-sm border border-zinc-200 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
         >
           <Phone className="h-3.5 w-3.5" />
         </button>
@@ -196,7 +192,7 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
           disabled={loadingAction !== null}
           onClick={() => handleContact('telegram')}
           aria-label={contactData?.telegramUsername ? `Telegram: ${contactData.telegramUsername}` : 'Sotuvchi bilan Telegram orqali bog‘lanish'}
-          className="inline-flex h-8 w-9 shrink-0 items-center justify-center border border-white/[0.08] text-zinc-400 transition-colors hover:border-white/20 hover:text-zinc-100 disabled:opacity-50"
+          className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-sm border border-zinc-200 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
         >
           <Send className="h-3.5 w-3.5" />
         </button>

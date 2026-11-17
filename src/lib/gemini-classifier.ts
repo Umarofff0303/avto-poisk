@@ -116,10 +116,14 @@ export async function classifyBatchWithSafetySplit(
     const parsed = JSON.parse(cleanJson);
     const validated = ClassifiedBatchResponseSchema.parse(parsed);
 
-    return validated.map((item) => ({
-      ...item,
-      status: 'READY' as const,
-    }));
+    return validated.map((item) => {
+      const hasCarModel = Array.isArray(item.carModelIds) && item.carModelIds.length > 0;
+      return {
+        ...item,
+        status: hasCarModel ? ('READY' as const) : ('NEEDS_REVIEW' as const),
+        reason: hasCarModel ? undefined : 'unrecognized_car_model',
+      };
+    });
   } catch (e: any) {
     if (e instanceof BlockedError || isBlockedMessage(e)) {
       if (rows.length === 1) {

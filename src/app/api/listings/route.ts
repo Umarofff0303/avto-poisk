@@ -162,48 +162,44 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const currentBalance = Number(user.walletBalance);
-    const hasEnoughBalance = currentBalance >= feeToDeduct;
-
-    if (!isFree && !hasEnoughBalance) {
-      return NextResponse.json(
-        {
-          error: 'Balansingizda mablag‘ yetarli emas. E‘lon joylashtirish uchun hamyonni to‘ldiring.',
-          requiredFee: feeToDeduct,
-          currentBalance,
-          topUpUrl: '/seller/wallet',
-        },
-        { status: 402 }
-      );
-    }
-
     const listingStatus = 'ACTIVE';
 
-    // 3. Database transaction
-    const listing = await prisma.$transaction(async (tx) => {
-      // Deduct fee or increment freeQuotaUsed
-      if (listingStatus === 'ACTIVE') {
-        if (isFree) {
-          await tx.user.update({
-            where: { id: sellerId },
-            data: { freeQuotaUsed: { increment: 1 } },
-          });
-        } else if (feeToDeduct > 0) {
-          await tx.user.update({
-            where: { id: sellerId },
-            data: { walletBalance: { decrement: feeToDeduct } },
-          });
+    // 3. Database transaction with atomic balance check
+    let listing;
+    try {
+      listing = await prisma.$transaction(async (tx) => {
+        // Deduct fee or increment freeQuotaUsed
+        if (listingStatus === 'ACTIVE') {
+          if (isFree) {
+            await tx.user.update({
+              where: { id: sellerId },
+              data: { freeQuotaUsed: { increment: 1 } },
+            });
+          } else if (feeToDeduct > 0) {
+            const balanceUpdate = await tx.user.updateMany({
+              where: {
+                id: sellerId,
+                walletBalance: { gte: feeToDeduct },
+              },
+              data: {
+                walletBalance: { decrement: feeToDeduct },
+              },
+            });
 
-          await tx.walletTransaction.create({
-            data: {
-              userId: sellerId,
-              amount: feeToDeduct,
-              type: 'LISTING_FEE',
-              status: 'COMPLETED',
-            },
-          });
+            if (balanceUpdate.count === 0) {
+              throw new Error('INSUFFICIENT_FUNDS');
+            }
+
+            await tx.walletTransaction.create({
+              data: {
+                userId: sellerId,
+                amount: feeToDeduct,
+                type: 'LISTING_FEE',
+                status: 'COMPLETED',
+              },
+            });
+          }
         }
-      }
 
       // Create Listing
       const newListing = await tx.listing.create({
@@ -239,6 +235,24 @@ export async function POST(req: NextRequest) {
 
       return newListing;
     });
+    } catch (txError: any) {
+      if (txError.message === 'INSUFFICIENT_FUNDS') {
+        const freshUser = await prisma.user.findUnique({
+          where: { id: sellerId },
+          select: { walletBalance: true },
+        });
+        return NextResponse.json(
+          {
+            error: 'Balansingizda mablag‘ yetarli emas. E‘lon joylashtirish uchun hamyonni to‘ldiring.',
+            requiredFee: feeToDeduct,
+            currentBalance: Number(freshUser?.walletBalance || 0),
+            topUpUrl: '/seller/wallet',
+          },
+          { status: 402 }
+        );
+      }
+      throw txError;
+    }
 
     // 4. Index to Meilisearch if ACTIVE
     if (listing.status === 'ACTIVE') {

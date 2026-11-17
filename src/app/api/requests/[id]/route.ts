@@ -1,12 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/redis';
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // 1. Anti-scraping rate limiting per IP
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const rateCheck = await checkRateLimit(`ratelimit:request_detail:${clientIp}`, 60, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Juda ko‘p so‘rov yuborildi. Iltimos, keyinroq urinib ko‘ring' },
+        { status: 429 }
+      );
+    }
+
     const { id } = await params;
+
+    const session = await auth().catch(() => null);
+    const currentUser = session?.user;
 
     const partRequest = await prisma.partRequest.findUnique({
       where: { id },
@@ -35,6 +51,11 @@ export async function GET(
       return NextResponse.json({ error: 'So‘rov topilmadi' }, { status: 404 });
     }
 
+    const isOwner = Boolean(currentUser?.id && partRequest.buyerId === currentUser.id);
+    const isAdmin = (currentUser as any)?.role === 'ADMIN';
+    const isSeller = (currentUser as any)?.role === 'SELLER';
+    const canViewBuyerPhone = Boolean(currentUser && (isOwner || isAdmin || isSeller));
+
     return NextResponse.json({
       id: partRequest.id,
       partName: partRequest.partName,
@@ -47,6 +68,7 @@ export async function GET(
       description: partRequest.description,
       status: partRequest.status,
       createdAt: partRequest.createdAt,
+      buyerPhone: canViewBuyerPhone ? partRequest.buyerPhone : null,
       offers: partRequest.offers.map((offer) => ({
         id: offer.id,
         priceUzs: Number(offer.priceUzs),
@@ -55,7 +77,7 @@ export async function GET(
         comment: offer.comment,
         deliveryDays: offer.deliveryDays,
         sellerName: offer.seller.name,
-        sellerPhone: offer.seller.phone,
+        sellerPhone: (isOwner || isAdmin || (currentUser?.id === offer.sellerId) || isSeller) ? offer.seller.phone : null,
         sellerTelegram: offer.seller.telegramUsername,
         sellerRegion: offer.seller.region,
         createdAt: offer.createdAt,

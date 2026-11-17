@@ -1,5 +1,6 @@
 import { MeiliSearch } from 'meilisearch';
 import { buildSearchText } from '@/lib/transliteration';
+import { getRedisClient } from '@/lib/redis';
 
 const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST || 'http://127.0.0.1:7700';
 const MEILISEARCH_API_KEY =
@@ -237,18 +238,76 @@ export interface ListingSearchDoc {
 }
 
 /**
- * Indexes or updates a listing document in Meilisearch
+ * Queue key for deferred Meilisearch synchronization
  */
-export async function indexListing(doc: ListingSearchDoc): Promise<void> {
+export const MEILI_SYNC_QUEUE = 'queue:meili_sync';
+
+/**
+ * Indexes or updates a listing document in Meilisearch.
+ * If Meilisearch is temporarily unreachable or fails, the document is queued
+ * in Redis (`queue:meili_sync`) to prevent dual-write desynchronization.
+ */
+export async function indexListing(doc: ListingSearchDoc): Promise<boolean> {
+  const enrichedDoc: ListingSearchDoc = {
+    ...doc,
+    searchText: doc.searchText || buildSearchText(doc),
+  };
+
   try {
     const index = meiliClient.index(LISTINGS_INDEX_NAME);
-    const enrichedDoc: ListingSearchDoc = {
-      ...doc,
-      searchText: doc.searchText || buildSearchText(doc),
-    };
     await index.addDocuments([enrichedDoc], { primaryKey: 'id' });
+    return true;
   } catch (error) {
-    console.warn(`[Meilisearch] Failed to index listing ${doc.id}:`, error);
+    console.warn(`[Meilisearch] Failed direct indexing for listing ${doc.id}. Queuing to Redis:`, error);
+    try {
+      const redis = getRedisClient();
+      if (redis) {
+        if (redis.status === 'wait') {
+          await redis.connect().catch(() => {});
+        }
+        await redis.rpush(MEILI_SYNC_QUEUE, JSON.stringify(enrichedDoc));
+      }
+    } catch (queueErr) {
+      console.error('[Meilisearch Queue Error]:', queueErr);
+    }
+    return false;
+  }
+}
+
+/**
+ * Processes pending listings from Redis synchronization queue
+ */
+export async function processPendingMeiliSync(batchSize: number = 20): Promise<number> {
+  const redis = getRedisClient();
+  if (!redis) return 0;
+
+  try {
+    if (redis.status === 'wait') {
+      await redis.connect().catch(() => {});
+    }
+
+    const healthy = await isMeiliSearchHealthy();
+    if (!healthy) return 0;
+
+    const items: ListingSearchDoc[] = [];
+    for (let i = 0; i < batchSize; i++) {
+      const raw = await redis.lpop(MEILI_SYNC_QUEUE);
+      if (!raw) break;
+      try {
+        items.push(JSON.parse(raw));
+      } catch {
+        // Skip malformed
+      }
+    }
+
+    if (items.length === 0) return 0;
+
+    const index = meiliClient.index(LISTINGS_INDEX_NAME);
+    await index.addDocuments(items, { primaryKey: 'id' });
+    return items.length;
+  } catch (err) {
+    console.warn('[Meilisearch Sync Queue Processing Error]:', err);
+    return 0;
   }
 }
 

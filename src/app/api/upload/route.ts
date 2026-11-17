@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
+import { auth } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/redis';
 import { validateImageMagicBytes } from '@/lib/file-security';
 
@@ -48,6 +49,30 @@ export async function POST(req: NextRequest) {
     // 4. Safe sanitized extension based on detected magic bytes (prevents extension spoofing)
     const ext = magicCheck.detectedType === 'png' ? 'png' : magicCheck.detectedType === 'jpeg' ? 'jpg' : 'webp';
     const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+
+    // Handle protected receipts separately from public uploads
+    const uploadType = (formData.get('type') as string | null) || req.nextUrl.searchParams.get('type');
+    const isReceipt = uploadType === 'receipt';
+
+    if (isReceipt) {
+      const session = await auth();
+      if (!session?.user?.id) {
+        return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
+      }
+
+      const receiptFilename = `receipt-${session.user.id}-${uniqueSuffix}.${ext}`;
+      const receiptsDir = path.join(process.cwd(), 'storage', 'receipts');
+      await mkdir(receiptsDir, { recursive: true });
+      const filePath = path.join(receiptsDir, receiptFilename);
+      await writeFile(filePath, buffer);
+
+      return NextResponse.json({
+        success: true,
+        receiptId: receiptFilename,
+        url: `/api/receipts/${receiptFilename}`,
+      });
+    }
+
     const filename = `part-${uniqueSuffix}.${ext}`;
 
     // 5. Check if AWS S3 is configured

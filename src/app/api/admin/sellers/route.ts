@@ -112,17 +112,34 @@ export async function POST(req: NextRequest) {
 
       if (existing) {
         // Upgrade existing user to SELLER with contract
-        const updated = await prisma.user.update({
-          where: { id: existing.id },
-          data: {
-            name: data.name,
-            phone: data.phone,
-            contractNumber: data.contractNumber,
-            region: data.region || existing.region,
-            specializationBrands: data.specializationBrands.length > 0 ? data.specializationBrands : existing.specializationBrands,
-            role: 'SELLER',
-            walletBalance: { increment: data.walletBalance },
-          },
+        const updated = await prisma.$transaction(async (tx) => {
+          const u = await tx.user.update({
+            where: { id: existing.id },
+            data: {
+              name: data.name,
+              phone: data.phone,
+              contractNumber: data.contractNumber,
+              region: data.region || existing.region,
+              specializationBrands: data.specializationBrands.length > 0 ? data.specializationBrands : existing.specializationBrands,
+              role: 'SELLER',
+              walletBalance: { increment: data.walletBalance },
+            },
+          });
+
+          if (data.walletBalance > 0) {
+            await tx.walletTransaction.create({
+              data: {
+                userId: existing.id,
+                amount: data.walletBalance,
+                type: 'ADMIN_ADJUSTMENT',
+                status: 'COMPLETED',
+                balanceAfter: Number(u.walletBalance),
+                description: `Admin tomonidan shartnoma asosida balans to‘ldirildi: +${data.walletBalance.toLocaleString('uz-UZ')} UZS`,
+              },
+            });
+          }
+
+          return u;
         });
 
         return NextResponse.json({
@@ -136,17 +153,34 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const newSeller = await prisma.user.create({
-      data: {
-        name: data.name,
-        phone: data.phone,
-        contractNumber: data.contractNumber,
-        telegramUsername: cleanUsername,
-        region: data.region || 'Toshkent shahar',
-        specializationBrands: data.specializationBrands,
-        role: 'SELLER',
-        walletBalance: data.walletBalance,
-      },
+    const newSeller = await prisma.$transaction(async (tx) => {
+      const u = await tx.user.create({
+        data: {
+          name: data.name,
+          phone: data.phone,
+          contractNumber: data.contractNumber,
+          telegramUsername: cleanUsername,
+          region: data.region || 'Toshkent shahar',
+          specializationBrands: data.specializationBrands,
+          role: 'SELLER',
+          walletBalance: data.walletBalance,
+        },
+      });
+
+      if (data.walletBalance > 0) {
+        await tx.walletTransaction.create({
+          data: {
+            userId: u.id,
+            amount: data.walletBalance,
+            type: 'ADMIN_ADJUSTMENT',
+            status: 'COMPLETED',
+            balanceAfter: data.walletBalance,
+            description: `Admin yangi sotuvchi hisobiga dastlabki balans kiritdi: +${data.walletBalance.toLocaleString('uz-UZ')} UZS`,
+          },
+        });
+      }
+
+      return u;
     });
 
     return NextResponse.json({
@@ -179,9 +213,41 @@ export async function PATCH(req: NextRequest) {
 
     const { userId, ...updateData } = parsed.data;
 
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
+    // Financial Audit & Double-Entry Ledger Protection:
+    // If admin modifies walletBalance, it MUST be recorded in WalletTransaction
+    const updated = await prisma.$transaction(async (tx) => {
+      const existingUser = await tx.user.findUnique({
+        where: { id: userId },
+        select: { id: true, walletBalance: true },
+      });
+
+      if (!existingUser) {
+        throw new Error('Foydalanuvchi topilmadi');
+      }
+
+      if (updateData.walletBalance !== undefined) {
+        const currentBalance = Number(existingUser.walletBalance);
+        const newBalance = Number(updateData.walletBalance);
+        const delta = newBalance - currentBalance;
+
+        if (delta !== 0) {
+          await tx.walletTransaction.create({
+            data: {
+              userId,
+              amount: Math.abs(delta),
+              type: 'ADMIN_ADJUSTMENT',
+              status: 'COMPLETED',
+              balanceAfter: newBalance,
+              description: `Admin qo‘lda balansni o‘zgartirdi: ${delta > 0 ? '+' : ''}${delta.toLocaleString('uz-UZ')} UZS (Admin: ${session.user?.name || session.user?.id})`,
+            },
+          });
+        }
+      }
+
+      return tx.user.update({
+        where: { id: userId },
+        data: updateData,
+      });
     });
 
     return NextResponse.json({

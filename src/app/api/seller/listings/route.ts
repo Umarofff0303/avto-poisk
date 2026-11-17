@@ -10,6 +10,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
+    const sessionRole = (session.user as any)?.role;
+    if (sessionRole !== 'SELLER' && sessionRole !== 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Faqat tasdiqlangan sotuvchilar e’lon yarata oladi. Iltimos, sotuvchi sifatida ariza topshiring.',
+          requiresApplication: true,
+          redirectTo: '/seller/register',
+        },
+        { status: 403 }
+      );
+    }
+
     const sellerId = session.user.id;
     const body = await req.json();
     const {
@@ -36,6 +48,18 @@ export async function POST(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: 'Foydalanuvchi topilmadi' }, { status: 404 });
+    }
+
+    // Role verification (Broken Access Control fix)
+    if (user.role !== 'SELLER' && user.role !== 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Faqat tasdiqlangan sotuvchilar e’lon yarata oladi. Iltimos, sotuvchi sifatida ariza topshiring.',
+          requiresApplication: true,
+          redirectTo: '/seller/register',
+        },
+        { status: 403 }
+      );
     }
 
     const effectiveConfig = config || {
@@ -75,77 +99,110 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const currentBalance = Number(user.walletBalance);
-    if (!isFree && currentBalance < feeToDeduct) {
-      return NextResponse.json(
-        {
-          error: 'E‘lon joylashtirish uchun hamyoningizda mablag‘ yetarli emas. Iltimos, hamyonni to‘ldiring.',
-          requiredFee: feeToDeduct,
-          currentBalance,
-          topUpUrl: '/seller/wallet',
-        },
-        { status: 402 }
-      );
-    }
+    // 3. Database transaction with ATOMIC balance check to prevent race conditions
+    let listing;
+    try {
+      listing = await prisma.$transaction(async (tx) => {
+        // Deduct fee or increment freeQuotaUsed atomically
+        if (isFree) {
+          if (effectiveConfig.chargeMode !== 'FREE') {
+            const quotaUpdate = await tx.user.updateMany({
+              where: {
+                id: sellerId,
+                freeQuotaUsed: { lt: effectiveConfig.freeListingLimit },
+              },
+              data: { freeQuotaUsed: { increment: 1 } },
+            });
 
-    // 3. Database transaction
-    const listing = await prisma.$transaction(async (tx) => {
-      // Deduct fee or increment freeQuotaUsed
-      if (isFree) {
-        await tx.user.update({
-          where: { id: sellerId },
-          data: { freeQuotaUsed: { increment: 1 } },
-        });
-      } else if (feeToDeduct > 0) {
-        await tx.user.update({
-          where: { id: sellerId },
-          data: { walletBalance: { decrement: feeToDeduct } },
-        });
+            if (quotaUpdate.count === 0) {
+              throw new Error('FREE_QUOTA_EXHAUSTED');
+            }
+          } else {
+            await tx.user.update({
+              where: { id: sellerId },
+              data: { freeQuotaUsed: { increment: 1 } },
+            });
+          }
+        } else if (feeToDeduct > 0) {
+          // Atomic condition: UPDATE "User" ... WHERE id = $1 AND walletBalance >= feeToDeduct
+          // Prevents race conditions when concurrent requests arrive simultaneously
+          const balanceUpdate = await tx.user.updateMany({
+            where: {
+              id: sellerId,
+              walletBalance: { gte: feeToDeduct },
+            },
+            data: {
+              walletBalance: { decrement: feeToDeduct },
+            },
+          });
 
-        await tx.walletTransaction.create({
+          if (balanceUpdate.count === 0) {
+            throw new Error('INSUFFICIENT_FUNDS');
+          }
+
+          await tx.walletTransaction.create({
+            data: {
+              userId: sellerId,
+              amount: feeToDeduct,
+              type: 'LISTING_FEE',
+              status: 'COMPLETED',
+            },
+          });
+        }
+
+        // Create Listing
+        const newListing = await tx.listing.create({
           data: {
-            userId: sellerId,
-            amount: feeToDeduct,
-            type: 'LISTING_FEE',
-            status: 'COMPLETED',
+            sellerId,
+            title,
+            normalizedTitle: title.toLowerCase(),
+            oemNumber: oemNumber || null,
+            category: category || null,
+            condition: condition || 'NEW',
+            priceUsd,
+            priceUzs,
+            currency: currency || 'UZS',
+            description: description || null,
+            images: Array.isArray(images) ? images : [],
+            status: 'ACTIVE',
+            compatibleModels: {
+              create: carModelIds.map((modelId: string) => ({
+                carModelId: modelId,
+              })),
+            },
           },
-        });
-      }
-
-      // Create Listing
-      const newListing = await tx.listing.create({
-        data: {
-          sellerId,
-          title,
-          normalizedTitle: title.toLowerCase(),
-          oemNumber: oemNumber || null,
-          category: category || null,
-          condition: condition || 'NEW',
-          priceUsd,
-          priceUzs,
-          currency: currency || 'UZS',
-          description: description || null,
-          images: Array.isArray(images) ? images : [],
-          status: 'ACTIVE',
-          compatibleModels: {
-            create: carModelIds.map((modelId: string) => ({
-              carModelId: modelId,
-            })),
-          },
-        },
-        include: {
-          compatibleModels: {
-            include: {
-              carModel: {
-                select: { id: true, name: true, brand: { select: { name: true } } },
+          include: {
+            compatibleModels: {
+              include: {
+                carModel: {
+                  select: { id: true, name: true, brand: { select: { name: true } } },
+                },
               },
             },
           },
-        },
-      });
+        });
 
-      return newListing;
-    });
+        return newListing;
+      });
+    } catch (txError: any) {
+      if (txError.message === 'INSUFFICIENT_FUNDS' || txError.message === 'FREE_QUOTA_EXHAUSTED') {
+        const freshUser = await prisma.user.findUnique({
+          where: { id: sellerId },
+          select: { walletBalance: true },
+        });
+        return NextResponse.json(
+          {
+            error:
+              'E‘lon joylashtirish uchun hamyoningizda mablag‘ yetarli emas. Iltimos, hamyonni to‘ldiring.',
+            requiredFee: feeToDeduct,
+            currentBalance: Number(freshUser?.walletBalance || 0),
+            topUpUrl: '/seller/wallet',
+          },
+          { status: 402 }
+        );
+      }
+      throw txError;
+    }
 
     // 4. Index to Meilisearch if ACTIVE
     if (listing.status === 'ACTIVE') {

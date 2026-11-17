@@ -5,15 +5,15 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --background: #090c0a;
-  --surface: #141915;
-  --surface-raised: #1a211c;
-  --foreground: #f4f4f5;
-  --muted: #a1a1aa;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(45, 212, 191, 0.5);
-  --accent: #2dd4bf;
+  color-scheme: light;
+  --background: #f3f4f6;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --foreground: #111827;
+  --muted: #4b5563;
+  --border: #d1d5db;
+  --border-hover: #9ca3af;
+  --accent: #ea580c;
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Space Grotesk", var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -37,8 +37,8 @@ body {
 }
 
 ::selection {
-  color: #090c0a;
-  background: #2dd4bf;
+  color: #ffffff;
+  background: #c2410c;
 }
 
 button,
@@ -51,7 +51,7 @@ textarea {
 input,
 select,
 textarea {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 button:focus-visible,
@@ -59,7 +59,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(181, 214, 129, 0.72);
+  outline: 2px solid #ea580c;
   outline-offset: 2px;
 }
 
@@ -97,12 +97,79 @@ textarea:focus-visible {
 }
 
 .precision-input:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: #9ca3af;
 }
 
 .precision-input:focus {
-  border-color: rgba(181, 214, 129, 0.62);
+  border-color: #ea580c;
   outline: none;
+}
+
+/* FCP Euro / Autodoc style vehicle selector, scoped to the homepage search bar. */
+.catalog-search .catalog-vehicle-selector {
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+  padding: 0;
+}
+
+.catalog-search .catalog-vehicle-selector > div:first-child {
+  border-bottom-color: #475569;
+  color: #ffffff;
+}
+
+.catalog-search .catalog-vehicle-selector > div:first-child svg {
+  color: #ffffff;
+}
+
+.catalog-search .catalog-vehicle-selector label {
+  color: #cbd5e1;
+}
+
+.catalog-search .catalog-vehicle-selector .precision-input {
+  height: 40px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: none;
+}
+
+.catalog-search .catalog-vehicle-selector .precision-input:hover {
+  border-color: #9ca3af;
+}
+
+.catalog-search .catalog-vehicle-selector .precision-input:focus {
+  border-color: #ea580c;
+}
+
+.catalog-search .catalog-vehicle-selector > div:nth-child(2) > div:nth-child(3) select {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-search .catalog-vehicle-selector .inline-flex.shrink-0 {
+  border-color: #d1d5db;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.catalog-search .catalog-vehicle-selector .inline-flex.shrink-0 button {
+  border-radius: 4px;
+  color: #4b5563;
+  transition: color 150ms, background-color 150ms;
+}
+
+.catalog-search .catalog-vehicle-selector .inline-flex.shrink-0 button[class~="bg-[#242427]"] {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.catalog-search .catalog-vehicle-selector [class*="emerald-"],
+.catalog-search .catalog-vehicle-selector [class*="teal-"] {
+  border-color: #d1d5db;
+  background-color: #f3f4f6;
+  color: #4b5563;
 }
 
 .tma-safe-area {

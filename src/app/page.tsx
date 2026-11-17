@@ -19,6 +19,7 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
+import { Button } from '@/components/ui/Button';
 import { triggerHaptic } from '@/lib/tma-haptic';
 
 const REGIONS = [
@@ -54,14 +55,14 @@ interface SearchSuggestion {
 }
 
 const POPULAR_BRANDS = [
-  { name: 'Chevrolet', badge: 'CH', color: 'from-amber-400 to-yellow-600', ring: 'hover:border-amber-400/40' },
-  { name: 'BYD', badge: 'BYD', color: 'from-sky-400 to-blue-600', ring: 'hover:border-sky-400/40' },
-  { name: 'Daewoo', badge: 'DW', color: 'from-blue-400 to-indigo-600', ring: 'hover:border-blue-400/40' },
-  { name: 'Hyundai', badge: 'HY', color: 'from-cyan-400 to-blue-500', ring: 'hover:border-cyan-400/40' },
-  { name: 'Kia', badge: 'KIA', color: 'from-rose-400 to-red-600', ring: 'hover:border-rose-400/40' },
-  { name: 'Chery', badge: 'CHY', color: 'from-emerald-400 to-teal-600', ring: 'hover:border-emerald-400/40' },
-  { name: 'Toyota', badge: 'TOY', color: 'from-red-400 to-rose-600', ring: 'hover:border-red-400/40' },
-  { name: 'Nexia', badge: 'NEX', color: 'from-purple-400 to-indigo-600', ring: 'hover:border-purple-400/40' },
+  { name: 'Chevrolet' },
+  { name: 'BYD' },
+  { name: 'Daewoo' },
+  { name: 'Hyundai' },
+  { name: 'Kia' },
+  { name: 'Chery' },
+  { name: 'Toyota' },
+  { name: 'Nexia' },
 ] as const;
 
 const formatCount = (value: number) => new Intl.NumberFormat('uz-UZ').format(value);
@@ -289,21 +290,21 @@ export default function BuyerHomePage() {
             </p>
 
             {/* Search box */}
-            <div ref={searchBoxRef} className="relative mt-8">
+            <div ref={searchBoxRef} className="catalog-search relative mt-8 rounded border border-slate-600 bg-[#1E293B] p-3.5 sm:p-4">
 
               {/* Mode tabs */}
-              <div className="mb-3 flex gap-1">
+              <div className="mb-3 flex gap-1 border-b border-slate-600 pb-2.5">
                 <button
                   type="button"
                   onClick={() => { triggerHaptic('selection'); setSearchMode('part'); }}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${searchMode === 'part' ? 'bg-teal-500/20 text-teal-300' : 'text-zinc-500 hover:text-zinc-300'}`}
+                  className={`rounded px-3 py-2 text-sm font-medium transition-colors ${searchMode === 'part' ? 'bg-white text-[#1E293B]' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
                 >
                   Qism / OEM
                 </button>
                 <button
                   type="button"
                   onClick={() => { triggerHaptic('selection'); setSearchMode('vehicle'); }}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${searchMode === 'vehicle' ? 'bg-teal-500/20 text-teal-300' : 'text-zinc-500 hover:text-zinc-300'}`}
+                  className={`rounded px-3 py-2 text-sm font-medium transition-colors ${searchMode === 'vehicle' ? 'bg-white text-[#1E293B]' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
                 >
                   Mashina bo'yicha
                 </button>
@@ -313,7 +314,7 @@ export default function BuyerHomePage() {
                 <form onSubmit={(e) => { triggerHaptic('medium'); submitSearch(e); }}>
                   <div className="relative flex items-center gap-2">
                     <div className="relative flex-1">
-                      <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                       <input
                         ref={searchInputRef}
                         type="text"
@@ -322,14 +323,14 @@ export default function BuyerHomePage() {
                         onFocus={() => autocompleteSuggestions.length > 0 && setIsAutocompleteOpen(true)}
                         autoComplete="off"
                         placeholder="masalan: 96473229 yoki tormoz kolodka"
-                        className="h-14 w-full rounded-xl border border-white/10 bg-white/5 pl-12 pr-28 text-sm text-white placeholder:text-zinc-500 backdrop-blur-md focus:border-teal-500/50 focus:bg-white/8 focus:outline-none transition-colors"
+                        className="h-10 w-full rounded border border-[#D1D5DB] bg-white pl-10 pr-28 text-sm text-[#111827] placeholder:text-[#6B7280] transition-colors focus:border-[#EA580C] focus:outline-none"
                       />
                       <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
                         {searchQuery ? (
                           <button
                             type="button"
                             onClick={() => { triggerHaptic('light'); setSearchQuery(''); setImageAnalysisNote(null); }}
-                            className="p-1 text-zinc-500 hover:text-white"
+                            className="p-1 text-[#6B7280] hover:text-[#111827]"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -349,10 +350,10 @@ export default function BuyerHomePage() {
                             triggerHaptic('light');
                             fileInputRef.current?.click();
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-teal-500/15 px-2.5 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-500/25 active:scale-95 transition-all"
+                          className="inline-flex h-8 items-center gap-1 rounded border border-[#D1D5DB] bg-gray-100 px-2 text-xs font-semibold text-[#4B5563] transition-colors hover:bg-gray-200"
                         >
                           {isAnalyzingImage ? (
-                            <Sparkles className="h-3.5 w-3.5 animate-spin text-teal-400" />
+                            <Sparkles className="h-3.5 w-3.5 animate-spin text-[#EA580C]" />
                           ) : (
                             <Camera className="h-3.5 w-3.5" />
                           )}
@@ -360,25 +361,26 @@ export default function BuyerHomePage() {
                         </button>
                       </div>
                     </div>
-                    <button
+                    <Button
                       type="submit"
-                      className="h-14 shrink-0 rounded-xl bg-teal-500 px-5 font-semibold text-zinc-950 transition-colors hover:bg-teal-400 active:scale-95"
+                      aria-label="Ehtiyot qism izlash"
+                      className="shrink-0"
                     >
                       <ArrowRight className="h-5 w-5" />
-                    </button>
+                    </Button>
                   </div>
 
                   {/* AI Vision analysis toast */}
                   {imageAnalysisNote && (
-                    <div className="mt-2.5 flex items-center justify-between rounded-xl border border-teal-500/30 bg-teal-500/10 px-3.5 py-2 text-xs text-teal-300 animate-in fade-in">
+                    <div className="mt-2.5 flex items-center justify-between rounded border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs text-[#4B5563] animate-in fade-in">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-teal-400 shrink-0" />
+                        <Sparkles className="h-4 w-4 text-[#EA580C] shrink-0" />
                         <span>{imageAnalysisNote}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setImageAnalysisNote(null)}
-                        className="text-zinc-400 hover:text-white"
+                        className="text-[#6B7280] hover:text-[#111827]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -387,7 +389,7 @@ export default function BuyerHomePage() {
 
                   {/* Autocomplete */}
                   {isAutocompleteOpen && autocompleteSuggestions.length > 0 ? (
-                    <div className="absolute left-0 right-12 top-full z-30 mt-1 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-2xl">
+                    <div className="absolute left-0 right-12 top-full z-30 mt-1 overflow-hidden rounded border border-[#D1D5DB] bg-white shadow-none">
                       {autocompleteSuggestions.map((item) => (
                         <button
                           key={item.id}
@@ -398,16 +400,16 @@ export default function BuyerHomePage() {
                             setDebouncedQuery(item.title);
                             setIsAutocompleteOpen(false);
                           }}
-                          className="flex w-full items-center justify-between gap-3 border-b border-white/[0.05] px-4 py-3 text-left last:border-0 hover:bg-white/[0.04]"
+                          className="flex w-full items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 text-left last:border-0 hover:bg-gray-50"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-zinc-200">{item.title}</span>
+                            <span className="block truncate text-sm font-medium text-[#111827]">{item.title}</span>
                             {item.carModels?.length ? (
-                              <span className="mt-0.5 block truncate text-xs text-zinc-500">{item.carModels.join(', ')}</span>
+                              <span className="mt-0.5 block truncate text-xs text-[#4B5563]">{item.carModels.join(', ')}</span>
                             ) : null}
                           </span>
                           {item.oemNumber ? (
-                            <span className="shrink-0 font-mono text-xs text-teal-400">{item.oemNumber}</span>
+                            <span className="shrink-0 font-mono text-xs tabular-nums uppercase text-[#4B5563]">{item.oemNumber}</span>
                           ) : null}
                         </button>
                       ))}
@@ -425,27 +427,24 @@ export default function BuyerHomePage() {
                           setSearchQuery(b.name);
                           setDebouncedQuery(b.name);
                         }}
-                        className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-3 text-xs font-medium text-zinc-300 transition-all ${b.ring} hover:bg-white/10 hover:text-white active:scale-95`}
+                        className="inline-flex items-center rounded border border-slate-500 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-slate-300 hover:bg-white/10 hover:text-white"
                       >
-                        <span className={`flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br ${b.color} text-[8px] font-bold text-zinc-950`}>
-                          {b.badge.slice(0, 2)}
-                        </span>
-                        <span>{b.name}</span>
+                        {b.name}
                       </button>
                     ))}
                   </div>
                 </form>
               ) : (
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-                  <CarSelector onSelectCar={setSelectedCar} initialCar={selectedCar} className="border-0 bg-transparent p-0" />
+                <div className="rounded border border-slate-600 bg-transparent p-0">
+                  <CarSelector onSelectCar={setSelectedCar} initialCar={selectedCar} className="catalog-vehicle-selector border-0 bg-transparent p-0" />
                   {selectedCar ? (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => { loadListings(); }}
-                      className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-500 font-semibold text-zinc-950 hover:bg-teal-400"
+                      className="mt-3 w-full"
                     >
                       Qidirish <ArrowRight className="h-4 w-4" />
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               )}

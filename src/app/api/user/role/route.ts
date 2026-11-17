@@ -28,60 +28,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { role, phone, region, specializationBrands } = parsed.data;
+    const { role } = parsed.data;
 
-    if (role === 'SELLER') {
-      // Validate phone number format (+998...)
-      if (!phone || !/^\+998\d{9}$/.test(phone.replace(/\s+/g, ''))) {
-        return NextResponse.json(
-          { error: 'Yaroqli O‘zbekiston telefon raqamini kiriting (+998XXXXXXXXX)' },
-          { status: 400 }
-        );
-      }
-
-      // Validate region
-      if (!region || typeof region !== 'string' || region.trim().length === 0) {
-        return NextResponse.json(
-          { error: 'Iltimos, viloyat/shaharni tanlang' },
-          { status: 400 }
-        );
-      }
-
-      // Validate specialization brands
-      if (!Array.isArray(specializationBrands) || specializationBrands.length === 0) {
-        return NextResponse.json(
-          { error: 'Kamida bitta avtomobil brendini tanlang (masalan, Chevrolet, Daewoo)' },
-          { status: 400 }
-        );
-      }
-
-      const generatedContract = parsed.data.contractNumber || `OFERTA-${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`;
-
-      const updatedUser = await prisma.user.update({
-        where: { id: session.user.id },
-        data: {
-          role: 'SELLER',
-          name: parsed.data.name || session.user.name,
-          phone: phone.replace(/\s+/g, ''),
-          region: region.trim(),
-          specializationBrands,
-          contractNumber: generatedContract,
+    // SECURITY: Prevent Broken Access Control (OWASP Top 10)
+    // Users CANNOT self-promote to SELLER or ADMIN via this endpoint.
+    // Becoming a SELLER strictly requires submitting a SellerApplication (/api/seller/application)
+    // and receiving manual verification and approval by an ADMIN.
+    if (role === 'SELLER' || role === 'ADMIN') {
+      return NextResponse.json(
+        {
+          error:
+            'Sotuvchi bo‘lish uchun do‘kon arizasini topshirishingiz lozim. Iltimos, do‘konni ro‘yxatdan o‘tkazish arizasini to‘ldiring.',
+          redirectTo: '/seller/register',
+          requiresApplication: true,
         },
-      });
+        { status: 403 }
+      );
+    }
 
-      return NextResponse.json({
-        success: true,
-        user: {
-          id: updatedUser.id,
-          name: updatedUser.name,
-          role: updatedUser.role,
-          phone: updatedUser.phone,
-          region: updatedUser.region,
-          specializationBrands: updatedUser.specializationBrands,
-          walletBalance: Number(updatedUser.walletBalance),
-        },
-      });
-    } else if (role === 'BUYER') {
+    if (role === 'BUYER') {
       const updatedUser = await prisma.user.update({
         where: { id: session.user.id },
         data: { role: 'BUYER' },

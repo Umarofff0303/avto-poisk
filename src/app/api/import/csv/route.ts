@@ -82,7 +82,8 @@ function ruleBasedNormalizer(
     normalizedTitle: row.rawTitle.toLowerCase().trim(),
     oemNumber: detectedOem,
     condition,
-    carModelIds: matchedModelIds.length > 0 ? matchedModelIds : [modelsCatalog[0]?.id || 'cobalt'],
+    // Never fallback to modelsCatalog[0] to prevent catalog corruption
+    carModelIds: matchedModelIds,
     priceUzs,
     priceUsd,
     currency: row.rawCurrency,
@@ -97,7 +98,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
+    const sessionRole = (session.user as any)?.role;
+    if (sessionRole !== 'SELLER' && sessionRole !== 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Faqat sotuvchilar yoki adminlar CSV import qila oladi. Iltimos, sotuvchi sifatida ariza topshiring.',
+          requiresApplication: true,
+          redirectTo: '/seller/register',
+        },
+        { status: 403 }
+      );
+    }
+
     const sellerId = session.user.id;
+
+    // Check user role: Only verified SELLER or ADMIN can bulk import parts
+    const userRole = (session.user as any)?.role;
+    if (userRole !== 'SELLER' && userRole !== 'ADMIN') {
+      return NextResponse.json(
+        {
+          error: 'Faqat tasdiqlangan sotuvchilar e’lonlarni ommaviy yuklay oladi',
+          requiresApplication: true,
+          redirectTo: '/seller/register',
+        },
+        { status: 403 }
+      );
+    }
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
 
@@ -206,10 +232,12 @@ export async function POST(req: NextRequest) {
     // 3. Batch Normalization (50 rows per batch) with Gemini Safety Split or Rule-Based Fallback
     const fallbackNormalizer = (r: ImportRow): ClassifiedPart => {
       const part = ruleBasedNormalizer(r, modelsCatalog, rate);
+      const hasCarModel = part.carModelIds.length > 0;
       return {
         ...part,
         category: part.category || 'Umumiy',
-        status: 'READY',
+        status: hasCarModel ? 'READY' : 'NEEDS_REVIEW',
+        reason: hasCarModel ? undefined : 'unrecognized_car_model',
       };
     };
 
@@ -278,15 +306,22 @@ export async function POST(req: NextRequest) {
 
     // 5. Atomic Bulk Database Insertion & Fee Deduction
     await prisma.$transaction(async (tx) => {
-      // Deduct fee and update quota
+      // Deduct fee and update quota atomically
       if (totalFee > 0) {
-        await tx.user.update({
-          where: { id: sellerId },
+        const balanceDeduct = await tx.user.updateMany({
+          where: {
+            id: sellerId,
+            walletBalance: { gte: totalFee },
+          },
           data: {
             walletBalance: { decrement: totalFee },
             freeQuotaUsed: effectiveConfig.freeListingLimit,
           },
         });
+
+        if (balanceDeduct.count === 0) {
+          throw new Error('INSUFFICIENT_FUNDS');
+        }
 
         await tx.walletTransaction.create({
           data: {

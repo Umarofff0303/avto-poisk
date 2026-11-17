@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
 import { normalizeSearchText } from '@/lib/transliteration';
 import { checkRateLimit } from '@/lib/redis';
 
@@ -12,7 +13,7 @@ interface ChatMessage {
 
 export async function POST(req: NextRequest) {
   try {
-    // Anti-DDoS & LLM abuse protection: 20 AI prompts per minute per IP
+    // 1. Anti-DDoS & LLM abuse protection: 20 prompts per min per IP
     const forwardedFor = req.headers.get('x-forwarded-for');
     const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
     const rateCheck = await checkRateLimit(`ratelimit:ai_chat:${clientIp}`, 20, 60);
@@ -24,6 +25,21 @@ export async function POST(req: NextRequest) {
         },
         { status: 429 }
       );
+    }
+
+    // 2. Per-User rate limit if authenticated (prevents account-level quota drainage)
+    const session = await auth().catch(() => null);
+    if (session?.user?.id) {
+      const userRate = await checkRateLimit(`ratelimit:ai_chat:user:${session.user.id}`, 20, 60);
+      if (!userRate.allowed) {
+        return NextResponse.json(
+          {
+            reply:
+              'Akkountingiz orqali so‘rovlar chegarasidan oshdingiz. Iltimos, 1 daqiqa kuting.',
+          },
+          { status: 429 }
+        );
+      }
     }
     const { messages, userContext } = await req.json();
 
@@ -94,6 +110,11 @@ Vazifalaring:
 3. Agar foydalanuvchi biror detal so‘rasa va quyidagi AvtoPoisk bazasida mos ehtiyot qismlar bo‘lsa, ularni narxi, OEM kodi va havola (/listings/[id]) bilan tavsiya qil.
 4. Agar detal bazada topilmasa, foydalanuvchiga AvtoPoisk platformasida bepul "So‘rov qoldirish" (PartRequest) orqali so‘rov ochishni va Telegram bot (@AvtoPoiskapp) orqali mos sotuvchilardan to‘g‘ridan-to‘g‘ri narx takliflari olish mumkinligini tushuntir.
 5. Har doim do‘stona, aniq, qisqa va tushunarli o‘zbek tilida (lotin alifbosida) javob ber (rus tilida so‘ralsa, rus tilida).
+
+MUHIM GALLYUTSINATSIYADAN HIMOYA KO‘RSATMALARI:
+- Ehtiyot qismlarda OEM kodining bitta harfi yoki raqami farq qilsa ham detal mashinaga tushmasligi mumkin. Shuning uchun hech qachon "bu detal mashinangizga 100% kafolatli tushadi" deb qat'iy yolg‘on kafolat berma.
+- Har doim xaridorni OEM kodini mashina tex-pasporti (VIN), eski detal yoki usta bilan solishtirishga unda.
+- Agar moslik 100% kafolatlanmagan bo‘lsa, "Ushbu detalning mosligini xarid qilishdan oldin avtomexanik yoki sotuvchi bilan OEM kod orqali tekshirib oling" deb eslat.
 
 ${platformContextText}`;
 

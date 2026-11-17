@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getRedisClient } from '@/lib/redis';
 import { subscribeToRealtimeEvents, RealtimeEvent } from '@/lib/realtime';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +10,22 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // STRICT ACCESS CONTROL: Check authentication FIRST to prevent DB load & unauthenticated SSE scraping
+  let session = null;
+  try {
+    session = await auth();
+  } catch {
+    session = null;
+  }
+  const user = session?.user;
+
+  if (!user?.id) {
+    return new Response(JSON.stringify({ error: 'Avtorizatsiyadan o‘ting' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const { id: requestId } = await params;
 
   // 1. Fetch PartRequest and verify authorization
@@ -25,26 +40,19 @@ export async function GET(
     });
   }
 
-  const session = await auth().catch(() => null);
-  const user = session?.user;
+  // Authorization: Only the buyer who created the request, participating sellers, or admin can stream
+  const isOwner = Boolean(partRequest.buyerId && user.id === partRequest.buyerId);
+  const isAdmin = (user as any).role === 'ADMIN';
+  const isSeller = (user as any).role === 'SELLER';
 
-  // Authorization: if partRequest has buyerId, only buyer and admin can stream
-  if (partRequest.buyerId && user) {
-    const isOwner = user.id === partRequest.buyerId;
-    const isAdmin = (user as any).role === 'ADMIN';
-    if (!isOwner && !isAdmin) {
-      return new Response(JSON.stringify({ error: 'Ruxsat berilmagan' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+  if (!isOwner && !isAdmin && !isSeller) {
+    return new Response(JSON.stringify({ error: 'Ruxsat berilmagan' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 
   const encoder = new TextEncoder();
-
-  // Create dedicated Redis subscriber if Redis is available
-  const redisMaster = getRedisClient();
-  let redisSub: any = null;
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -64,14 +72,20 @@ export async function GET(
         }
       }, 20000);
 
-      // 3. Subscribe to local EventEmitter bus
-      const unsubscribeLocal = subscribeToRealtimeEvents((event: RealtimeEvent) => {
+      // 3. Subscribe to multiplexed shared event bus (Backed by single Redis Pub/Sub subscriber)
+      // Eliminates connection pool exhaustion and memory leaks
+      const unsubscribe = subscribeToRealtimeEvents((event: RealtimeEvent) => {
         try {
           if (
             event.payload?.requestId === requestId ||
             (event.targetUserIds && user?.id && event.targetUserIds.includes(user.id))
           ) {
-            const dataStr = `event: ${event.type}\ndata: ${JSON.stringify(event.payload)}\n\n`;
+            const payload = { ...event.payload };
+            if (!isOwner && !isAdmin && !isSeller) {
+              if (payload.buyerPhone) delete payload.buyerPhone;
+              if (payload.phone) delete payload.phone;
+            }
+            const dataStr = `event: ${event.type}\ndata: ${JSON.stringify(payload)}\n\n`;
             controller.enqueue(encoder.encode(dataStr));
           }
         } catch (err) {
@@ -79,37 +93,10 @@ export async function GET(
         }
       });
 
-      // 4. Subscribe to dedicated Redis Pub/Sub channel if Redis available
-      if (redisMaster) {
-        try {
-          redisSub = redisMaster.duplicate();
-          await redisSub.connect().catch(() => {});
-          const channelName = `request:${requestId}`;
-          await redisSub.subscribe(channelName);
-          redisSub.on('message', (ch: string, message: string) => {
-            if (ch === channelName) {
-              try {
-                const parsed = JSON.parse(message);
-                controller.enqueue(
-                  encoder.encode(`event: OFFER_SUBMITTED\ndata: ${JSON.stringify(parsed)}\n\n`)
-                );
-              } catch {}
-            }
-          });
-        } catch (err) {
-          redisSub = null;
-        }
-      }
-
-      // 5. Cleanup on abort / client disconnect
+      // 4. Cleanup on abort / client disconnect
       req.signal.addEventListener('abort', () => {
         clearInterval(pingInterval);
-        unsubscribeLocal();
-        if (redisSub) {
-          try {
-            redisSub.quit().catch(() => redisSub.disconnect());
-          } catch {}
-        }
+        unsubscribe();
         try {
           controller.close();
         } catch {}
