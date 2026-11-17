@@ -5,7 +5,7 @@ import { CurrencyProvider } from '@/context/CurrencyContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
 import { UserNav } from '@/components/ui/UserNav';
-import { Car, Search, PlusCircle, Wallet, Shield } from 'lucide-react';
+import { Car, Search, PlusCircle, Wallet, Shield, Send } from 'lucide-react';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -66,8 +66,17 @@ export default function RootLayout({
                 </Link>
               </nav>
 
-              {/* Global Currency Toggle & User Profile */}
+              {/* Global Currency Toggle, Telegram Bot & User Profile */}
               <div className="flex items-center gap-2.5 sm:gap-3">
+                <a
+                  href="https://t.me/AvtoPoiskapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-[11px] font-bold text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/50 transition-all active:scale-98"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>@AvtoPoiskapp</span>
+                </a>
                 <CurrencyToggle />
                 <UserNav />
               </div>

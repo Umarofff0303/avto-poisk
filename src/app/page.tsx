@@ -12,6 +12,7 @@ import {
   MapPin,
   ScanLine,
   Search,
+  Send,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -174,9 +175,20 @@ export default function BuyerHomePage() {
         <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
           <section className="lg:col-span-8">
             <div className="mb-5">
-              <div className="mb-3 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-[10px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
-                AVTOPOISK <span className="text-zinc-700">/</span> QIDIRUV TERMINALI
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-[10px]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                  AVTOPOISK <span className="text-zinc-700">/</span> QIDIRUV TERMINALI
+                </div>
+                <a
+                  href="https://t.me/AvtoPoiskapp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-400 hover:bg-sky-500/20 hover:border-sky-500/50 transition-all"
+                >
+                  <Send className="h-3 w-3" />
+                  <span>Telegram Bot: @AvtoPoiskapp</span>
+                </a>
               </div>
               <h1 className="font-display text-3xl font-semibold tracking-display text-zinc-100 sm:text-4xl">
                 Ehtiyot qismni aniq toping.

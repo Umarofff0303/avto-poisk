@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown } from 'lucide-react';
+import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown, Send } from 'lucide-react';
 
 export function UserNav() {
   const { data: session, status } = useSession();
@@ -139,6 +139,19 @@ export function UserNav() {
                 <Shield className="h-3.5 w-3.5" />
                 <span>Admin Panel</span>
               </Link>
+            )}
+
+            {!isTma && user.id && (
+              <a
+                href={`https://t.me/AvtoPoiskapp?start=bind_${user.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sky-400 transition-colors hover:bg-white/[0.04]"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Telegram Botga ulash</span>
+              </a>
             )}
           </div>
 

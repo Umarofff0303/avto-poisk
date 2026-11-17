@@ -76,40 +76,47 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // In development mode only: always log OTP to console for rapid developer testing
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`\n======================================================`);
+      console.log(`[DEV EMAIL OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<<`);
+      console.log(`======================================================\n`);
+    }
+
     // Check if external SMTP is configured
     if (process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.EMAIL_SERVER_HOST,
-        port: Number(process.env.EMAIL_SERVER_PORT) || 587,
-        auth: {
-          user: process.env.EMAIL_SERVER_USER,
-          pass: process.env.EMAIL_SERVER_PASSWORD,
-        },
-      });
+      try {
+        const transporter = nodemailer.createTransport({
+          host: process.env.EMAIL_SERVER_HOST,
+          port: Number(process.env.EMAIL_SERVER_PORT) || 587,
+          auth: {
+            user: process.env.EMAIL_SERVER_USER,
+            pass: process.env.EMAIL_SERVER_PASSWORD,
+          },
+        });
 
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || 'AvtoPoisk <no-reply@avtopoisk.uz>',
-        to: cleanEmail,
-        subject: `AvtoPoisk tasdiqlash kodi: ${otp}`,
-        text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodi: ${otp}. Kod 10 daqiqa davomida amal qiladi.`,
-        html: `
-          <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
-            <h2>AvtoPoisk tizimiga kirish</h2>
-            <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
-            <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #2563eb; margin: 16px 0;">
-              ${otp}
+        await transporter.sendMail({
+          from: process.env.EMAIL_FROM || 'AvtoPoisk <no-reply@avtopoisk.uz>',
+          to: cleanEmail,
+          subject: `AvtoPoisk tasdiqlash kodi: ${otp}`,
+          text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodi: ${otp}. Kod 10 daqiqa davomida amal qiladi.`,
+          html: `
+            <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
+              <h2>AvtoPoisk tizimiga kirish</h2>
+              <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
+              <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #2563eb; margin: 16px 0;">
+                ${otp}
+              </div>
+              <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang.</p>
             </div>
-            <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang.</p>
-          </div>
-        `,
-      });
-    } else {
-      // In development mode only: log OTP to console for zero-cost rapid dev/test.
-      // NEVER print in production!
-      if (process.env.NODE_ENV !== 'production') {
-        console.log(`\n======================================================`);
-        console.log(`[DEV EMAIL OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<<`);
-        console.log(`======================================================\n`);
+          `,
+        });
+      } catch (mailErr: any) {
+        console.warn('[Nodemailer] Warning sending mail:', mailErr.message);
+        // If in development mode, don't break the flow because console OTP is available
+        if (process.env.NODE_ENV === 'production') {
+          throw mailErr;
+        }
       }
     }
 
