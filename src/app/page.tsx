@@ -17,6 +17,7 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
+import { triggerHaptic } from '@/lib/tma-haptic';
 
 const REGIONS = [
   'Toshkent shahar',
@@ -51,14 +52,14 @@ interface SearchSuggestion {
 }
 
 const POPULAR_BRANDS = [
-  'Chevrolet',
-  'BYD',
-  'Daewoo',
-  'Hyundai',
-  'Kia',
-  'Chery',
-  'Toyota',
-  'Nexia',
+  { name: 'Chevrolet', badge: 'CH', color: 'from-amber-400 to-yellow-600', ring: 'hover:border-amber-400/40' },
+  { name: 'BYD', badge: 'BYD', color: 'from-sky-400 to-blue-600', ring: 'hover:border-sky-400/40' },
+  { name: 'Daewoo', badge: 'DW', color: 'from-blue-400 to-indigo-600', ring: 'hover:border-blue-400/40' },
+  { name: 'Hyundai', badge: 'HY', color: 'from-cyan-400 to-blue-500', ring: 'hover:border-cyan-400/40' },
+  { name: 'Kia', badge: 'KIA', color: 'from-rose-400 to-red-600', ring: 'hover:border-rose-400/40' },
+  { name: 'Chery', badge: 'CHY', color: 'from-emerald-400 to-teal-600', ring: 'hover:border-emerald-400/40' },
+  { name: 'Toyota', badge: 'TOY', color: 'from-red-400 to-rose-600', ring: 'hover:border-red-400/40' },
+  { name: 'Nexia', badge: 'NEX', color: 'from-purple-400 to-indigo-600', ring: 'hover:border-purple-400/40' },
 ] as const;
 
 const formatCount = (value: number) => new Intl.NumberFormat('uz-UZ').format(value);
@@ -247,14 +248,14 @@ export default function BuyerHomePage() {
               <div className="mb-3 flex gap-1">
                 <button
                   type="button"
-                  onClick={() => setSearchMode('part')}
+                  onClick={() => { triggerHaptic('selection'); setSearchMode('part'); }}
                   className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${searchMode === 'part' ? 'bg-teal-500/20 text-teal-300' : 'text-zinc-500 hover:text-zinc-300'}`}
                 >
                   Qism / OEM
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSearchMode('vehicle')}
+                  onClick={() => { triggerHaptic('selection'); setSearchMode('vehicle'); }}
                   className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${searchMode === 'vehicle' ? 'bg-teal-500/20 text-teal-300' : 'text-zinc-500 hover:text-zinc-300'}`}
                 >
                   Mashina bo'yicha
@@ -262,7 +263,7 @@ export default function BuyerHomePage() {
               </div>
 
               {searchMode === 'part' ? (
-                <form onSubmit={submitSearch}>
+                <form onSubmit={(e) => { triggerHaptic('medium'); submitSearch(e); }}>
                   <div className="relative flex items-center gap-2">
                     <div className="relative flex-1">
                       <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
@@ -279,7 +280,7 @@ export default function BuyerHomePage() {
                       {searchQuery ? (
                         <button
                           type="button"
-                          onClick={() => setSearchQuery('')}
+                          onClick={() => { triggerHaptic('light'); setSearchQuery(''); }}
                           className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-white"
                         >
                           <X className="h-4 w-4" />
@@ -302,6 +303,7 @@ export default function BuyerHomePage() {
                           key={item.id}
                           type="button"
                           onClick={() => {
+                            triggerHaptic('selection');
                             setSearchQuery(item.title);
                             setDebouncedQuery(item.title);
                             setIsAutocompleteOpen(false);
@@ -322,16 +324,23 @@ export default function BuyerHomePage() {
                     </div>
                   ) : null}
 
-                  {/* Brand chips */}
+                  {/* Brand chips with visual badges */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {POPULAR_BRANDS.map((brand) => (
+                    {POPULAR_BRANDS.map((b) => (
                       <button
-                        key={brand}
+                        key={b.name}
                         type="button"
-                        onClick={() => { setSearchQuery(brand); setDebouncedQuery(brand); }}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-zinc-400 transition-all hover:border-teal-500/40 hover:bg-teal-500/10 hover:text-teal-300"
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setSearchQuery(b.name);
+                          setDebouncedQuery(b.name);
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 py-1 pl-1.5 pr-3 text-xs font-medium text-zinc-300 transition-all ${b.ring} hover:bg-white/10 hover:text-white active:scale-95`}
                       >
-                        {brand}
+                        <span className={`flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br ${b.color} text-[8px] font-bold text-zinc-950`}>
+                          {b.badge.slice(0, 2)}
+                        </span>
+                        <span>{b.name}</span>
                       </button>
                     ))}
                   </div>

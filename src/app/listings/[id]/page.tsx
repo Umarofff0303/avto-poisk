@@ -19,8 +19,12 @@ import {
   AlertCircle,
   Eye,
   Calendar,
+  Maximize2,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
+import { triggerHaptic } from '@/lib/tma-haptic';
 
 interface ListingDetail {
   id: string;
@@ -61,6 +65,7 @@ export default function ListingDetailPage({
 
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedOem, setCopiedOem] = useState(false);
@@ -84,6 +89,7 @@ export default function ListingDetailPage({
   }, [listingId]);
 
   const handleContactClick = async (type: 'phone' | 'telegram') => {
+    triggerHaptic('success');
     try {
       await fetch(`/api/listings/${listingId}/contact`, {
         method: 'POST',
@@ -100,6 +106,7 @@ export default function ListingDetailPage({
   };
 
   const copyToClipboard = (text: string) => {
+    triggerHaptic('selection');
     navigator.clipboard.writeText(text);
     setCopiedOem(true);
     setTimeout(() => setCopiedOem(false), 2000);
@@ -154,7 +161,15 @@ export default function ListingDetailPage({
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Images Column (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+          <div
+            onClick={() => {
+              if (listing.images && listing.images.length > 0) {
+                triggerHaptic('light');
+                setIsLightboxOpen(true);
+              }
+            }}
+            className="group relative aspect-4/3 w-full cursor-zoom-in overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900"
+          >
             {listing.images && listing.images.length > 0 ? (
               <Image
                 src={listing.images[selectedImageIndex] || listing.images[0]}
@@ -162,7 +177,7 @@ export default function ListingDetailPage({
                 width={800}
                 height={600}
                 unoptimized
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-102"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-slate-400">
@@ -172,6 +187,9 @@ export default function ListingDetailPage({
             <span className="absolute left-3 top-3 rounded-md bg-teal-400/90 px-2.5 py-1 text-xs font-semibold text-zinc-950 backdrop-blur-xs">
               {conditionBadgeText}
             </span>
+            <span className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity">
+              <Maximize2 className="h-3 w-3" /> Kattalashtirish
+            </span>
           </div>
 
           {/* Thumbnails */}
@@ -180,7 +198,10 @@ export default function ListingDetailPage({
               {listing.images.map((img, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setSelectedImageIndex(idx)}
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setSelectedImageIndex(idx);
+                  }}
                   className={`relative h-18 w-18 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                     selectedImageIndex === idx
                       ? 'border-teal-400 ring-2 ring-teal-400/30'
@@ -202,22 +223,30 @@ export default function ListingDetailPage({
 
           {/* Compatible cars */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Car className="h-4 w-4 text-teal-400" />
-              <span>Mos keluvchi avtomobillar</span>
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Car className="h-4 w-4 text-teal-400" />
+                <span>Mos keluvchi avtomobillar</span>
+              </h3>
+              {listing.compatibleModels && listing.compatibleModels.length > 0 ? (
+                <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="h-3 w-3" /> Aniq moslik
+                </span>
+              ) : null}
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {listing.compatibleModels && listing.compatibleModels.length > 0 ? (
                 listing.compatibleModels.map((cm) => (
                   <span
                     key={cm.id}
-                    className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1 text-xs font-semibold text-teal-300"
                   >
-                    {cm.brandName} {cm.name}
+                    <Check className="h-3 w-3 text-teal-400" />
+                    <span>{cm.brandName} {cm.name}</span>
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-slate-400">Universal detal</span>
+                <span className="text-xs text-slate-400">Universal detal — barcha mashinalarga mos</span>
               )}
             </div>
           </div>
@@ -373,6 +402,41 @@ export default function ListingDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Lightbox / High-Res Image Modal */}
+      {isLightboxOpen && listing.images && listing.images.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIsLightboxOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-4 animate-in fade-in duration-200"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setIsLightboxOpen(false);
+            }}
+            aria-label="Yopish"
+            className="absolute top-5 right-5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-2xl border border-white/10 bg-black/40 shadow-2xl"
+          >
+            <Image
+              src={listing.images[selectedImageIndex] || listing.images[0]}
+              alt={listing.title}
+              width={1400}
+              height={1000}
+              unoptimized
+              className="max-h-[85vh] w-auto object-contain rounded-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
