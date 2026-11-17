@@ -108,7 +108,7 @@ export default function ListingDetailPage({
   if (isLoading) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-5xl items-center justify-center px-4">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
       </div>
     );
   }
@@ -122,7 +122,7 @@ export default function ListingDetailPage({
         </h2>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-teal-300"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Bosh sahifaga qaytish</span>
@@ -145,7 +145,7 @@ export default function ListingDetailPage({
       {/* Back button */}
       <button
         onClick={() => router.back()}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-400"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-400 dark:text-slate-400"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>Ortga</span>
@@ -169,7 +169,7 @@ export default function ListingDetailPage({
                 <Car className="h-16 w-16 stroke-1" />
               </div>
             )}
-            <span className="absolute left-3 top-3 rounded-md bg-blue-600/90 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+            <span className="absolute left-3 top-3 rounded-md bg-teal-400/90 px-2.5 py-1 text-xs font-semibold text-zinc-950 backdrop-blur-xs">
               {conditionBadgeText}
             </span>
           </div>
@@ -183,7 +183,7 @@ export default function ListingDetailPage({
                   onClick={() => setSelectedImageIndex(idx)}
                   className={`relative h-18 w-18 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                     selectedImageIndex === idx
-                      ? 'border-blue-600 ring-2 ring-blue-500/30'
+                      ? 'border-teal-400 ring-2 ring-teal-400/30'
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -203,7 +203,7 @@ export default function ListingDetailPage({
           {/* Compatible cars */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Car className="h-4 w-4 text-blue-600" />
+              <Car className="h-4 w-4 text-teal-400" />
               <span>Mos keluvchi avtomobillar</span>
             </h3>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -240,7 +240,7 @@ export default function ListingDetailPage({
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             {/* Category */}
             {listing.category && (
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-400 dark:text-teal-300">
                 {listing.category}
               </span>
             )}
@@ -258,7 +258,7 @@ export default function ListingDetailPage({
                 </div>
                 <button
                   onClick={() => copyToClipboard(listing.oemNumber!)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-400 hover:underline dark:text-teal-300"
                 >
                   {copiedOem ? (
                     <>
@@ -282,7 +282,7 @@ export default function ListingDetailPage({
                 <PriceDisplay
                   priceUzs={listing.priceUzs}
                   priceUsd={listing.priceUsd}
-                  className="text-2xl font-black text-blue-600 dark:text-blue-400"
+                  className="text-2xl font-black text-teal-400 dark:text-teal-300"
                 />
               </div>
             </div>
@@ -290,7 +290,7 @@ export default function ListingDetailPage({
             {/* Seller Info */}
             <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-50 font-bold text-teal-500 dark:bg-teal-800 dark:text-teal-200">
                   {listing.seller.name[0]?.toUpperCase()}
                 </div>
                 <div>
@@ -347,13 +347,13 @@ export default function ListingDetailPage({
             </div>
 
             {/* Request part link */}
-            <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4 text-center dark:border-blue-900/40 dark:bg-blue-950/20">
+            <div className="mt-4 rounded-xl border border-teal-50 bg-teal-50/50 p-4 text-center dark:border-teal-800/40 dark:bg-teal-950/20">
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Boshqa yoki kerakli ehtiyot qismni topmadingizmi?
               </p>
               <Link
                 href="/?request=open"
-                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition-colors"
+                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-teal-300 transition-colors"
               >
                 <span>Qism bo‘yicha so‘rov qoldirish</span>
               </Link>

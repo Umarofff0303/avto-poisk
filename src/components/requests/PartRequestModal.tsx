@@ -112,7 +112,7 @@ export function PartRequestModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center space-x-2">
-            <div className="rounded-xl bg-blue-100 p-2 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400">
+            <div className="rounded-xl bg-teal-50 p-2 text-teal-400 dark:bg-teal-950/80 dark:text-teal-300">
               <Send className="h-5 w-5" />
             </div>
             <div>
@@ -156,7 +156,7 @@ export function PartRequestModal({
               value={partName}
               onChange={(e) => setPartName(e.target.value)}
               placeholder="Masalan: Old amortizator, Dinamo, Fara..."
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               required
             />
           </div>
@@ -170,7 +170,7 @@ export function PartRequestModal({
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 <option value="ANY">Farqi yo‘q (Har qanday)</option>
                 <option value="NEW">Faqat yangi</option>
@@ -186,7 +186,7 @@ export function PartRequestModal({
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 {REGIONS.map((r) => (
                   <option key={r} value={r}>
@@ -207,7 +207,7 @@ export function PartRequestModal({
               value={buyerPhone}
               onChange={(e) => setBuyerPhone(e.target.value)}
               placeholder="+998901234567"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               required
             />
           </div>
@@ -233,7 +233,7 @@ export function PartRequestModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Masalan: 1.5 motor uchun, chap tomon, oq rang..."
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
@@ -256,7 +256,7 @@ export function PartRequestModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center space-x-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+              className="inline-flex items-center space-x-2 rounded-xl bg-teal-400 px-5 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-95 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{isSubmitting ? 'Yuborilmoqda...' : 'Sotuvchilarga yuborish'}</span>

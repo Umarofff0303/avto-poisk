@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="uz" suppressHydrationWarning>
+    <html lang="uz" className="dark" suppressHydrationWarning>
       <head>
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
@@ -44,7 +44,7 @@ export default function RootLayout({
           <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-xl">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
               <Link href="/" className="group flex items-center gap-2.5 font-display text-lg font-bold tracking-display text-zinc-100">
-                <span className="flex h-8 w-8 items-center justify-center border border-amber-500/40 bg-amber-500/10 text-amber-400 transition-colors group-hover:bg-amber-500/15">
+                <span className="flex h-8 w-8 items-center justify-center border border-teal-400/40 bg-teal-400/10 text-teal-300 transition-colors group-hover:bg-teal-400/15">
                   <Car className="h-4 w-4" />
                 </span>
                 <span>AVTO<span className="text-zinc-500">POISK</span></span>
@@ -52,7 +52,7 @@ export default function RootLayout({
 
               {/* Desktop Navigation */}
               <nav className="hidden items-center gap-7 text-[12px] font-medium tracking-wide text-zinc-400 md:flex">
-                <Link href="/" className="transition-colors hover:text-amber-400">
+                <Link href="/" className="transition-colors hover:text-teal-300">
                   QIDIRUV
                 </Link>
                 <Link href="/seller/listings/new" className="transition-colors hover:text-zinc-100">
@@ -81,23 +81,23 @@ export default function RootLayout({
 
           {/* Mobile Bottom Navigation for TMA & Smartphone View */}
           <nav className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-white/[0.08] bg-[#09090b]/95 backdrop-blur-xl md:hidden tma-safe-area">
-            <Link href="/" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-amber-400">
+            <Link href="/" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-teal-300">
               <Search className="h-5 w-5" />
               <span>Qidiruv</span>
             </Link>
-            <Link href="/seller/listings/new" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-amber-400">
+            <Link href="/seller/listings/new" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-teal-300">
               <PlusCircle className="h-5 w-5" />
               <span>E'lon</span>
             </Link>
-            <Link href="/seller/import" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-amber-400">
+            <Link href="/seller/import" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-teal-300">
               <Car className="h-5 w-5" />
               <span>Import</span>
             </Link>
-            <Link href="/seller/wallet" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-amber-400">
+            <Link href="/seller/wallet" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-teal-300">
               <Wallet className="h-5 w-5" />
               <span>Hamyon</span>
             </Link>
-            <Link href="/admin" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-amber-400">
+            <Link href="/admin" className="flex flex-col items-center gap-1 text-[10px] font-medium tracking-wide text-zinc-400 transition-colors hover:text-teal-300">
               <Shield className="h-5 w-5" />
               <span>Admin</span>
             </Link>

@@ -110,7 +110,7 @@ export default function SellerWalletPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
       </div>
     );
   }
@@ -133,18 +133,18 @@ export default function SellerWalletPage() {
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Balance Card */}
-        <div className="rounded-3xl border border-slate-200 bg-linear-to-br from-blue-600 to-indigo-700 p-6 text-white shadow-lg shadow-blue-500/10 dark:border-slate-800">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6 text-white">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-blue-100">
+            <span className="text-xs font-semibold uppercase tracking-wider text-teal-50">
               Joriy hisob balansi
             </span>
-            <Wallet className="h-6 w-6 text-blue-200" />
+            <Wallet className="h-6 w-6 text-teal-100" />
           </div>
           <div className="mt-3 text-3xl font-black">
             {new Intl.NumberFormat('uz-UZ').format(data?.walletBalance || 0)}{' '}
-            <span className="text-lg font-medium text-blue-100">so'm</span>
+            <span className="text-lg font-medium text-teal-50">so'm</span>
           </div>
-          <p className="mt-2 text-xs text-blue-100/80">
+          <p className="mt-2 text-xs text-teal-50/80">
             Balans pullik e'lonlar va CSV import jarayonidagi xizmat haqlariga sarflanadi.
           </p>
         </div>
@@ -191,9 +191,9 @@ export default function SellerWalletPage() {
         </p>
 
         {/* Admin Card Box */}
-        <div className="mt-4 flex flex-col justify-between rounded-2xl border border-blue-100 bg-blue-50/60 p-4 sm:flex-row sm:items-center dark:border-blue-900/40 dark:bg-blue-950/30">
+        <div className="mt-4 flex flex-col justify-between rounded-2xl border border-teal-50 bg-teal-50/60 p-4 sm:flex-row sm:items-center dark:border-teal-800/40 dark:bg-teal-950/30">
           <div className="flex items-center space-x-3">
-            <div className="rounded-xl bg-blue-600 p-2.5 text-white">
+            <div className="rounded-xl bg-teal-400 p-2.5 text-zinc-950">
               <CreditCard className="h-6 w-6" />
             </div>
             <div>
@@ -239,7 +239,7 @@ export default function SellerWalletPage() {
                 setTopUpAmount(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
               }}
               placeholder="Masalan: 50 000"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
@@ -272,7 +272,7 @@ export default function SellerWalletPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-blue-700 active:scale-98 disabled:opacity-50"
+            className="w-full rounded-2xl bg-teal-400 py-3.5 text-sm font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
           >
             {isSubmitting ? 'Yuborilmoqda...' : 'Tasdiqlash uchun yuborish'}
           </button>
@@ -321,7 +321,7 @@ export default function SellerWalletPage() {
                           tx.status === 'APPROVED' || tx.status === 'COMPLETED'
                             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                             : tx.status === 'PENDING'
-                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                            ? 'bg-teal-50 text-teal-500 dark:bg-teal-950/60 dark:text-teal-200'
                             : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
                         }`}
                       >

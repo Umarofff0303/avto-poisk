@@ -332,3 +332,18 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `./scripts/backup-db.sh` → muvaffaqiyatli zaxira nusxasi yaratildi
   - `npm run build` → muvaffaqiyatli yakunlandi
 - **Ochiq muammolar / keyingi qadam:** Barcha bosqichlar (Bosqich 0 dan Bosqich 6 gacha) to‘liq va sifat mezonlariga muvofiq muvaffaqiyatli yakunlandi! Tizim production-ready holatda.
+## [UI/UX] Bosh sahifa, mint-teal palitra va rasm yuklash — 2026-11-17
+- Nima qilindi:
+  - DESIGN_SYSTEM.md yaratildi; Tailwind tokenlari va umumiy CSS Obsidian + electric teal ranglariga o‘tkazildi.
+  - Bosh sahifa OEM/detal qidiruvi, model/VIN tanlash, joriy natijalar statistikasi, filtrlar va ixcham ta’minot kartalari bilan qayta tuzildi.
+  - E’lon kartalariga OEM nusxalash, UZS/USD narx, sotuvchi/hudud va TMA ichidagi detal sahifasiga tezkor havola qo‘shildi.
+  - Umumiy ImageUploader drag-and-drop, mobil kamera, yuklangan rasm soni, WebP siqish holati va preview kartalari bilan yangilandi; yangi e’lon, hamyon cheki va so‘rov formalarida ishlaydi.
+  - Ilova bo‘ylab ko‘k, binafsha va orange aksentlar mint-teal ohanglariga almashtirildi.
+- O‘zgargan fayllar: DESIGN_SYSTEM.md, tailwind.config.ts, src/app/globals.css, src/app/layout.tsx, src/app/page.tsx, src/components/listings/ListingCard.tsx, src/components/search/CarSelector.tsx, src/components/ui/CurrencyToggle.tsx, src/components/ui/UserNav.tsx, src/components/upload/ImageUploader.tsx, shuningdek qolgan sahifalardagi aksent rang klasslari.
+- Tekshiruv:
+  - npx tsc --noEmit → muvaffaqiyatli
+  - npm run build → muvaffaqiyatli; faqat admin sahifasidagi mavjud img elementi haqida ogohlantirish qoldi
+  - npm test → ushbu UI vazifasida ishga tushirilmadi.
+- Ochiq muammolar / keyingi qadam:
+  - Motion/Framer Motion kutubxonasi o‘rnatilmagan; npm registry ushbu muhitdan ulanmagani uchun animatsiyalar reduced-motion’ni hisobga oladigan CSS transition bilan ishlaydi. Kutubxona o‘rnatilgach, tab indikatorini layoutId animatsiyasiga almashtirish mumkin.
+  - Lokal preview server socket ochishda EPERM qaytargani sababli sahifani brauzerda ko‘rib tekshirish imkoni bo‘lmadi.

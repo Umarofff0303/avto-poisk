@@ -14,7 +14,7 @@ export function CurrencyToggle({ className = '' }: CurrencyToggleProps) {
     <div
       role="radiogroup"
       aria-label="Valyuta tanlash"
-      className={`inline-flex items-center rounded-full bg-slate-100 p-0.5 text-xs font-semibold dark:bg-slate-800 ${className}`}
+      className={`inline-flex items-center rounded border border-white/[0.08] bg-[#121215] p-0.5 font-mono text-[10px] font-semibold tracking-wide ${className}`}
     >
       <button
         type="button"
@@ -23,8 +23,8 @@ export function CurrencyToggle({ className = '' }: CurrencyToggleProps) {
         onClick={() => setCurrency('UZS')}
         className={`rounded-full px-2.5 py-1 transition-all ${
           currency === 'UZS'
-            ? 'bg-blue-600 text-white shadow-sm'
-            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            ? 'bg-teal-400 text-zinc-950'
+            : 'text-zinc-500 hover:text-zinc-100'
         }`}
       >
         UZS
@@ -36,8 +36,8 @@ export function CurrencyToggle({ className = '' }: CurrencyToggleProps) {
         onClick={() => setCurrency('USD')}
         className={`rounded-full px-2.5 py-1 transition-all ${
           currency === 'USD'
-            ? 'bg-blue-600 text-white shadow-sm'
-            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            ? 'bg-teal-400 text-zinc-950'
+            : 'text-zinc-500 hover:text-zinc-100'
         }`}
       >
         USD

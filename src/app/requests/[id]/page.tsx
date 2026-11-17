@@ -157,7 +157,7 @@ export default function LivePartRequestPage({
   if (isLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
       </div>
     );
   }
@@ -207,7 +207,7 @@ export default function LivePartRequestPage({
           </h1>
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <div className="inline-flex items-center space-x-1 rounded-lg bg-blue-50 px-2.5 py-1 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+            <div className="inline-flex items-center space-x-1 rounded-lg bg-teal-50 px-2.5 py-1 text-teal-500 dark:bg-teal-950/60 dark:text-teal-200">
               <Car className="h-3.5 w-3.5" />
               <span>
                 {requestData.carBrand} {requestData.carModel}{' '}
@@ -237,7 +237,7 @@ export default function LivePartRequestPage({
 
       {/* Seller Offer Submission Box (for sellers opening via Bot / Mini App) */}
       {isOfferAction && (
-        <div className="rounded-3xl border border-blue-200 bg-blue-50/50 p-6 shadow-sm dark:border-blue-900/50 dark:bg-blue-950/30">
+        <div className="rounded-3xl border border-teal-100 bg-teal-50/50 p-6 shadow-sm dark:border-teal-800/50 dark:bg-teal-950/30">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             💰 Xaridorga narx taklif qilish
           </h2>
@@ -323,7 +323,7 @@ export default function LivePartRequestPage({
             <button
               type="submit"
               disabled={isSubmittingOffer}
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-98 disabled:opacity-50"
+              className="w-full rounded-xl bg-teal-400 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
             >
               {isSubmittingOffer ? 'Yuborilmoqda...' : 'Taklifni yuborish'}
             </button>
@@ -347,7 +347,7 @@ export default function LivePartRequestPage({
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-blue-400 dark:border-slate-800 dark:bg-slate-900"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-teal-300 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div>
                   {/* Price */}
@@ -398,9 +398,9 @@ export default function LivePartRequestPage({
                       href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-blue-50 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300"
+                      className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-teal-50 py-2 text-xs font-semibold text-teal-500 transition-colors hover:bg-teal-50 dark:bg-teal-950/60 dark:text-teal-200"
                     >
-                      <Send className="h-3.5 w-3.5 text-blue-600" />
+                      <Send className="h-3.5 w-3.5 text-teal-400" />
                       <span>Telegram</span>
                     </a>
                   ) : (
@@ -417,7 +417,7 @@ export default function LivePartRequestPage({
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-            <Clock className="mx-auto h-8 w-8 text-blue-500 animate-pulse" />
+            <Clock className="mx-auto h-8 w-8 text-teal-400 animate-pulse" />
             <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
               Sotuvchilar javobi kutilmoqda...
             </h3>

@@ -241,22 +241,22 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
   };
 
   return (
-    <div className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}>
+    <div className={`rounded-xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-4 ${className}`}>
       {/* Mode Switcher Tabs */}
-      <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-        <div className="flex items-center space-x-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
-          <Car className="h-4 w-4 text-blue-600" />
+      <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+        <div className="flex items-center space-x-2 text-xs font-semibold text-zinc-200">
+          <Car className="h-4 w-4 text-teal-300" />
           <span>Avtomobilni tanlang</span>
         </div>
 
-        <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium dark:bg-slate-800">
+        <div className="inline-flex shrink-0 rounded border border-white/[0.08] bg-[#09090b] p-0.5 font-mono text-[9px] font-medium sm:text-[10px]">
           <button
             type="button"
             onClick={() => setMode('DROPDOWN')}
             className={`rounded-md px-3 py-1 transition-all ${
               mode === 'DROPDOWN'
-                ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-700 dark:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                ? 'bg-[#242427] text-teal-200'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
           >
             Model bo‘yicha
@@ -266,8 +266,8 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
             onClick={() => setMode('VIN')}
             className={`rounded-md px-3 py-1 transition-all ${
               mode === 'VIN'
-                ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-700 dark:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                ? 'bg-[#242427] text-teal-200'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
           >
             VIN kod orqali
@@ -280,7 +280,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {/* Brand select */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
               Brend
             </label>
             <select
@@ -290,7 +290,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
                 setSelectedModelId('');
                 setSelectedYear('');
               }}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100"
             >
               <option value="">Barcha brendlar</option>
               {catalog.map((brand) => (
@@ -303,7 +303,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
 
           {/* Model select */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
               Model
             </label>
             <select
@@ -313,7 +313,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
                 setSelectedModelId(e.target.value);
                 setSelectedYear('');
               }}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100 disabled:opacity-40"
             >
               <option value="">
                 {selectedBrandId ? 'Modelni tanlang' : 'Avval brendni tanlang'}
@@ -328,7 +328,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
 
           {/* Year select */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
               Yil
             </label>
             <select
@@ -337,7 +337,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
               onChange={(e) =>
                 setSelectedYear(e.target.value ? parseInt(e.target.value, 10) : '')
               }
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100 disabled:opacity-40"
             >
               <option value="">Barcha yillar</option>
               {availableYears.map((y) => (
@@ -354,7 +354,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
       {mode === 'VIN' && (
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
               17 belgili VIN kodni kiriting
             </label>
             <div className="relative">
@@ -364,7 +364,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
                 value={vinInput}
                 onChange={(e) => handleVinChange(e.target.value)}
                 placeholder="Masalan: XWB4A31BDMA123456"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-sm tracking-wider text-slate-900 uppercase focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="precision-input w-full rounded-lg px-3.5 py-2.5 font-mono text-xs tracking-wider text-zinc-100 uppercase"
               />
               <span className="absolute right-3 top-2.5 text-xs font-semibold text-slate-400">
                 {vinInput.length}/17
@@ -374,23 +374,23 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
 
           {/* Decoded VIN Preview */}
           {vinDecodedCar && vinDecodedCar.modelName && (
-            <div className="flex items-center justify-between rounded-xl bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <div className="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/[0.08] p-3 text-emerald-300">
               <div className="flex items-center space-x-2">
-                <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <Check className="h-5 w-5 text-emerald-400" />
                 <span className="text-sm font-semibold">
                   {vinDecodedCar.brandName} {vinDecodedCar.modelName}{' '}
                   {vinDecodedCar.year ? `(${vinDecodedCar.year})` : ''}
                 </span>
               </div>
-              <span className="rounded-md bg-emerald-200/60 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-800/60 dark:text-emerald-200">
+              <span className="rounded border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-emerald-300">
                 Aniqlandi
               </span>
             </div>
           )}
 
           {vinError && (
-            <div className="flex items-start space-x-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex items-start space-x-2 rounded-lg border border-teal-400/20 bg-teal-400/[0.08] p-3 text-xs text-teal-100">
+              <AlertCircle className="h-4 w-4 shrink-0 text-teal-300" />
               <span>{vinError}</span>
             </div>
           )}
@@ -403,7 +403,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '' }: 
           <button
             type="button"
             onClick={clearSelection}
-            className="inline-flex items-center space-x-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+            className="inline-flex items-center space-x-1 text-xs text-zinc-500 transition-colors hover:text-zinc-200"
           >
             <RefreshCw className="h-3 w-3" />
             <span>Tozalash</span>

@@ -2,8 +2,19 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, SlidersHorizontal, X, ArrowUpDown, Shield, AlertCircle } from 'lucide-react';
+import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  ArrowRight,
+  ChevronDown,
+  Command,
+  MapPin,
+  ScanLine,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
 import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
@@ -27,81 +38,96 @@ const REGIONS = [
 ];
 
 const CONDITIONS = [
-  { value: '', label: 'Barchasi' },
+  { value: '', label: 'Barcha holatlar' },
   { value: 'NEW', label: 'Yangi' },
   { value: 'USED', label: 'Ishlatilgan' },
   { value: 'ORIGINAL', label: 'Original GM/OEM' },
-  { value: 'ANALOG', label: 'Dublikat / Analog' },
+  { value: 'ANALOG', label: 'Analog' },
 ];
+
+interface SearchSuggestion {
+  id: string;
+  title: string;
+  carModels?: string[];
+  oemNumber?: string | null;
+}
+
+const quickQueries = ['kolodka', '96473229', 'фара', 'Gentra'] as const;
+const formatCount = (value: number) => new Intl.NumberFormat('uz-UZ').format(value);
 
 export default function BuyerHomePage() {
   const { currency } = useCurrency();
-
-  // Search input state
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<any[]>([]);
+  const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<SearchSuggestion[]>([]);
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
-
-  // Filter states
+  const [searchMode, setSearchMode] = useState<'part' | 'vehicle'>('part');
   const [selectedCar, setSelectedCar] = useState<SelectedCar | null>(null);
   const [selectedCondition, setSelectedCondition] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
-  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
-
-  // Listing data states
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [totalHits, setTotalHits] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchSource, setSearchSource] = useState<'meilisearch' | 'database_fallback'>('meilisearch');
-
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Debounce search query
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-    }, 250);
-    return () => clearTimeout(handler);
+    const handler = window.setTimeout(() => setDebouncedQuery(searchQuery), 250);
+    return () => window.clearTimeout(handler);
   }, [searchQuery]);
 
-  // Fast autocomplete fetch (<30ms via Meilisearch)
   useEffect(() => {
-    if (searchQuery.trim().length >= 2) {
-      const fetchAutocomplete = async () => {
-        try {
-          const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&autocomplete=true&limit=5`);
-          if (res.ok) {
-            const data = await res.json();
-            setAutocompleteSuggestions(data.suggestions || []);
-            setIsAutocompleteOpen(true);
-          }
-        } catch {
-          setAutocompleteSuggestions([]);
-        }
-      };
-      fetchAutocomplete();
-    } else {
+    if (searchQuery.trim().length < 2) {
       setAutocompleteSuggestions([]);
       setIsAutocompleteOpen(false);
+      return;
     }
+
+    const controller = new AbortController();
+    fetch('/api/search?q=' + encodeURIComponent(searchQuery) + '&autocomplete=true&limit=5', {
+      signal: controller.signal,
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setAutocompleteSuggestions(data.suggestions || []);
+        setIsAutocompleteOpen(true);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        setAutocompleteSuggestions([]);
+      });
+
+    return () => controller.abort();
   }, [searchQuery]);
 
-  // Click outside to close autocomplete
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
         setIsAutocompleteOpen(false);
       }
     }
+
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleShortcut);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleShortcut);
+    };
   }, []);
 
-  // Main search listings loader
   const loadListings = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -114,15 +140,15 @@ export default function BuyerHomePage() {
       if (maxPrice) params.set('maxPrice', maxPrice);
       params.set('currency', currency);
 
-      const res = await fetch(`/api/search?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setListings(data.hits || []);
-        setTotalHits(data.total || 0);
-        if (data.source) setSearchSource(data.source);
-      }
-    } catch (err) {
-      console.error('Failed to load listings:', err);
+      const res = await fetch('/api/search?' + params.toString());
+      if (!res.ok) throw new Error('Qidiruv natijalarini olib bo‘lmadi');
+
+      const data = await res.json();
+      setListings(data.hits || []);
+      setTotalHits(data.total || 0);
+      if (data.source) setSearchSource(data.source);
+    } catch (error) {
+      console.error('Failed to load listings:', error);
     } finally {
       setIsLoading(false);
     }
@@ -132,174 +158,339 @@ export default function BuyerHomePage() {
     loadListings();
   }, [loadListings]);
 
-  return (
-    <div className="min-h-screen bg-slate-50 pb-20 dark:bg-slate-950">
-      {/* Hero Search Section */}
-      <div className="border-b border-slate-200 bg-white px-4 py-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto max-w-5xl space-y-4">
-          <div className="flex flex-col space-y-1">
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-              O‘zbekistondagi avto ehtiyot qismlari
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Meilisearch orqali o‘zbek va rus tillarida tezkor qidiruv (Cobalt, Gentra, Nexia, BYD)
-            </p>
-          </div>
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDebouncedQuery(searchQuery);
+    setIsAutocompleteOpen(false);
+    searchInputRef.current?.blur();
+  };
 
-          {/* Search Input Bar with Autocomplete Popup */}
-          <div ref={searchBoxRef} className="relative">
-            <div className="relative flex items-center">
-              <Search className="absolute left-3.5 h-5 w-5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => {
-                  if (autocompleteSuggestions.length > 0) setIsAutocompleteOpen(true);
-                }}
-                placeholder="Qism nomi yoki OEM raqami (masalan: kolodka, фара, 96473229)..."
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-10 text-sm font-medium text-slate-900 transition-all placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-blue-400"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 text-slate-400 hover:text-slate-600"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+  const activeFilterCount = [selectedCondition, selectedRegion, minPrice, maxPrice].filter(Boolean).length;
+  const sourceLabel = isLoading ? 'ULANMOQDA' : searchSource === 'meilisearch' ? 'MEILISEARCH' : 'BAZA ZAXIRASI';
+
+  return (
+    <div className="min-h-screen bg-background pb-5">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-7 sm:px-6 sm:pt-10 lg:px-8">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
+          <section className="lg:col-span-8">
+            <div className="mb-5">
+              <div className="mb-3 flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-[10px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                AVTOPOISK <span className="text-zinc-700">/</span> QIDIRUV TERMINALI
+              </div>
+              <h1 className="font-display text-3xl font-semibold tracking-display text-zinc-100 sm:text-4xl">
+                Ehtiyot qismni aniq toping.
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
+                OEM raqami, detal nomi, avtomobil modeli yoki VIN orqali O‘zbekiston bozorini qidiring.
+              </p>
             </div>
 
-            {/* Instant Autocomplete dropdown (<30ms) */}
-            {isAutocompleteOpen && autocompleteSuggestions.length > 0 && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                <div className="p-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Tezkor takliflar
+            <div ref={searchBoxRef} className="precision-card relative rounded-panel p-3.5 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                    SMART PART FINDER
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-400">Qidiruv turini tanlang</p>
                 </div>
-                {autocompleteSuggestions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery(item.title);
-                      setIsAutocompleteOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <div>
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {item.title}
-                      </span>
-                      {item.carModels && item.carModels.length > 0 && (
-                        <span className="ml-2 text-[11px] text-slate-500">
-                          ({item.carModels.join(', ')})
-                        </span>
-                      )}
-                    </div>
-                    {item.oemNumber && (
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {item.oemNumber}
-                      </span>
-                    )}
-                  </button>
-                ))}
+                <div className="hidden items-center gap-1.5 border border-white/[0.08] bg-[#09090b] px-2 py-1.5 font-mono text-[10px] text-zinc-500 sm:flex">
+                  <Command className="h-3 w-3" /> K
+                </div>
               </div>
-            )}
-          </div>
 
-          {/* VIN & Car Model Selector */}
-          <CarSelector
-            onSelectCar={(car) => setSelectedCar(car)}
-            initialCar={selectedCar}
-          />
-        </div>
-      </div>
+              <div className="relative mb-4 grid grid-cols-2 border border-white/[0.08] bg-[#09090b] p-1">
+                <span className={'tab-indicator absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] bg-[#242427] ' + (searchMode === 'vehicle' ? 'is-vehicle' : '')} />
+                <button
+                  type="button"
+                  onClick={() => setSearchMode('part')}
+                  aria-pressed={searchMode === 'part'}
+                  className={'relative z-10 flex items-center justify-center gap-2 px-3 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-wide transition-colors ' + (searchMode === 'part' ? 'text-teal-200' : 'text-zinc-500 hover:text-zinc-300')}
+                >
+                  <Search className="h-3.5 w-3.5" /> Qism / OEM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchMode('vehicle')}
+                  aria-pressed={searchMode === 'vehicle'}
+                  className={'relative z-10 flex items-center justify-center gap-2 px-3 py-2.5 font-mono text-[10px] font-semibold uppercase tracking-wide transition-colors ' + (searchMode === 'vehicle' ? 'text-teal-200' : 'text-zinc-500 hover:text-zinc-300')}
+                >
+                  <ScanLine className="h-3.5 w-3.5" /> VIN / Avto
+                </button>
+              </div>
 
-      {/* Main Content Area */}
-      <div className="mx-auto max-w-5xl px-4 py-5">
-        {/* Filter Chips Bar */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Topilgan: {totalHits} ta qism
-            </span>
-            {selectedCar?.modelName && (
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                {selectedCar.brandName} {selectedCar.modelName}
-              </span>
-            )}
-          </div>
+              {searchMode === 'part' ? (
+                <form key="part-search" onSubmit={submitSearch} className="tab-panel-enter">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-300" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      onFocus={() => autocompleteSuggestions.length > 0 && setIsAutocompleteOpen(true)}
+                      autoComplete="off"
+                      placeholder="OEM kodi yoki detal nomi — masalan, 96473229 / kolodka"
+                      className="precision-input h-14 w-full rounded-lg py-3 pl-10 pr-12 text-sm font-medium text-zinc-100 placeholder:text-zinc-600 sm:h-[60px] sm:pl-11 sm:pr-[174px]"
+                      aria-label="Ehtiyot qism yoki OEM kodi bo‘yicha qidirish"
+                    />
+                    {searchQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Qidiruvni tozalash"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 transition-colors hover:text-zinc-100 sm:right-[160px]"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    <button
+                      type="submit"
+                      className="absolute bottom-1.5 right-1.5 top-1.5 inline-flex items-center justify-center gap-2 bg-teal-400 px-3.5 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-teal-300 sm:px-4"
+                    >
+                      <span className="hidden sm:inline">Ehtiyot qism izlash</span>
+                      <span className="sm:hidden">Izlash</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
-          {/* Filter Drawer Toggle */}
-          <div className="flex items-center space-x-2">
-            <select
-              value={selectedCondition}
-              onChange={(e) => setSelectedCondition(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            >
-              {CONDITIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+                  {isAutocompleteOpen && autocompleteSuggestions.length > 0 ? (
+                    <div className="absolute left-3.5 right-3.5 top-[180px] z-30 overflow-hidden border border-white/[0.1] bg-[#121215] sm:left-5 sm:right-5">
+                      <div className="border-b border-white/[0.08] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">
+                        Tezkor mosliklar
+                      </div>
+                      {autocompleteSuggestions.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(item.title);
+                            setDebouncedQuery(item.title);
+                            setIsAutocompleteOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between gap-3 border-b border-white/[0.05] px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-white/[0.04]"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-medium text-zinc-200">{item.title}</span>
+                            {item.carModels?.length ? (
+                              <span className="mt-0.5 block truncate text-[10px] text-zinc-500">{item.carModels.join(', ')}</span>
+                            ) : null}
+                          </span>
+                          {item.oemNumber ? (
+                            <span className="shrink-0 font-mono text-[10px] text-teal-200">{item.oemNumber}</span>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
 
-            <select
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            >
-              <option value="">Barcha hududlar</option>
-              {REGIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="mr-1 font-mono text-[9px] uppercase tracking-wide text-zinc-600">Tezkor:</span>
+                    {quickQueries.map((query) => (
+                      <button
+                        key={query}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(query);
+                          setDebouncedQuery(query);
+                          setIsAutocompleteOpen(false);
+                        }}
+                        className="border border-white/[0.08] px-2 py-1 font-mono text-[10px] text-zinc-400 transition-colors hover:border-teal-400/40 hover:text-teal-200"
+                      >
+                        {query}
+                      </button>
+                    ))}
+                  </div>
+                </form>
+              ) : (
+                <div key="vehicle-search" className="tab-panel-enter">
+                  <CarSelector onSelectCar={setSelectedCar} initialCar={selectedCar} className="border-0 bg-transparent p-0" />
+                </div>
+              )}
+            </div>
+          </section>
 
-        {/* Listings Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="h-72 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800"
-              />
-            ))}
-          </div>
-        ) : listings.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
-        ) : (
-          /* Empty state: No results found -> prompt part request */
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-            <AlertCircle className="mx-auto h-12 w-12 text-slate-400" />
-            <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
-              Hech qanday ehtiyot qism topilmadi
-            </h3>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              Qidiruv so‘zini o‘zgartirib ko‘ring yoki barcha sotuvchilarga to‘g‘ridan-to‘g‘ri so‘rov yuboring.
-            </p>
-            <div className="mt-5">
+          <aside className="flex flex-col gap-4 lg:col-span-4">
+            <section className="precision-card flex-1 rounded-panel p-4 sm:p-5">
+              <div className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                  <Activity className="h-3.5 w-3.5 text-teal-300" />
+                  Bozor ko‘rsatkichi
+                </div>
+                <span className="flex items-center gap-1.5 font-mono text-[9px] text-emerald-400">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  {isLoading ? 'YANGILANMOQDA' : 'ONLAYN'}
+                </span>
+              </div>
+
+              <div className="border-b border-white/[0.08] pb-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-600">Joriy so‘rovga mos takliflar</p>
+                <div className="mt-1 flex items-end gap-2">
+                  <span className="font-display text-5xl font-semibold leading-none tracking-display text-zinc-100 tabular-nums">
+                    {formatCount(totalHits)}
+                  </span>
+                  <span className="pb-1 font-mono text-[10px] text-zinc-500">e’lon</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 divide-x divide-white/[0.08] py-4">
+                <div className="pr-3">
+                  <p className="font-mono text-[9px] uppercase tracking-wide text-zinc-600">Ekranda</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-200">
+                    {isLoading ? '···' : formatCount(listings.length)} <span className="text-[10px] font-normal text-zinc-500">ta</span>
+                  </p>
+                </div>
+                <div className="pl-3">
+                  <p className="font-mono text-[9px] uppercase tracking-wide text-zinc-600">Qidiruv manbasi</p>
+                  <p className="mt-1 truncate font-mono text-[10px] font-semibold text-zinc-300">{sourceLabel}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-zinc-500">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+                <span className="truncate">{selectedRegion || 'Barcha hududlar'}</span>
+                {selectedCar?.modelName ? (
+                  <span className="ml-auto max-w-[45%] truncate border border-white/[0.08] px-1.5 py-0.5 font-mono text-[9px] text-zinc-300">
+                    {selectedCar.modelName}
+                  </span>
+                ) : null}
+              </div>
+            </section>
+
+            <section className="border border-white/[0.08] bg-[#121215] p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-display text-base font-semibold tracking-display text-zinc-100">Detal topilmadimi?</p>
+                  <p className="mt-1 max-w-[240px] text-xs leading-5 text-zinc-500">
+                    So‘rov yuboring — mos sotuvchilar narx taklif qilishadi.
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-white/[0.08] bg-[#09090b] text-zinc-500">
+                  <SlidersHorizontal className="h-4 w-4" />
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsRequestModalOpen(true)}
-                className="inline-flex items-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+                className="mt-4 inline-flex h-10 w-full items-center justify-between bg-teal-400 px-3.5 text-xs font-bold text-zinc-950 transition-colors hover:bg-teal-300"
               >
-                Barcha sotuvchilarga so‘rov yuborish
+                Buyurtma berish <ArrowRight className="h-4 w-4" />
               </button>
+            </section>
+          </aside>
+        </div>
+
+        <section className="mt-8 sm:mt-10">
+          <div className="mb-4 flex flex-col gap-4 border-b border-white/[0.08] pb-4 xl:flex-row xl:items-end xl:justify-between">
+            <div>
+              <div className="mb-2 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-600">
+                <span className="text-teal-300">01</span> / TA’MINOT LENTASI
+              </div>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="font-display text-xl font-semibold tracking-display text-zinc-100 sm:text-2xl">Mos ehtiyot qismlar</h2>
+                <span className="font-mono text-[11px] tabular-nums text-zinc-500">
+                  {isLoading ? 'Yuklanmoqda…' : formatCount(totalHits) + ' ta natija'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-zinc-600">
+                {searchSource === 'meilisearch' ? 'Meilisearch indeksidan' : 'Ma’lumotlar bazasidan'} · narxlar {currency}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFilters((current) => !current)}
+                aria-expanded={showFilters}
+                className={'inline-flex h-9 items-center gap-2 border px-3 text-[11px] font-medium transition-colors ' + (showFilters || activeFilterCount ? 'border-teal-400/40 bg-teal-400/[0.08] text-teal-200' : 'border-white/[0.08] text-zinc-400 hover:border-white/20 hover:text-zinc-100')}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Filtrlar {activeFilterCount ? <span className="font-mono text-teal-200">{activeFilterCount}</span> : null}
+                <ChevronDown className={'h-3.5 w-3.5 transition-transform ' + (showFilters ? 'rotate-180' : '')} />
+              </button>
+              {(selectedCondition || selectedRegion || minPrice || maxPrice || selectedCar?.modelId) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCondition('');
+                    setSelectedRegion('');
+                    setMinPrice('');
+                    setMaxPrice('');
+                    setSelectedCar(null);
+                  }}
+                  className="h-9 px-2 text-[11px] text-zinc-500 transition-colors hover:text-zinc-200"
+                >
+                  Tozalash
+                </button>
+              ) : null}
             </div>
           </div>
-        )}
+
+          {showFilters ? (
+            <div className="mb-4 grid grid-cols-1 gap-3 border border-white/[0.08] bg-[#121215] p-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block">
+                <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-wide text-zinc-500">Holati</span>
+                <select value={selectedCondition} onChange={(event) => setSelectedCondition(event.target.value)} className="precision-input h-10 w-full rounded px-3 text-xs text-zinc-200">
+                  {CONDITIONS.map((condition) => <option key={condition.value} value={condition.value}>{condition.label}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-wide text-zinc-500">Hudud</span>
+                <select value={selectedRegion} onChange={(event) => setSelectedRegion(event.target.value)} className="precision-input h-10 w-full rounded px-3 text-xs text-zinc-200">
+                  <option value="">Barcha hududlar</option>
+                  {REGIONS.map((region) => <option key={region} value={region}>{region}</option>)}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-wide text-zinc-500">Min. narx ({currency})</span>
+                <input value={minPrice} onChange={(event) => setMinPrice(event.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className="precision-input h-10 w-full rounded px-3 font-mono text-xs tabular-nums text-zinc-200 placeholder:text-zinc-700" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-wide text-zinc-500">Maks. narx ({currency})</span>
+                <input value={maxPrice} onChange={(event) => setMaxPrice(event.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="—" className="precision-input h-10 w-full rounded px-3 font-mono text-xs tabular-nums text-zinc-200 placeholder:text-zinc-700" />
+              </label>
+            </div>
+          ) : null}
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className={'precision-card flex min-h-[190px] gap-4 p-4 ' + (item === 0 ? 'md:col-span-2' : '')}>
+                  <div className="skeleton h-24 w-24 shrink-0 bg-zinc-800 sm:h-28 sm:w-28" />
+                  <div className="flex flex-1 flex-col gap-3 py-1">
+                    <div className="skeleton h-3 w-24 bg-zinc-800" />
+                    <div className="skeleton h-4 w-3/4 bg-zinc-800" />
+                    <div className="skeleton h-3 w-1/2 bg-zinc-800" />
+                    <div className="mt-auto skeleton h-8 w-2/3 bg-zinc-800" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : listings.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {listings.map((listing, index) => (
+                <ListingCard key={listing.id} listing={listing} featured={index === 0} />
+              ))}
+            </div>
+          ) : (
+            <div className="border border-dashed border-white/[0.12] bg-[#121215] px-5 py-12 text-center sm:py-16">
+              <AlertCircle className="mx-auto h-8 w-8 text-zinc-600" />
+              <h3 className="mt-4 font-display text-lg font-semibold tracking-display text-zinc-100">Mos detal topilmadi</h3>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-zinc-500">
+                So‘rov yuboring — sotuvchilar kerakli qism bo‘yicha narx taklif qilishadi.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsRequestModalOpen(true)}
+                className="mt-5 inline-flex h-10 items-center gap-2 bg-teal-400 px-4 text-xs font-bold text-zinc-950 transition-colors hover:bg-teal-300"
+              >
+                Buyurtma berish <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Part Request Modal */}
       <PartRequestModal
         isOpen={isRequestModalOpen}
         onClose={() => setIsRequestModalOpen(false)}
@@ -309,4 +500,3 @@ export default function BuyerHomePage() {
     </div>
   );
 }
-

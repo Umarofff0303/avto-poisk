@@ -140,10 +140,10 @@ function LoginForm() {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
         {/* Logo & Header */}
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-blue-600">
+          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-teal-400">
             <Car className="h-7 w-7" />
             <span>AvtoPoisk</span>
           </Link>
@@ -227,7 +227,7 @@ function LoginForm() {
                   placeholder="masalan: alisher@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                 />
               </div>
             </div>
@@ -235,7 +235,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition-all hover:bg-blue-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-400 px-4 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-teal-300 disabled:opacity-50"
             >
               {isLoading ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
@@ -257,7 +257,7 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setIsOtpSent(false)}
-                  className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs text-teal-400 hover:underline dark:text-teal-300"
                 >
                   Emailni o‘zgartirish
                 </button>
@@ -274,7 +274,7 @@ function LoginForm() {
                   placeholder="123456"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-center text-lg font-bold tracking-widest text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-center text-lg font-bold tracking-widest text-slate-900 placeholder-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>
@@ -304,7 +304,7 @@ function LoginForm() {
                   type="button"
                   onClick={handleSendOtp}
                   disabled={isLoading}
-                  className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs font-semibold text-teal-400 hover:underline dark:text-teal-300"
                 >
                   Kodni qayta yuborish
                 </button>
@@ -328,7 +328,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
         </div>
       }
     >
