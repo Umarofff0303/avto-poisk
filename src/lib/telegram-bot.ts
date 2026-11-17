@@ -11,22 +11,77 @@ export const bot = new Bot(botToken || 'DUMMY_TOKEN_WHEN_DISABLED');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avtopoisk.uz';
 
-// 1. /start command handler
+// 1. /start command handler (supports account binding via deep-link: /start bind_<userId>)
 bot.command('start', async (ctx) => {
+  const telegramId = ctx.from?.id;
+  const username = ctx.from?.username?.replace(/^@/, '').trim();
+  const startParam = ctx.match;
+
+  let boundUser = null;
+
+  try {
+    // 1.1 Direct deep-link binding: /start bind_<userId>
+    if (startParam && startParam.startsWith('bind_') && telegramId) {
+      const targetUserId = startParam.replace('bind_', '').trim();
+      const user = await prisma.user.findUnique({
+        where: { id: targetUserId },
+      });
+
+      if (user) {
+        boundUser = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            telegramId: BigInt(telegramId),
+            telegramUsername: username || user.telegramUsername,
+          },
+        });
+      }
+    }
+    // 1.2 Automatic username binding for pre-registered sellers
+    else if (username && telegramId) {
+      const unlinkedUser = await prisma.user.findFirst({
+        where: {
+          telegramId: null,
+          OR: [
+            { telegramUsername: { equals: username, mode: 'insensitive' } },
+            { telegramUsername: { equals: `@${username}`, mode: 'insensitive' } },
+          ],
+        },
+      });
+
+      if (unlinkedUser) {
+        boundUser = await prisma.user.update({
+          where: { id: unlinkedUser.id },
+          data: {
+            telegramId: BigInt(telegramId),
+            telegramUsername: username,
+          },
+        });
+      }
+    }
+  } catch (err) {
+    console.error('[TelegramBot] Start binding error:', err);
+  }
+
   const keyboard = new InlineKeyboard()
     .webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL)
     .row()
     .url('💬 Qo‘llab-quvvatlash', 'https://t.me/avtopoisk_support');
 
-  await ctx.reply(
-    `Assalomu alaykum, <b>${ctx.from?.first_name || 'Foydalanuvchi'}</b>!\n\n` +
-      `<b>AvtoPoisk</b> — O‘zbekistondagi barcha avtomobil ehtiyot qismlarini topish va sotish platformasi.\n\n` +
-      `👇 Qismlarni qidirish, e‘lon berish yoki narx taklif qilish uchun Mini App-ni oching:`,
-    {
-      parse_mode: 'HTML',
-      reply_markup: keyboard,
-    }
-  );
+  let greetingText = `Assalomu alaykum, <b>${ctx.from?.first_name || 'Foydalanuvchi'}</b>!\n\n` +
+    `<b>AvtoPoisk</b> — O‘zbekistondagi barcha avtomobil ehtiyot qismlarini topish va sotish platformasi.\n\n`;
+
+  if (boundUser) {
+    greetingText += `✅ <b>Akkaunt muvaffaqiyatli bog‘landi!</b>\n` +
+      `Siz tizimga <b>${boundUser.role === 'SELLER' ? 'SOTUVCHI (SELLER)' : 'XARIDOR'}</b> sifatida ulandingiz.\n\n`;
+  }
+
+  greetingText += `👇 Qismlarni qidirish, e‘lon berish yoki narx taklif qilish uchun Mini App-ni oching:`;
+
+  await ctx.reply(greetingText, {
+    parse_mode: 'HTML',
+    reply_markup: keyboard,
+  });
 });
 
 // 2. Callback query handler: "💰 Narx taklif qilish" inline button click

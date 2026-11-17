@@ -65,6 +65,7 @@ model User {
   telegramPhotoUrl      String?
   role                  Role                @default(BUYER)
   phone                 String?             // e.g. +998901234567
+  contractNumber        String?             // e.g. "SH-2026/042" (Admin shartnomasi)
   region                String?             // e.g. "Toshkent shahar", "Samarqand"
   specializationBrands  String[]            @default([]) // e.g. ["Chevrolet", "Daewoo"]
   walletBalance         Decimal             @default(0.00) @db.Decimal(14, 2)

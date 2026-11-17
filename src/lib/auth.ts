@@ -120,21 +120,59 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const telegramIdBigInt = BigInt(telegramUser.id);
         const fullName = [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' ');
 
-        const user = await prisma.user.upsert({
+        const rawUsername = telegramUser.username ? telegramUser.username.replace(/^@/, '').trim() : null;
+
+        // 1. Try finding existing user by telegramId
+        let user = await prisma.user.findUnique({
           where: { telegramId: telegramIdBigInt },
-          update: {
-            name: fullName || undefined,
-            telegramUsername: telegramUser.username || null,
-            telegramPhotoUrl: telegramUser.photo_url || null,
-          },
-          create: {
-            telegramId: telegramIdBigInt,
-            name: fullName || 'Telegram Foydalanuvchisi',
-            telegramUsername: telegramUser.username || null,
-            telegramPhotoUrl: telegramUser.photo_url || null,
-            role: 'BUYER',
-          },
         });
+
+        // 2. If not found, check if admin registered this seller with matching telegramUsername
+        if (!user && rawUsername) {
+          user = await prisma.user.findFirst({
+            where: {
+              OR: [
+                { telegramUsername: { equals: rawUsername, mode: 'insensitive' } },
+                { telegramUsername: { equals: `@${rawUsername}`, mode: 'insensitive' } },
+              ],
+            },
+          });
+
+          if (user) {
+            // Bind telegramId to this pre-registered account (preserving SELLER role)
+            user = await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                telegramId: telegramIdBigInt,
+                telegramUsername: rawUsername,
+                telegramPhotoUrl: telegramUser.photo_url || user.telegramPhotoUrl,
+              },
+            });
+          }
+        }
+
+        // 3. If still not found, create new BUYER account
+        if (!user) {
+          user = await prisma.user.create({
+            data: {
+              telegramId: telegramIdBigInt,
+              name: fullName || 'Telegram Foydalanuvchisi',
+              telegramUsername: rawUsername,
+              telegramPhotoUrl: telegramUser.photo_url || null,
+              role: 'BUYER',
+            },
+          });
+        } else {
+          // Update profile details if already exists
+          user = await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              name: fullName || user.name,
+              telegramUsername: rawUsername || user.telegramUsername,
+              telegramPhotoUrl: telegramUser.photo_url || user.telegramPhotoUrl,
+            },
+          });
+        }
 
         return {
           id: user.id,
