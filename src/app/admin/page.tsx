@@ -25,6 +25,12 @@ import {
   Send,
   FileText,
   Plus,
+  Clock,
+  Check,
+  Search,
+  MapPin,
+  Mail,
+  Store,
 } from 'lucide-react';
 
 interface SystemConfigState {
@@ -81,6 +87,32 @@ interface ModerationListing {
   createdAt: string;
 }
 
+interface AdminApplication {
+  id: string;
+  userId: string;
+  storeName: string;
+  phone: string;
+  innOrTaxId: string | null;
+  address: string;
+  region: string;
+  specializationBrands: string[];
+  notes: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    telegramUsername: string | null;
+    telegramId: string | null;
+    role: 'BUYER' | 'SELLER' | 'ADMIN';
+  };
+}
+
 export const dynamic = 'force-dynamic';
 
 export default function SuperAdminPage() {
@@ -89,7 +121,7 @@ export default function SuperAdminPage() {
   const session = sessionResult?.data;
   const authStatus = sessionResult?.status || 'loading';
 
-  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'SELLERS' | 'CATALOG'>('MONETIZATION');
+  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG'>('MONETIZATION');
 
   // Monetization Config state
   const [config, setConfig] = useState<SystemConfigState>({
@@ -135,14 +167,26 @@ export default function SuperAdminPage() {
   const [newModelVinPrefixes, setNewModelVinPrefixes] = useState('');
   const [catalogSaving, setCatalogSaving] = useState(false);
 
+  // Store Applications (Leads) state
+  const [applications, setApplications] = useState<AdminApplication[]>([]);
+  const [applicationFilter, setApplicationFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [applicationSearch, setApplicationSearch] = useState('');
+  const [approveModalApp, setApproveModalApp] = useState<AdminApplication | null>(null);
+  const [approvalContractNumber, setApprovalContractNumber] = useState('');
+  const [approveLoading, setApproveLoading] = useState(false);
+  const [rejectModalApp, setRejectModalApp] = useState<AdminApplication | null>(null);
+  const [rejectionReasonText, setRejectionReasonText] = useState('');
+  const [rejectLoading, setRejectLoading] = useState(false);
+
   // Load Admin Data
   const loadAdminData = async () => {
     try {
-      const [cfgRes, topRes, listRes, sellerRes] = await Promise.all([
+      const [cfgRes, topRes, listRes, sellerRes, appRes] = await Promise.all([
         fetch('/api/admin/config'),
         fetch('/api/admin/topup'),
         fetch('/api/admin/listings'),
         fetch('/api/admin/sellers'),
+        fetch('/api/admin/applications'),
       ]);
 
       if (cfgRes.ok) {
@@ -161,8 +205,88 @@ export default function SuperAdminPage() {
         const sellerData = await sellerRes.json();
         setSellers(Array.isArray(sellerData) ? sellerData : []);
       }
+      if (appRes.ok) {
+        const appData = await appRes.json();
+        setApplications(appData.applications || []);
+      }
     } catch (err) {
       console.error('Failed to load admin data:', err);
+    }
+  };
+
+  const openApproveModal = (app: AdminApplication) => {
+    setApproveModalApp(app);
+    setApprovalContractNumber(`SH-2026/0${sellers.length + 1}`);
+  };
+
+  const openRejectModal = (app: AdminApplication) => {
+    setRejectModalApp(app);
+    setRejectionReasonText('Do‘kon ma’lumotlari yoki hujjatlar talablarga to‘liq javob bermadi.');
+  };
+
+  const handleApproveApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveModalApp) return;
+
+    setApproveLoading(true);
+    setSellerError(null);
+    setSellerSuccess(null);
+    try {
+      const res = await fetch(`/api/admin/applications/${approveModalApp.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'APPROVE',
+          contractNumber: approvalContractNumber.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Tasdiqlashda xatolik yuz berdi');
+      }
+
+      setSellerSuccess(data.message || 'Ariza tasdiqlandi va sotuvchi roliga o‘tkazildi!');
+      setApproveModalApp(null);
+      setApprovalContractNumber('');
+      loadAdminData();
+    } catch (err: any) {
+      setSellerError(err.message);
+    } finally {
+      setApproveLoading(false);
+    }
+  };
+
+  const handleRejectApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectModalApp) return;
+
+    setRejectLoading(true);
+    setSellerError(null);
+    setSellerSuccess(null);
+    try {
+      const res = await fetch(`/api/admin/applications/${rejectModalApp.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'REJECT',
+          rejectionReason: rejectionReasonText.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Rad etishda xatolik yuz berdi');
+      }
+
+      setSellerSuccess('Ariza muvaffaqiyatli rad etildi');
+      setRejectModalApp(null);
+      setRejectionReasonText('');
+      loadAdminData();
+    } catch (err: any) {
+      setSellerError(err.message);
+    } finally {
+      setRejectLoading(false);
     }
   };
 
@@ -313,6 +437,25 @@ export default function SuperAdminPage() {
     }
   };
 
+  const pendingApplicationsCount = applications.filter((a) => a.status === 'PENDING').length;
+
+  const filteredApplications = applications.filter((app) => {
+    const matchesFilter = applicationFilter === 'ALL' ? true : app.status === applicationFilter;
+    if (!matchesFilter) return false;
+    if (!applicationSearch.trim()) return true;
+    const q = applicationSearch.toLowerCase();
+    return (
+      app.storeName.toLowerCase().includes(q) ||
+      app.phone.toLowerCase().includes(q) ||
+      (app.innOrTaxId && app.innOrTaxId.toLowerCase().includes(q)) ||
+      (app.address && app.address.toLowerCase().includes(q)) ||
+      (app.region && app.region.toLowerCase().includes(q)) ||
+      (app.user?.name && app.user.name.toLowerCase().includes(q)) ||
+      (app.user?.email && app.user.email.toLowerCase().includes(q)) ||
+      (app.user?.telegramUsername && app.user.telegramUsername.toLowerCase().includes(q))
+    );
+  });
+
   return (
     <div className="min-h-screen bg-slate-50 pb-20 dark:bg-slate-950">
       {/* Admin Top Navbar */}
@@ -373,6 +516,28 @@ export default function SuperAdminPage() {
             {pendingTopUps.length > 0 && (
               <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] text-white">
                 {pendingTopUps.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('APPLICATIONS')}
+            className={`relative inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+              activeTab === 'APPLICATIONS'
+                ? 'bg-amber-400 text-zinc-950 shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Building2 className="h-4 w-4" />
+            <span>Do‘kon Arizalari (Leads)</span>
+            {pendingApplicationsCount > 0 ? (
+              <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
+                {pendingApplicationsCount} ta yangi
+              </span>
+            ) : (
+              <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                {applications.length}
               </span>
             )}
           </button>
@@ -651,9 +816,285 @@ export default function SuperAdminPage() {
           </div>
         )}
 
-        {/* 3. SELLERS & CONTRACT MANAGEMENT TAB */}
+        {/* 3. STORE APPLICATIONS (LEADS) TAB */}
+        {activeTab === 'APPLICATIONS' && (
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-amber-500" />
+                  Do‘kon Ochish Arizalari & Leads ({applications.length} ta)
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Foydalanuvchilar platformada sotuvchi bo‘lish uchun topshirgan arizalari. Tekshirib, shartnoma raqamini biriktirib tasdiqlang yoki rad eting.
+                </p>
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={applicationSearch}
+                  onChange={(e) => setApplicationSearch(e.target.value)}
+                  placeholder="Do‘kon, telefon, STIR, manzil..."
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-9 pr-4 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {sellerSuccess && (
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{sellerSuccess}</span>
+              </div>
+            )}
+
+            {sellerError && (
+              <div className="flex items-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{sellerError}</span>
+              </div>
+            )}
+
+            {/* Filter buttons */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setApplicationFilter('ALL')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  applicationFilter === 'ALL'
+                    ? 'bg-zinc-800 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                Barchasi ({applications.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplicationFilter('PENDING')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  applicationFilter === 'PENDING'
+                    ? 'bg-amber-500 text-zinc-950 font-black'
+                    : 'bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span>Kutilayotgan ({pendingApplicationsCount})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplicationFilter('APPROVED')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  applicationFilter === 'APPROVED'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>Tasdiqlangan ({applications.filter((a) => a.status === 'APPROVED').length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplicationFilter('REJECTED')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  applicationFilter === 'REJECTED'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
+                }`}
+              >
+                <XCircle className="h-3.5 w-3.5" />
+                <span>Rad etilgan ({applications.filter((a) => a.status === 'REJECTED').length})</span>
+              </button>
+            </div>
+
+            {/* Applications Table */}
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+                    <tr>
+                      <th className="px-6 py-4">Do‘kon / Ariza Beruvchi</th>
+                      <th className="px-6 py-4">STIR (INN) / JSHSHIR</th>
+                      <th className="px-6 py-4">Aloqa & Manzil</th>
+                      <th className="px-6 py-4">Telegram</th>
+                      <th className="px-6 py-4">Brendlar</th>
+                      <th className="px-6 py-4">Sana & Holat</th>
+                      <th className="px-6 py-4 text-right">Moderatsiya</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredApplications.map((app) => (
+                      <tr key={app.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                        <td className="px-6 py-4">
+                          <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <Store className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                            <span>{app.storeName}</span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">
+                              {app.user.name || 'Nomsiz user'}
+                            </span>
+                            <span>•</span>
+                            <span>{app.user.email || 'Email yo‘q'}</span>
+                          </div>
+                          {app.notes && (
+                            <div className="mt-1.5 max-w-xs text-[11px] italic text-slate-500 dark:text-slate-400">
+                              "{app.notes}"
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          {app.innOrTaxId ? (
+                            <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                              {app.innOrTaxId}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Kiritilmagan</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200">
+                            <Phone className="h-3 w-3 text-slate-400" />
+                            <span>{app.phone}</span>
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span className="truncate max-w-[200px]" title={`${app.region}, ${app.address}`}>
+                              {app.region}, {app.address}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          {app.user.telegramUsername ? (
+                            <div className="inline-flex items-center gap-1 rounded-lg bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-400">
+                              <Send className="h-3 w-3" />
+                              <span>@{app.user.telegramUsername}</span>
+                            </div>
+                          ) : app.user.telegramId ? (
+                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                              ID: {app.user.telegramId}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 font-normal">Ulanmagan</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex flex-wrap gap-1 max-w-[180px]">
+                            {app.specializationBrands.map((b) => (
+                              <span
+                                key={b}
+                                className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                              >
+                                {b}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-[11px] text-slate-400 mb-1">
+                            {new Date(app.createdAt).toLocaleDateString('uz-UZ', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </div>
+                          {app.status === 'PENDING' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-500 border border-amber-500/30">
+                              <Clock className="h-3 w-3" />
+                              <span>Kutilmoqda</span>
+                            </span>
+                          )}
+                          {app.status === 'APPROVED' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400 border border-emerald-500/30">
+                              <CheckCircle2 className="h-3 w-3" />
+                              <span>Tasdiqlangan</span>
+                            </span>
+                          )}
+                          {app.status === 'REJECTED' && (
+                            <div>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-bold text-rose-400 border border-rose-500/30">
+                                <XCircle className="h-3 w-3" />
+                                <span>Rad etilgan</span>
+                              </span>
+                              {app.rejectionReason && (
+                                <p className="mt-1 text-[10px] text-rose-400 max-w-[150px] truncate" title={app.rejectionReason}>
+                                  {app.rejectionReason}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          {app.status === 'PENDING' ? (
+                            <div className="flex items-center justify-end space-x-2">
+                              <button
+                                type="button"
+                                onClick={() => openApproveModal(app)}
+                                className="inline-flex items-center space-x-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-95"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Tasdiqlash</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openRejectModal(app)}
+                                className="inline-flex items-center space-x-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 transition-all hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                              >
+                                <XCircle className="h-3.5 w-3.5" />
+                                <span>Rad etish</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">
+                              {app.status === 'APPROVED' ? 'Sotuvchi faol' : 'Ko‘rib chiqilgan'}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredApplications.length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  {applications.length === 0
+                    ? 'Hozircha yangi do‘kon ochish arizalari mavjud emas.'
+                    : 'Filtr bo‘yicha mos arizalar topilmadi.'}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 4. SELLERS & CONTRACT MANAGEMENT TAB */}
         {activeTab === 'SELLERS' && (
           <div className="space-y-6">
+            {pendingApplicationsCount > 0 && (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-5 text-xs font-semibold text-amber-400 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-2xl bg-amber-500/20 p-2.5 text-amber-400 shrink-0">
+                    <Building2 className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-amber-300">
+                      Yangi do‘kon ochish uchun {pendingApplicationsCount} ta ko‘rib chiqilmagan ariza mavjud!
+                    </p>
+                    <p className="text-[11px] text-amber-400/80 mt-0.5">
+                      Foydalanuvchilar shartlar bilan tanishib ariza topshirgan. Shartnoma raqami biriktirib tasdiqlang yoki rad eting.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('APPLICATIONS')}
+                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 transition-all hover:bg-amber-300 active:scale-95 shrink-0"
+                >
+                  Arizalarni ko‘rish ({pendingApplicationsCount})
+                </button>
+              </div>
+            )}
+
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1108,6 +1549,158 @@ export default function SuperAdminPage() {
               alt="To'lov cheki skrinshoti"
               className="max-h-[85vh] w-auto rounded-xl object-contain"
             />
+          </div>
+        </div>
+      )}
+
+      {/* Approve Application Modal */}
+      {approveModalApp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                Do‘kon arizasini tasdiqlash
+              </h3>
+              <button
+                type="button"
+                onClick={() => setApproveModalApp(null)}
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <XCircle className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleApproveApplication} className="mt-4 space-y-4 text-xs">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-800/50">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Do‘kon nomi:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{approveModalApp.storeName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Ariza beruvchi:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {approveModalApp.user.name || 'Nomsiz'} ({approveModalApp.user.email || 'Email yo‘q'})
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Telefon:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{approveModalApp.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">STIR (INN) / JSHSHIR:</span>
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                    {approveModalApp.innOrTaxId || 'Kiritilmagan'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Manzil:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {approveModalApp.region}, {approveModalApp.address}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                  Rasmiy shartnoma raqami *
+                </label>
+                <input
+                  type="text"
+                  value={approvalContractNumber}
+                  onChange={(e) => setApprovalContractNumber(e.target.value)}
+                  placeholder="Masalan: SH-2026/042"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  required
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Ushbu shartnoma raqami sotuvchi profiliga biriktiriladi va foydalanuvchi avtomatik ravishda <strong>SELLER</strong> roliga o‘tkaziladi.
+                </p>
+              </div>
+
+              <div className="flex space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setApproveModalApp(null)}
+                  className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 py-3 font-bold text-slate-700 transition-all hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  Bekor qilish
+                </button>
+                <button
+                  type="submit"
+                  disabled={approveLoading}
+                  className="flex-1 rounded-2xl bg-emerald-600 py-3 font-bold text-white transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
+                >
+                  {approveLoading ? 'Tasdiqlanmoqda...' : 'Tasdiqlash & Shartnoma berish'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Application Modal */}
+      {rejectModalApp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-rose-500" />
+                Arizani rad etish
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRejectModalApp(null)}
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <XCircle className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRejectApplication} className="mt-4 space-y-4 text-xs">
+              <div className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 space-y-1.5 dark:border-rose-900/40 dark:bg-rose-950/20">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {rejectModalApp.storeName} ({rejectModalApp.phone})
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Foydalanuvchi: {rejectModalApp.user.email || rejectModalApp.user.name}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                  Rad etish sababi *
+                </label>
+                <textarea
+                  value={rejectionReasonText}
+                  onChange={(e) => setRejectionReasonText(e.target.value)}
+                  placeholder="Sababini yozing (masalan: Bozor manzilini aniqroq ko'rsating)..."
+                  rows={3}
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  required
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Ushbu sabab foydalanuvchining sahifasida ko‘rinadi va u kamchiliklarni to‘g‘rilab qayta ariza topshira oladi.
+                </p>
+              </div>
+
+              <div className="flex space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalApp(null)}
+                  className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 py-3 font-bold text-slate-700 transition-all hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  Bekor qilish
+                </button>
+                <button
+                  type="submit"
+                  disabled={rejectLoading}
+                  className="flex-1 rounded-2xl bg-rose-600 py-3 font-bold text-white transition-all hover:bg-rose-700 active:scale-98 disabled:opacity-50"
+                >
+                  {rejectLoading ? 'Rad etilmoqda...' : 'Rad etish'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
