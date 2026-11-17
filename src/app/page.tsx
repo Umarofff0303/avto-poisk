@@ -20,6 +20,10 @@ import { useCurrency } from '@/context/CurrencyContext';
 import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
+import { BentoGrid } from '@/components/magicui/bento-grid';
+import { NumberTicker } from '@/components/magicui/number-ticker';
+import { ShinyButton } from '@/components/magicui/shiny-button';
+import { AnimatedList } from '@/components/magicui/animated-list';
 
 const REGIONS = [
   'Toshkent shahar',
@@ -73,6 +77,7 @@ export default function BuyerHomePage() {
   const [listings, setListings] = useState<ListingItem[]>([]);
   const [totalHits, setTotalHits] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchError, setSearchError] = useState(false);
   const [searchSource, setSearchSource] = useState<'meilisearch' | 'database_fallback'>('meilisearch');
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -117,7 +122,8 @@ export default function BuyerHomePage() {
     function handleShortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        searchInputRef.current?.focus();
+        setSearchMode('part');
+        window.requestAnimationFrame(() => searchInputRef.current?.focus());
       }
     }
 
@@ -131,6 +137,7 @@ export default function BuyerHomePage() {
 
   const loadListings = useCallback(async () => {
     setIsLoading(true);
+    setSearchError(false);
     try {
       const params = new URLSearchParams();
       if (debouncedQuery) params.set('q', debouncedQuery);
@@ -150,6 +157,7 @@ export default function BuyerHomePage() {
       if (data.source) setSearchSource(data.source);
     } catch (error) {
       console.error('Failed to load listings:', error);
+      setSearchError(true);
     } finally {
       setIsLoading(false);
     }
@@ -167,14 +175,14 @@ export default function BuyerHomePage() {
   };
 
   const activeFilterCount = [selectedCondition, selectedRegion, minPrice, maxPrice].filter(Boolean).length;
-  const sourceLabel = isLoading ? 'ULANMOQDA' : searchSource === 'meilisearch' ? 'MEILISEARCH' : 'BAZA ZAXIRASI';
+  const sourceLabel = isLoading ? 'YUKLANMOQDA' : searchError ? 'MAVJUD EMAS' : searchSource === 'meilisearch' ? 'QIDIRUV INDEKSI' : 'MA’LUMOTLAR BAZASI';
 
   return (
     <div className="min-h-screen bg-background pb-5">
-      <div className="mx-auto max-w-7xl px-4 pb-8 pt-7 sm:px-6 sm:pt-10 lg:px-8">
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
+      <div className="mx-auto max-w-7xl px-4 pb-12 pt-9 sm:px-6 sm:pt-14 lg:px-8">
+        <BentoGrid className="items-stretch lg:gap-5">
           <section className="lg:col-span-8">
-            <div className="mb-5">
+            <div className="mb-8 lg:pr-12">
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-zinc-500 sm:text-[10px]">
                   <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
@@ -190,19 +198,19 @@ export default function BuyerHomePage() {
                   <span>Telegram Bot: @AvtoPoiskapp</span>
                 </a>
               </div>
-              <h1 className="font-display text-3xl font-semibold tracking-display text-zinc-100 sm:text-4xl">
+              <h1 className="font-display text-[2.45rem] font-semibold leading-[1.06] tracking-display text-zinc-100 sm:text-5xl lg:text-[3.6rem]">
                 Ehtiyot qismni aniq toping.
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
+              <p className="mt-4 max-w-lg text-[15px] leading-7 text-zinc-400">
                 OEM raqami, detal nomi, avtomobil modeli yoki VIN orqali O‘zbekiston bozorini qidiring.
               </p>
             </div>
 
-            <div ref={searchBoxRef} className="precision-card relative rounded-panel p-3.5 sm:p-5">
+            <div ref={searchBoxRef} className="precision-card relative rounded-2xl p-4 sm:p-6">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                    SMART PART FINDER
+                    QIDIRUV
                   </p>
                   <p className="mt-1 text-xs text-zinc-400">Qidiruv turini tanlang</p>
                 </div>
@@ -243,7 +251,7 @@ export default function BuyerHomePage() {
                       onFocus={() => autocompleteSuggestions.length > 0 && setIsAutocompleteOpen(true)}
                       autoComplete="off"
                       placeholder="OEM kodi yoki detal nomi — masalan, 96473229 / kolodka"
-                      className="precision-input h-14 w-full rounded-lg py-3 pl-10 pr-12 text-sm font-medium text-zinc-100 placeholder:text-zinc-600 sm:h-[60px] sm:pl-11 sm:pr-[174px]"
+                      className="precision-input h-14 w-full rounded-lg py-3 pl-10 pr-11 text-sm font-medium text-zinc-100 placeholder:text-zinc-500 sm:h-[60px] sm:pl-11"
                       aria-label="Ehtiyot qism yoki OEM kodi bo‘yicha qidirish"
                     />
                     {searchQuery ? (
@@ -251,23 +259,13 @@ export default function BuyerHomePage() {
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Qidiruvni tozalash"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 transition-colors hover:text-zinc-100 sm:right-[160px]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 transition-colors hover:text-zinc-100"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     ) : null}
-                    <button
-                      type="submit"
-                      className="absolute bottom-1.5 right-1.5 top-1.5 inline-flex items-center justify-center gap-2 bg-teal-400 px-3.5 text-[11px] font-bold text-zinc-950 transition-colors hover:bg-teal-300 sm:px-4"
-                    >
-                      <span className="hidden sm:inline">Ehtiyot qism izlash</span>
-                      <span className="sm:hidden">Izlash</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
                   {isAutocompleteOpen && autocompleteSuggestions.length > 0 ? (
-                    <div className="absolute left-3.5 right-3.5 top-[180px] z-30 overflow-hidden border border-white/[0.1] bg-[#121215] sm:left-5 sm:right-5">
+                    <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-lg border border-white/[0.12] bg-[#18181b]">
                       <div className="border-b border-white/[0.08] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">
                         Tezkor mosliklar
                       </div>
@@ -295,6 +293,12 @@ export default function BuyerHomePage() {
                       ))}
                     </div>
                   ) : null}
+                  </div>
+                  <ShinyButton type="submit" className="mt-3 h-12 w-full rounded-lg bg-teal-400 px-5 text-sm font-semibold text-zinc-950 hover:bg-teal-300 sm:w-auto">
+                    Ehtiyot qism izlash <ArrowRight className="h-4 w-4" />
+                  </ShinyButton>
+
+
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <span className="mr-1 font-mono text-[9px] uppercase tracking-wide text-zinc-600">Tezkor:</span>
@@ -323,7 +327,7 @@ export default function BuyerHomePage() {
           </section>
 
           <aside className="flex flex-col gap-4 lg:col-span-4">
-            <section className="precision-card flex-1 rounded-panel p-4 sm:p-5">
+            <section className="precision-card flex-1 rounded-2xl p-5 sm:p-6">
               <div className="mb-5 flex items-center justify-between">
                 <div className="flex items-center gap-2 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
                   <Activity className="h-3.5 w-3.5 text-teal-300" />
@@ -331,16 +335,14 @@ export default function BuyerHomePage() {
                 </div>
                 <span className="flex items-center gap-1.5 font-mono text-[9px] text-emerald-400">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  {isLoading ? 'YANGILANMOQDA' : 'ONLAYN'}
+                  {isLoading ? 'YANGILANMOQDA' : searchError ? 'ALOQA YO‘Q' : 'YANGILANDI'}
                 </span>
               </div>
 
               <div className="border-b border-white/[0.08] pb-4">
-                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-600">Joriy so‘rovga mos takliflar</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400">Joriy so‘rovga mos takliflar</p>
                 <div className="mt-1 flex items-end gap-2">
-                  <span className="font-display text-5xl font-semibold leading-none tracking-display text-zinc-100 tabular-nums">
-                    {formatCount(totalHits)}
-                  </span>
+                  <NumberTicker value={searchError ? 0 : totalHits} className="font-display text-6xl font-semibold leading-none tracking-display text-zinc-100 tabular-nums" />
                   <span className="pb-1 font-mono text-[10px] text-zinc-500">e’lon</span>
                 </div>
               </div>
@@ -349,7 +351,7 @@ export default function BuyerHomePage() {
                 <div className="pr-3">
                   <p className="font-mono text-[9px] uppercase tracking-wide text-zinc-600">Ekranda</p>
                   <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-zinc-200">
-                    {isLoading ? '···' : formatCount(listings.length)} <span className="text-[10px] font-normal text-zinc-500">ta</span>
+                    {isLoading || searchError ? '—' : formatCount(listings.length)} <span className="text-[10px] font-normal text-zinc-500">ta</span>
                   </p>
                 </div>
                 <div className="pl-3">
@@ -369,11 +371,11 @@ export default function BuyerHomePage() {
               </div>
             </section>
 
-            <section className="border border-white/[0.08] bg-[#121215] p-4 sm:p-5">
+            <section className="rounded-2xl border border-white/[0.08] bg-[#161b1b] p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-display text-base font-semibold tracking-display text-zinc-100">Detal topilmadimi?</p>
-                  <p className="mt-1 max-w-[240px] text-xs leading-5 text-zinc-500">
+                  <p className="mt-1 max-w-[240px] text-sm leading-6 text-zinc-400">
                     So‘rov yuboring — mos sotuvchilar narx taklif qilishadi.
                   </p>
                 </div>
@@ -381,16 +383,12 @@ export default function BuyerHomePage() {
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsRequestModalOpen(true)}
-                className="mt-4 inline-flex h-10 w-full items-center justify-between bg-teal-400 px-3.5 text-xs font-bold text-zinc-950 transition-colors hover:bg-teal-300"
-              >
+              <ShinyButton onClick={() => setIsRequestModalOpen(true)} className="mt-5 h-11 w-full rounded-lg bg-teal-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-teal-300">
                 Buyurtma berish <ArrowRight className="h-4 w-4" />
-              </button>
+              </ShinyButton>
             </section>
           </aside>
-        </div>
+        </BentoGrid>
 
         <section className="mt-8 sm:mt-10">
           <div className="mb-4 flex flex-col gap-4 border-b border-white/[0.08] pb-4 xl:flex-row xl:items-end xl:justify-between">
@@ -401,11 +399,11 @@ export default function BuyerHomePage() {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h2 className="font-display text-xl font-semibold tracking-display text-zinc-100 sm:text-2xl">Mos ehtiyot qismlar</h2>
                 <span className="font-mono text-[11px] tabular-nums text-zinc-500">
-                  {isLoading ? 'Yuklanmoqda…' : formatCount(totalHits) + ' ta natija'}
+                  {isLoading ? 'Yuklanmoqda…' : searchError ? 'Natijalar yuklanmadi' : formatCount(totalHits) + ' ta natija'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-zinc-600">
-                {searchSource === 'meilisearch' ? 'Meilisearch indeksidan' : 'Ma’lumotlar bazasidan'} · narxlar {currency}
+                Siz uchun mos e’lonlar · narxlar {currency}
               </p>
             </div>
 
@@ -478,12 +476,16 @@ export default function BuyerHomePage() {
                 </div>
               ))}
             </div>
+          ) : searchError ? (
+            <div role="alert" className="rounded-2xl border border-white/10 bg-surface p-8 text-center text-sm text-zinc-300">
+              Qidiruvni yuklab bo‘lmadi. <button type="button" onClick={loadListings} className="font-semibold text-teal-300 underline underline-offset-4">Qayta urinish</button>
+            </div>
           ) : listings.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <AnimatedList className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {listings.map((listing, index) => (
                 <ListingCard key={listing.id} listing={listing} featured={index === 0} />
               ))}
-            </div>
+            </AnimatedList>
           ) : (
             <div className="border border-dashed border-white/[0.12] bg-[#121215] px-5 py-12 text-center sm:py-16">
               <AlertCircle className="mx-auto h-8 w-8 text-zinc-600" />

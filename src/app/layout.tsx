@@ -5,6 +5,7 @@ import { CurrencyProvider } from '@/context/CurrencyContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
 import { UserNav } from '@/components/ui/UserNav';
+import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { Car, Search, PlusCircle, Wallet, Shield, Send } from 'lucide-react';
 import './globals.css';
 
@@ -54,6 +55,9 @@ export default function RootLayout({
               <nav className="hidden items-center gap-7 text-[12px] font-medium tracking-wide text-zinc-400 md:flex">
                 <Link href="/" className="transition-colors hover:text-teal-300">
                   QIDIRUV
+                </Link>
+                <Link href="/seller/register" className="transition-colors text-amber-400 hover:text-amber-300 font-semibold">
+                  DO‘KON OCHISH
                 </Link>
                 <Link href="/seller/listings/new" className="transition-colors hover:text-zinc-100">
                   E’LON BERISH
@@ -111,6 +115,9 @@ export default function RootLayout({
               <span>Admin</span>
             </Link>
           </nav>
+
+          {/* Global Floating AI Auto Consultant Widget */}
+          <AiChatWidget />
         </CurrencyProvider>
         </AuthProvider>
       </body>

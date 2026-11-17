@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown, Send } from 'lucide-react';
+import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown, Send, Store } from 'lucide-react';
 
 export function UserNav() {
   const { data: session, status } = useSession();
@@ -96,6 +96,17 @@ export function UserNav() {
           </div>
 
           <div className="py-1 text-xs text-zinc-300">
+            {role === 'BUYER' && (
+              <Link
+                href="/seller/register"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 font-semibold text-amber-400 transition-colors hover:bg-white/[0.04]"
+              >
+                <Store className="h-3.5 w-3.5" />
+                <span>Do‘kon ochish (Sotuvchi)</span>
+              </Link>
+            )}
+
             <Link
               href="/seller/listings/new"
               onClick={() => setIsOpen(false)}

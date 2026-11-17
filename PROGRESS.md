@@ -347,3 +347,9 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
 - Ochiq muammolar / keyingi qadam:
   - Motion/Framer Motion kutubxonasi o‘rnatilmagan; npm registry ushbu muhitdan ulanmagani uchun animatsiyalar reduced-motion’ni hisobga oladigan CSS transition bilan ishlaydi. Kutubxona o‘rnatilgach, tab indikatorini layoutId animatsiyasiga almashtirish mumkin.
   - Lokal preview server socket ochishda EPERM qaytargani sababli sahifani brauzerda ko‘rib tekshirish imkoni bo‘lmadi.
+
+## [UI/UX] Magic UI uslubidagi bosh sahifa — 2026-11-17
+- Nima qilindi: bosh sahifa Bento Grid, Number Ticker, Shiny Button va Animated List’ning loyihaga mos lokal variantlari bilan yangilandi; ranglar sage-yashil va grafit palitrasiga o‘tkazildi. Qidiruv xatosi va bo‘sh rasm holati uchun alohida ko‘rinishlar qo‘shildi.
+- O‘zgargan fayllar: `src/app/page.tsx`, `src/app/globals.css`, `src/components/listings/ListingCard.tsx`, `src/components/magicui/`, `tailwind.config.ts`, `DESIGN_SYSTEM.md`.
+- Tekshiruv: `npx tsc --noEmit` → muvaffaqiyatli; `npm test` → 65/65; `npm run lint` va `npm run build` → muvaffaqiyatli, admin sahifasidagi mavjud `<img>` ogohlantirishi bilan.
+- Ochiq muammolar: `pnpm` mavjud emas va npm registry DNS ulanishi ishlamayapti, shu sababli rasmiy Magic UI CLI komponentlari o‘rnatilmadi; lokal mos variantlar CSS va requestAnimationFrame’dan foydalanadi. Brauzerda vizual tekshirish muhitdagi lokal server cheklovi sababli bajarilmadi.

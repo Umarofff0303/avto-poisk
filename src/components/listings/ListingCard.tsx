@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Car, Check, Copy, MapPin, Phone, Send } from 'lucide-react';
+import { ArrowUpRight, Car, Check, Copy, MapPin, Package, Phone, Send } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 
 export interface ListingItem {
@@ -42,7 +42,7 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
   const [loadingAction, setLoadingAction] = useState<'phone' | 'telegram' | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const primaryImage = listing.images?.[0] || '/images/part-placeholder.webp';
+  const primaryImage = listing.images?.[0];
   const conditionInfo = CONDITION_LABELS[listing.condition] || CONDITION_LABELS.NEW;
 
   const handleContact = async (channel: 'phone' | 'telegram') => {
@@ -95,14 +95,18 @@ export function ListingCard({ listing, featured = false }: ListingCardProps) {
           aria-label={`${listing.title} tafsilotlarini ochish`}
           className={`relative block shrink-0 overflow-hidden border border-white/[0.08] bg-[#09090b] ${featured ? 'h-24 w-24 sm:h-32 sm:w-36' : 'h-20 w-20 sm:h-24 sm:w-24'}`}
         >
-          <Image
-            src={primaryImage}
-            alt={listing.title}
-            fill
-            sizes={featured ? '144px' : '96px'}
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            loading="lazy"
-          />
+          {primaryImage ? (
+            <Image
+              src={primaryImage}
+              alt={listing.title}
+              fill
+              sizes={featured ? '144px' : '96px'}
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              loading="lazy"
+            />
+          ) : (
+            <span className="flex h-full items-center justify-center text-zinc-700" aria-hidden="true"><Package className="h-8 w-8" strokeWidth={1} /></span>
+          )}
           <span className="absolute bottom-1.5 left-1.5 border border-white/10 bg-[#09090b]/85 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wide text-zinc-300">
             {conditionInfo.label}
           </span>

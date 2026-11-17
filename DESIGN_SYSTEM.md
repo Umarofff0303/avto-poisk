@@ -2,25 +2,25 @@
 
 ## Visual direction
 
-AvtoPoisk uses a precision automotive and industrial interface: dense information, clear alignment, quiet surfaces, and small electric-teal signals for important actions. The interface is dark by default and keeps listing data easy to scan on desktop and mobile.
+AvtoPoisk uses a precision automotive and industrial interface: dense information, clear alignment, quiet surfaces, and small soft sage signals for important actions. The interface is dark by default and keeps listing data easy to scan on desktop and mobile.
 
 ## Color tokens
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Background | `#09090B` | Page canvas |
-| Surface | `#121215` | Search panels, cards, menus |
-| Surface raised | `#18181B` | Inputs and nested controls |
+| Background | `#090C0A` | Page canvas |
+| Surface | `#141915` | Search panels, cards, menus |
+| Surface raised | `#1A211C` | Inputs and nested controls |
 | Foreground | `#F4F4F5` | Primary text |
 | Muted | `#A1A1AA` | Secondary text |
 | Border | `rgba(255, 255, 255, 0.08)` | Default dividers and outlines |
-| Border hover | `rgba(45, 212, 191, 0.4)` | Interactive hover outline |
-| Electric teal | `#2DD4BF` | Primary actions and focused state |
-| Soft mint | `#5EEAD4` | Small interactive highlights |
+| Border hover | `rgba(181, 214, 129, 0.4)` | Interactive hover outline |
+| Sage | `#B5D681` | Primary actions and focused state |
+| Light sage | `#C5DE9B` | Small interactive highlights |
 | In stock | `#10B981` | Confirmed availability only |
 | Order based | `#3B82F6` | Order based availability only |
 
-Electric teal is reserved for the primary search and request actions. Status colors only describe data the API actually provides. Listing records currently do not include a stock quantity, so the interface must not imply an exact warehouse count.
+Sage is reserved for the primary search and request actions. Status colors only describe data the API actually provides. Listing records currently do not include a stock quantity, so the interface must not imply an exact warehouse count.
 
 ## Typography
 
@@ -30,7 +30,7 @@ Electric teal is reserved for the primary search and request actions. Status col
 
 ## Layout and components
 
-- Use thin borders instead of large shadows. Cards use the surface token and gain a teal border on hover.
+- Use thin borders instead of large shadows. Cards use the surface token and gain a sage border on hover.
 - The home search is the primary hero: part/OEM search, vehicle model selection, and VIN decoding are available immediately.
 - Home content uses an asymmetric 12-column bento layout. Market metrics reflect the current search response, not hard-coded inventory claims.
 - Listing results are compact supply cards. Show seller/region, compatible models, condition, OEM code, both stored prices, and direct actions when those fields exist.
@@ -46,3 +46,7 @@ Electric teal is reserved for the primary search and request actions. Status col
 ## Motion dependency note
 
 The requested Motion/Framer Motion package is not present in the project. Package registry access was unavailable in this workspace, so the home-page interactions use CSS transitions and reduced-motion-aware keyframes without adding an unresolved dependency. Replace these transitions with Motion `layoutId` animations after the package can be installed.
+
+## Home components
+
+The home page uses local adaptations of Magic UI Bento Grid, Number Ticker, Shiny Button and Animated List. The registry components require `motion`; the CLI cannot run in the current environment because pnpm is not installed and npm registry access is unavailable. Local adaptations use CSS and requestAnimationFrame, respect reduced motion and do not require a new package.

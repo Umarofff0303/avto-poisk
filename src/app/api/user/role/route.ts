@@ -5,9 +5,11 @@ import { prisma } from '@/lib/prisma';
 
 const UpdateUserRoleSchema = z.object({
   role: z.enum(['BUYER', 'SELLER', 'ADMIN']),
+  name: z.string().min(2, "Do‘kon yoki sotuvchi nomi kamida 2 harfdan iborat bo‘lishi kerak").optional(),
   phone: z.string().optional().nullable(),
   region: z.string().optional().nullable(),
   specializationBrands: z.array(z.string()).optional(),
+  contractNumber: z.string().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -53,13 +55,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const generatedContract = parsed.data.contractNumber || `OFERTA-${new Date().getFullYear()}/${Math.floor(1000 + Math.random() * 9000)}`;
+
       const updatedUser = await prisma.user.update({
         where: { id: session.user.id },
         data: {
           role: 'SELLER',
+          name: parsed.data.name || session.user.name,
           phone: phone.replace(/\s+/g, ''),
           region: region.trim(),
           specializationBrands,
+          contractNumber: generatedContract,
         },
       });
 
