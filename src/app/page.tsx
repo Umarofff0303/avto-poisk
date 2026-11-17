@@ -1,26 +1,27 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import React, { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import {
-  AlertCircle,
-  ArrowRight,
-  ChevronDown,
-  Search,
-  Send,
-  SlidersHorizontal,
-  X,
-  Camera,
-  Sparkles,
-} from 'lucide-react';
+import nextDynamic from 'next/dynamic';
+import { AlertCircle, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
-import { CarSelector, SelectedCar } from '@/components/search/CarSelector';
+import type { SelectedCar } from '@/components/search/CarSelector';
+import type { PartZoneId } from '@/lib/part-zones';
+import type { SearchSuggestion } from '@/lib/search-types';
 import { ListingCard, ListingItem } from '@/components/listings/ListingCard';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
-import { Button } from '@/components/ui/Button';
 import { triggerHaptic } from '@/lib/tma-haptic';
+
+const SpatialConfigurator = nextDynamic(
+  () => import('@/components/3d/SpatialConfigurator').then((module) => module.SpatialConfigurator),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid h-[min(88vh,960px)] min-h-[700px] place-items-center border-y border-white/10 bg-[#07080B] font-mono text-[9px] tracking-[0.2em] text-slate-600">
+        PREPARING SPATIAL CATALOG
+      </div>
+    ),
+  },
+);
 
 const REGIONS = [
   'Toshkent shahar',
@@ -47,24 +48,6 @@ const CONDITIONS = [
   { value: 'ANALOG', label: 'Analog' },
 ];
 
-interface SearchSuggestion {
-  id: string;
-  title: string;
-  carModels?: string[];
-  oemNumber?: string | null;
-}
-
-const POPULAR_BRANDS = [
-  { name: 'Chevrolet' },
-  { name: 'BYD' },
-  { name: 'Daewoo' },
-  { name: 'Hyundai' },
-  { name: 'Kia' },
-  { name: 'Chery' },
-  { name: 'Toyota' },
-  { name: 'Nexia' },
-] as const;
-
 const formatCount = (value: number) => new Intl.NumberFormat('uz-UZ').format(value);
 
 export default function BuyerHomePage() {
@@ -73,8 +56,11 @@ export default function BuyerHomePage() {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<SearchSuggestion[]>([]);
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<'part' | 'vehicle'>('part');
   const [selectedCar, setSelectedCar] = useState<SelectedCar | null>(null);
+  const [showcaseKey, setShowcaseKey] = useState(0);
+  const [activeZone, setActiveZone] = useState<PartZoneId>('all');
+  const [zonePulseKey, setZonePulseKey] = useState(0);
+  const [paintColor, setPaintColor] = useState('#aeb9c5');
   const [selectedCondition, setSelectedCondition] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -87,9 +73,37 @@ export default function BuyerHomePage() {
   const [searchError, setSearchError] = useState(false);
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
   const [imageAnalysisNote, setImageAnalysisNote] = useState<string | null>(null);
-  const searchBoxRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const resultsSectionRef = useRef<HTMLElement>(null);
+  const lastVehicleKeyRef = useRef('');
+
+  const handleCarSelect = useCallback((car: SelectedCar | null) => {
+    setSelectedCar(car);
+    const vehicleKey = car?.modelId ? `${car.brandId}:${car.modelId}:${car.year || ''}` : '';
+    if (vehicleKey && vehicleKey !== lastVehicleKeyRef.current) {
+      triggerHaptic('selection');
+      setShowcaseKey((current) => current + 1);
+    }
+    lastVehicleKeyRef.current = vehicleKey;
+  }, []);
+
+  const handleZoneSelect = useCallback((zone: PartZoneId) => {
+    triggerHaptic('selection');
+    setActiveZone(zone);
+    setZonePulseKey((current) => current + 1);
+  }, []);
+
+  const handleSuggestionSelect = useCallback((suggestion: SearchSuggestion) => {
+    triggerHaptic('selection');
+    setSearchQuery(suggestion.title);
+    setDebouncedQuery(suggestion.title);
+    setIsAutocompleteOpen(false);
+  }, []);
+
+  const scrollToResults = useCallback(() => {
+    resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   const handleImageSearch = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -145,7 +159,10 @@ export default function BuyerHomePage() {
       return;
     }
     const controller = new AbortController();
-    fetch('/api/search?q=' + encodeURIComponent(searchQuery) + '&autocomplete=true&limit=5', {
+    const params = new URLSearchParams({ q: searchQuery, autocomplete: 'true', limit: '5' });
+    if (selectedCar?.modelId) params.set('modelId', selectedCar.modelId);
+    if (activeZone !== 'all') params.set('zone', activeZone);
+    fetch('/api/search?' + params.toString(), {
       signal: controller.signal,
     })
       .then(async (res) => (res.ok ? res.json() : null))
@@ -159,17 +176,7 @@ export default function BuyerHomePage() {
         setAutocompleteSuggestions([]);
       });
     return () => controller.abort();
-  }, [searchQuery]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
-        setIsAutocompleteOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [searchQuery, selectedCar?.modelId, activeZone]);
 
   const loadListings = useCallback(async () => {
     setIsLoading(true);
@@ -178,6 +185,7 @@ export default function BuyerHomePage() {
       const params = new URLSearchParams();
       if (debouncedQuery) params.set('q', debouncedQuery);
       if (selectedCar?.modelId) params.set('modelId', selectedCar.modelId);
+      if (activeZone !== 'all') params.set('zone', activeZone);
       if (selectedCondition) params.set('condition', selectedCondition);
       if (selectedRegion) params.set('region', selectedRegion);
       if (minPrice) params.set('minPrice', minPrice);
@@ -194,7 +202,7 @@ export default function BuyerHomePage() {
     } finally {
       setIsLoading(false);
     }
-  }, [debouncedQuery, selectedCar, selectedCondition, selectedRegion, minPrice, maxPrice, currency]);
+  }, [debouncedQuery, selectedCar, activeZone, selectedCondition, selectedRegion, minPrice, maxPrice, currency]);
 
   useEffect(() => { loadListings(); }, [loadListings]);
 
@@ -205,275 +213,53 @@ export default function BuyerHomePage() {
     searchInputRef.current?.blur();
   };
 
-  const activeFilterCount = [selectedCondition, selectedRegion, minPrice, maxPrice].filter(Boolean).length;
+  const activeFilterCount = [activeZone !== 'all' ? activeZone : '', selectedCondition, selectedRegion, minPrice, maxPrice].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-[#09090b]">
+    <div className="min-h-screen bg-[#07080B]">
+      <section className="bg-[#07080B]">
+        <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+          <div>
+            <p className="font-mono text-[9px] tracking-[0.2em] text-slate-500">AVTOPOISK / SPATIAL PARTS CATALOG</p>
+            <h1 className="mt-1 text-sm font-medium tracking-tight text-slate-200 sm:text-base">Avtomobilni tanlang. Detallarni tekshiring.</h1>
+          </div>
+          <div className="hidden items-center gap-2 font-mono text-[9px] text-slate-500 md:flex">
+            <span className="h-1.5 w-1.5 bg-emerald-400" />
+            LIVE SEARCH INDEX
+          </div>
+        </div>
 
-      {/* ═══════════════════════════════════════
-          HERO SECTION — full viewport height
-      ═══════════════════════════════════════ */}
-      <section className="relative flex min-h-[92vh] flex-col overflow-hidden">
-
-        {/* Subtle radial gradient background */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 80% 60% at 70% 50%, rgba(20,45,35,0.55) 0%, transparent 70%), ' +
-              'radial-gradient(ellipse 50% 40% at 20% 80%, rgba(10,25,40,0.4) 0%, transparent 60%)',
-          }}
+        <SpatialConfigurator
+          selectedCar={selectedCar}
+          onCarSelect={handleCarSelect}
+          showcaseKey={showcaseKey}
+          searchQuery={searchQuery}
+          onQueryChange={setSearchQuery}
+          onSearchSubmit={(event) => { triggerHaptic('medium'); submitSearch(event); }}
+          searchInputRef={searchInputRef}
+          fileInputRef={fileInputRef}
+          onImageSearch={handleImageSearch}
+          isAnalyzingImage={isAnalyzingImage}
+          imageAnalysisNote={imageAnalysisNote}
+          suggestions={autocompleteSuggestions}
+          isAutocompleteOpen={isAutocompleteOpen}
+          onAutocompleteOpenChange={setIsAutocompleteOpen}
+          onSuggestionSelect={handleSuggestionSelect}
+          activeZone={activeZone}
+          zonePulseKey={zonePulseKey}
+          onZoneSelect={handleZoneSelect}
+          activeListingsCount={totalHits}
+          paintColor={paintColor}
+          onPaintChange={setPaintColor}
+          onViewResults={scrollToResults}
+          onCreateRequest={() => setIsRequestModalOpen(true)}
         />
-
-        {/* Car image — absolutely positioned, right side */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-[65%] lg:block"
-          style={{ WebkitMaskImage: 'linear-gradient(to left, black 50%, transparent 100%)' }}
-        >
-          <div className="hero-car-3d h-full w-full">
-            <Image
-              src="/images/car-3d/bmw-anatomy.png"
-              alt="Avtomobil anatomiyasi"
-              fill
-              priority
-              className="object-contain object-right"
-              sizes="65vw"
-            />
-          </div>
-        </div>
-
-        {/* Mobile car image — smaller, faded */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute bottom-0 right-0 z-0 h-[55vw] w-full opacity-20 lg:hidden"
-          style={{ WebkitMaskImage: 'linear-gradient(to left, black 30%, transparent 100%)' }}
-        >
-          <Image
-            src="/images/car-3d/bmw-anatomy.png"
-            alt=""
-            fill
-            className="object-contain object-right-bottom"
-            sizes="100vw"
-          />
-        </div>
-
-        {/* Hero content */}
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pb-16 pt-12 sm:px-6 lg:px-8">
-          <div className="max-w-xl">
-
-            {/* Badge */}
-            <div className="mb-6 flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/10 px-3 py-1 text-xs font-semibold text-teal-400 ring-1 ring-teal-500/20">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
-                O'zbekiston №1 ehtiyot qismlar bozori
-              </span>
-              <a
-                href="https://t.me/AvtoPoiskapp"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-400 ring-1 ring-sky-500/20 transition-colors hover:bg-sky-500/20"
-              >
-                <Send className="h-3 w-3" />
-                @AvtoPoiskapp
-              </a>
-            </div>
-
-            {/* Headline */}
-            <h1 className="font-bold leading-tight tracking-tight text-white" style={{ fontSize: 'clamp(2.2rem, 5vw, 3.75rem)', lineHeight: 1.1 }}>
-              Ehtiyot qismni<br />
-              <span className="text-teal-400">tez va arzon</span> toping.
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-zinc-400 sm:text-lg">
-              OEM raqami, detal nomi yoki mashina modeli bo'yicha O'zbekiston bozorini qidiring.
-            </p>
-
-            {/* Search box */}
-            <div ref={searchBoxRef} className="catalog-search relative mt-8 rounded border border-slate-600 bg-[#1E293B] p-3.5 sm:p-4">
-
-              {/* Mode tabs */}
-              <div className="mb-3 flex gap-1 border-b border-slate-600 pb-2.5">
-                <button
-                  type="button"
-                  onClick={() => { triggerHaptic('selection'); setSearchMode('part'); }}
-                  className={`rounded px-3 py-2 text-sm font-medium transition-colors ${searchMode === 'part' ? 'bg-white text-[#1E293B]' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
-                >
-                  Qism / OEM
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { triggerHaptic('selection'); setSearchMode('vehicle'); }}
-                  className={`rounded px-3 py-2 text-sm font-medium transition-colors ${searchMode === 'vehicle' ? 'bg-white text-[#1E293B]' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
-                >
-                  Mashina bo'yicha
-                </button>
-              </div>
-
-              {searchMode === 'part' ? (
-                <form onSubmit={(e) => { triggerHaptic('medium'); submitSearch(e); }}>
-                  <div className="relative flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-                      <input
-                        ref={searchInputRef}
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onFocus={() => autocompleteSuggestions.length > 0 && setIsAutocompleteOpen(true)}
-                        autoComplete="off"
-                        placeholder="masalan: 96473229 yoki tormoz kolodka"
-                        className="h-10 w-full rounded border border-[#D1D5DB] bg-white pl-10 pr-28 text-sm text-[#111827] placeholder:text-[#6B7280] transition-colors focus:border-[#EA580C] focus:outline-none"
-                      />
-                      <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
-                        {searchQuery ? (
-                          <button
-                            type="button"
-                            onClick={() => { triggerHaptic('light'); setSearchQuery(''); setImageAnalysisNote(null); }}
-                            className="p-1 text-[#6B7280] hover:text-[#111827]"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        ) : null}
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleImageSearch}
-                        />
-                        <button
-                          type="button"
-                          title="Rasm yoki kamera orqali qidirish (AI Vision)"
-                          disabled={isAnalyzingImage}
-                          onClick={() => {
-                            triggerHaptic('light');
-                            fileInputRef.current?.click();
-                          }}
-                          className="inline-flex h-8 items-center gap-1 rounded border border-[#D1D5DB] bg-gray-100 px-2 text-xs font-semibold text-[#4B5563] transition-colors hover:bg-gray-200"
-                        >
-                          {isAnalyzingImage ? (
-                            <Sparkles className="h-3.5 w-3.5 animate-spin text-[#EA580C]" />
-                          ) : (
-                            <Camera className="h-3.5 w-3.5" />
-                          )}
-                          <span className="hidden sm:inline">{isAnalyzingImage ? 'Tahlil…' : 'AI Rasm'}</span>
-                        </button>
-                      </div>
-                    </div>
-                    <Button
-                      type="submit"
-                      aria-label="Ehtiyot qism izlash"
-                      className="shrink-0"
-                    >
-                      <ArrowRight className="h-5 w-5" />
-                    </Button>
-                  </div>
-
-                  {/* AI Vision analysis toast */}
-                  {imageAnalysisNote && (
-                    <div className="mt-2.5 flex items-center justify-between rounded border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs text-[#4B5563] animate-in fade-in">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#EA580C] shrink-0" />
-                        <span>{imageAnalysisNote}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setImageAnalysisNote(null)}
-                        className="text-[#6B7280] hover:text-[#111827]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Autocomplete */}
-                  {isAutocompleteOpen && autocompleteSuggestions.length > 0 ? (
-                    <div className="absolute left-0 right-12 top-full z-30 mt-1 overflow-hidden rounded border border-[#D1D5DB] bg-white shadow-none">
-                      {autocompleteSuggestions.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('selection');
-                            setSearchQuery(item.title);
-                            setDebouncedQuery(item.title);
-                            setIsAutocompleteOpen(false);
-                          }}
-                          className="flex w-full items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 text-left last:border-0 hover:bg-gray-50"
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-[#111827]">{item.title}</span>
-                            {item.carModels?.length ? (
-                              <span className="mt-0.5 block truncate text-xs text-[#4B5563]">{item.carModels.join(', ')}</span>
-                            ) : null}
-                          </span>
-                          {item.oemNumber ? (
-                            <span className="shrink-0 font-mono text-xs tabular-nums uppercase text-[#4B5563]">{item.oemNumber}</span>
-                          ) : null}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {/* Brand chips with visual badges */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {POPULAR_BRANDS.map((b) => (
-                      <button
-                        key={b.name}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('selection');
-                          setSearchQuery(b.name);
-                          setDebouncedQuery(b.name);
-                        }}
-                        className="inline-flex items-center rounded border border-slate-500 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-slate-300 hover:bg-white/10 hover:text-white"
-                      >
-                        {b.name}
-                      </button>
-                    ))}
-                  </div>
-                </form>
-              ) : (
-                <div className="rounded border border-slate-600 bg-transparent p-0">
-                  <CarSelector onSelectCar={setSelectedCar} initialCar={selectedCar} className="catalog-vehicle-selector border-0 bg-transparent p-0" />
-                  {selectedCar ? (
-                    <Button
-                      type="button"
-                      onClick={() => { loadListings(); }}
-                      className="mt-3 w-full"
-                    >
-                      Qidirish <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  ) : null}
-                </div>
-              )}
-
-            </div>
-
-            {/* Stats row */}
-            <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-zinc-500">
-              <span>
-                <strong className="text-white">{isLoading ? '...' : formatCount(totalHits)}</strong> ta e'lon
-              </span>
-              <span>•</span>
-              <span>O'zbekiston bo'ylab yetkazib berish</span>
-              <span>•</span>
-              <span>OEM + Analog</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 animate-bounce text-zinc-600">
-          <ChevronDown className="h-5 w-5" />
-        </div>
       </section>
 
       {/* ═══════════════════════════════════════
           LISTINGS SECTION
       ═══════════════════════════════════════ */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section id="catalog-results" ref={resultsSectionRef} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:px-8">
 
         {/* Section header + filters */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -499,7 +285,7 @@ export default function BuyerHomePage() {
             {activeFilterCount > 0 ? (
               <button
                 type="button"
-                onClick={() => { setSelectedCondition(''); setSelectedRegion(''); setMinPrice(''); setMaxPrice(''); setSelectedCar(null); }}
+              onClick={() => { setSelectedCondition(''); setSelectedRegion(''); setMinPrice(''); setMaxPrice(''); handleZoneSelect('all'); }}
                 className="h-9 px-3 text-sm text-zinc-500 hover:text-white"
               >
                 Tozalash

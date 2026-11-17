@@ -167,6 +167,7 @@ export async function setupMeiliSearchIndex() {
       'priceUsd',
       'status',
       'sellerId',
+      'category',
     ]);
 
     // 3. Sortable attributes
