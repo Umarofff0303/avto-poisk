@@ -15,8 +15,11 @@ export async function GET(req: NextRequest) {
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     const currency = searchParams.get('currency') || 'UZS';
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
-    const offset = parseInt(searchParams.get('offset') || '0', 10);
+    // Anti-scraping & DDoS pagination bounds: clamp limit (1..40) and offset (0..1000)
+    const rawLimit = parseInt(searchParams.get('limit') || '20', 10);
+    const limit = isNaN(rawLimit) ? 20 : Math.min(40, Math.max(1, rawLimit));
+    const rawOffset = parseInt(searchParams.get('offset') || '0', 10);
+    const offset = isNaN(rawOffset) ? 0 : Math.min(1000, Math.max(0, rawOffset));
     const autocompleteOnly = searchParams.get('autocomplete') === 'true';
 
     const meiliAvailable = await isMeiliSearchHealthy();

@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { isScraperUserAgent, checkMemoryRateLimit } from '@/lib/bot-protection';
+
+describe('Anti-DDoS & Web Scraping Protection System', () => {
+  describe('isScraperUserAgent', () => {
+    it('should flag automated Python scrapers (requests, urllib, aiohttp)', () => {
+      expect(isScraperUserAgent('python-requests/2.31.0')).toBe(true);
+      expect(isScraperUserAgent('Python-urllib/3.10')).toBe(true);
+      expect(isScraperUserAgent('aiohttp/3.8.5')).toBe(true);
+    });
+
+    it('should flag CLI tools and headless scrapers (curl, wget, Scrapy, Puppeteer)', () => {
+      expect(isScraperUserAgent('curl/7.88.1')).toBe(true);
+      expect(isScraperUserAgent('Wget/1.21.3')).toBe(true);
+      expect(isScraperUserAgent('Scrapy/2.11.0 (+https://scrapy.org)')).toBe(true);
+      expect(isScraperUserAgent('Mozilla/5.0 HeadlessChrome/118.0.0.0 Safari/537.36')).toBe(true);
+      expect(isScraperUserAgent('PostmanRuntime/7.32.3')).toBe(true);
+    });
+
+    it('should flag empty or missing user agents', () => {
+      expect(isScraperUserAgent('')).toBe(true);
+      expect(isScraperUserAgent(null)).toBe(true);
+      expect(isScraperUserAgent('   ')).toBe(true);
+    });
+
+    it('should ALLOW legitimate human browsers', () => {
+      const chromeBrowser =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+      const safariIos =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1';
+      const firefox =
+        'Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/119.0';
+
+      expect(isScraperUserAgent(chromeBrowser)).toBe(false);
+      expect(isScraperUserAgent(safariIos)).toBe(false);
+      expect(isScraperUserAgent(firefox)).toBe(false);
+    });
+
+    it('should ALLOW legitimate search engine bots for SEO', () => {
+      expect(
+        isScraperUserAgent('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+      ).toBe(false);
+      expect(
+        isScraperUserAgent('Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)')
+      ).toBe(false);
+      expect(
+        isScraperUserAgent('TelegramBot (like TwitterBot)')
+      ).toBe(false);
+    });
+  });
+
+  describe('checkMemoryRateLimit (L7 DDoS Burst Protection)', () => {
+    it('should allow requests within the threshold', () => {
+      const testKey = 'test-ip-allowed-' + Date.now();
+      const res1 = checkMemoryRateLimit(testKey, 5, 60);
+      expect(res1.allowed).toBe(true);
+      expect(res1.remaining).toBe(4);
+
+      const res2 = checkMemoryRateLimit(testKey, 5, 60);
+      expect(res2.allowed).toBe(true);
+      expect(res2.remaining).toBe(3);
+    });
+
+    it('should block requests exceeding the threshold', () => {
+      const testKey = 'test-ip-blocked-' + Date.now();
+      // Exhaust 3 tokens
+      checkMemoryRateLimit(testKey, 3, 60);
+      checkMemoryRateLimit(testKey, 3, 60);
+      checkMemoryRateLimit(testKey, 3, 60);
+
+      // 4th request must be blocked
+      const blocked = checkMemoryRateLimit(testKey, 3, 60);
+      expect(blocked.allowed).toBe(false);
+      expect(blocked.remaining).toBe(0);
+      expect(blocked.resetInSeconds).toBeGreaterThan(0);
+    });
+  });
+});

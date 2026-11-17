@@ -1,9 +1,61 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { checkMemoryRateLimit, isScraperUserAgent } from '@/lib/bot-protection';
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const userAgent = req.headers.get('user-agent') || '';
+  const forwardedFor = req.headers.get('x-forwarded-for');
+  const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+
+  // 1. L7 DDoS & Flood Rate Limiting (In-Memory Token Bucket)
+  // Sensitive API routes: max 80 requests per minute
+  // General website navigation: max 160 requests per minute
+  const isApiRoute = pathname.startsWith('/api');
+  const isHealthCheck = pathname === '/api/health';
+  const isWebhook = pathname.startsWith('/api/telegram');
+
+  if (isApiRoute && !isHealthCheck && !isWebhook) {
+    const apiRateLimit = checkMemoryRateLimit(`rl:api:${clientIp}`, 80, 60);
+    if (!apiRateLimit.allowed) {
+      return new NextResponse(
+        JSON.stringify({
+          error: 'Juda ko‘p so‘rov yuborildi (DDoS himoyasi). Iltimos, 1 daqiqa kuting.',
+          retryAfter: apiRateLimit.resetInSeconds,
+        }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': String(apiRateLimit.resetInSeconds),
+            'X-RateLimit-Limit': '80',
+            'X-RateLimit-Remaining': '0',
+          },
+        }
+      );
+    }
+
+    // 2. Anti-Web Scraping: Block automated data harvesting bots on data endpoints
+    const isDataEndpoint = pathname.startsWith('/api/search') || pathname.startsWith('/api/listings');
+    if (isDataEndpoint && isScraperUserAgent(userAgent)) {
+      return new NextResponse(
+        JSON.stringify({
+          error: 'Avtomatlashtirilgan bot yoki web scraper vositalari orqali ma’lumotlarni ko‘chirish taqiqlangan.',
+          code: 'SCRAPER_BLOCKED',
+        }),
+        {
+          status: 403,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Robots-Tag': 'noindex, nofollow, noarchive',
+          },
+        }
+      );
+    }
+  }
+
+  // 3. Admin & Seller Route Authentication
   const token = await getToken({
     req,
     secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
@@ -33,9 +85,21 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  // Add Anti-Scraping headers on API responses
+  if (isApiRoute) {
+    response.headers.set('X-Robots-Tag', 'noindex, noarchive, nosnippet');
+  }
+
+  return response;
 }
 
 export const config = {
-  matcher: ['/seller/:path*', '/admin/:path*'],
+  matcher: [
+    /*
+     * Match all requests except static assets and images
+     */
+    '/((?!_next/static|_next/image|favicon.ico|images|uploads).*)',
+  ],
 };
