@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { normalizeSearchText } from '@/lib/transliteration';
+import { checkRateLimit } from '@/lib/redis';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,19 @@ interface ChatMessage {
 
 export async function POST(req: NextRequest) {
   try {
+    // Anti-DDoS & LLM abuse protection: 20 AI prompts per minute per IP
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const rateCheck = await checkRateLimit(`ratelimit:ai_chat:${clientIp}`, 20, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        {
+          reply:
+            'So‘rovlar chegarasidan oshdingiz. Iltimos, 1 daqiqa kuting va qayta murojaat qiling.',
+        },
+        { status: 429 }
+      );
+    }
     const { messages, userContext } = await req.json();
 
     if (!Array.isArray(messages) || messages.length === 0) {

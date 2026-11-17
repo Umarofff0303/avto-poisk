@@ -3,10 +3,11 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { checkRateLimit } from '@/lib/redis';
+import { validateImageMagicBytes } from '@/lib/file-security';
 
 export async function POST(req: NextRequest) {
   try {
-    // Rate limiting: max 30 uploads per 10 minutes per IP
+    // 1. Rate limiting: max 30 uploads per 10 minutes per IP (Anti-flood / DDoS protection)
     const forwardedFor = req.headers.get('x-forwarded-for');
     const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
     const rateLimit = await checkRateLimit(`ratelimit:upload:${clientIp}`, 30, 600);
@@ -24,16 +25,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Fayl topilmadi' }, { status: 400 });
     }
 
-    // Validate mime type
-    const validTypes = ['image/webp', 'image/jpeg', 'image/png', 'image/heic'];
-    if (!validTypes.includes(file.type) && !file.name.endsWith('.webp')) {
-      return NextResponse.json(
-        { error: 'Faqat rasm fayllari (WebP, JPEG, PNG) qabul qilinadi' },
-        { status: 400 }
-      );
-    }
-
-    // Max 2MB safety check (compressed WebP should be <150KB)
+    // 2. Max 2MB safety check (compressed WebP should be <150KB)
     if (file.size > 2 * 1024 * 1024) {
       return NextResponse.json(
         { error: 'Fayl hajmi juda katta (maksimal 2MB)' },
@@ -44,11 +36,21 @@ export async function POST(req: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Generate unique filename with timestamp & hash
-    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
-    const filename = `part-${uniqueSuffix}.webp`;
+    // 3. Antivirus & Magic Bytes Deep Inspection
+    const magicCheck = validateImageMagicBytes(buffer);
+    if (!magicCheck.valid) {
+      return NextResponse.json(
+        { error: magicCheck.error || 'Fayl formati xavfsizlik tekshiruvidan o‘tmadi' },
+        { status: 400 }
+      );
+    }
 
-    // 1. Check if AWS S3 is configured
+    // 4. Safe sanitized extension based on detected magic bytes (prevents extension spoofing)
+    const ext = magicCheck.detectedType === 'png' ? 'png' : magicCheck.detectedType === 'jpeg' ? 'jpg' : 'webp';
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+    const filename = `part-${uniqueSuffix}.${ext}`;
+
+    // 5. Check if AWS S3 is configured
     if (
       process.env.AWS_ACCESS_KEY_ID &&
       process.env.AWS_SECRET_ACCESS_KEY &&
@@ -70,7 +72,7 @@ export async function POST(req: NextRequest) {
             Bucket: process.env.AWS_S3_BUCKET,
             Key: `uploads/${filename}`,
             Body: buffer,
-            ContentType: 'image/webp',
+            ContentType: `image/${ext}`,
           })
         );
 
@@ -84,7 +86,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Local volume fallback (/public/uploads)
+    // 6. Local volume storage (/public/uploads)
     const uploadDir = path.join(process.cwd(), 'public', 'uploads');
     await mkdir(uploadDir, { recursive: true });
 
@@ -98,4 +100,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Fayl yuklashda xatolik yuz berdi' }, { status: 500 });
   }
 }
-
