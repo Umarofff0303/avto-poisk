@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+storage
+private-storage
+backups
+*.pem
+tmp
+*.log
+.env
+.env.*
