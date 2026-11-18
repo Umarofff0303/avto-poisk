@@ -47,34 +47,7 @@ jobs:
           port: ${{ secrets.AWS_PORT || 22 }}
           script_stop: true
           script: |
-            echo "🚀 [$(date)] AvtoPoisk avtomatik yangilash boshlandi..."
             cd /home/ubuntu/avto-poisk
-
-            # 1. Pull latest commits from GitHub main
-            echo "📥 GitHub main tarmog'idan eng so'nggi kod olinmoqda..."
             git pull origin main
-
-            # 2. Rebuild app container
-            echo "🔨 Yangilangan kod bilan Docker konteyneri qurilmoqda..."
-            docker compose -f docker-compose.prod.yml build app
-
-            # 3. Zero-downtime recreate app container (DB va Redis o'chirilmaydi)
-            echo "🔄 Konteyner qayta ishga tushirilmoqda..."
-            docker compose -f docker-compose.prod.yml up -d --no-deps app
-
-            # 4. Clean up dangling images
-            docker image prune -f
-
-            # 5. Verify health with a robust retry loop while Next.js boots up
-            echo "🩺 Jonli holat tekshirilmoqda..."
-            for i in {1..20}; do
-              if curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1; then
-                echo "✅ Tizim muvaffaqiyatli ishga tushdi!"
-                break
-              fi
-              echo "Konteyner yuklanmoqda ($i/20)..."
-              sleep 2
-            done
-            curl -fsS http://127.0.0.1:3000/api/health
-            echo ""
-            echo "✅ [$(date)] AWS EC2 serverida yangilanish muvaffaqiyatli yakunlandi!"
+            chmod +x deploy.sh
+            ./deploy.sh
