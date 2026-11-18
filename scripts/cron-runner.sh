@@ -14,8 +14,10 @@ cd "${PROJECT_ROOT}"
 
 # Load .env if present
 if [ -f .env ]; then
-  # Export only valid environment variable lines (ignoring comments and empty lines)
-  export $(grep -v '^#' .env | grep -v '^\s*$' | xargs -d '\n') 2>/dev/null || true
+  set -a
+  # Source .env safely
+  source .env 2>/dev/null || true
+  set +a
 fi
 
 CRON_SECRET="${CRON_SECRET:-cronsecretkeyminimum32characters}"
@@ -25,9 +27,10 @@ ACTION="${1:-all}"
 sync_currency() {
   echo "💱 [$(date)] CBU Valyuta kursini yangilash boshlanmoqda..."
   RESPONSE=$(curl -fsS -X POST \
+    -A "AvtoPoisk-CronRunner/1.0" \
     -H "x-cron-secret: ${CRON_SECRET}" \
     "${APP_URL_LOCAL}/api/currency/sync" 2>&1) || {
-      echo "⚠️ Valyuta kursini yangilashda xatolik: ${RESPONSE:-noma'lum}"
+      echo "⚠️ Valyuta kursini yangilashda xatolik: ${RESPONSE:-nomalum}"
       return 1
     }
   echo "✅ Valyuta kursi yangilandi: ${RESPONSE}"
@@ -36,9 +39,10 @@ sync_currency() {
 sync_meili_queue() {
   echo "🔍 [$(date)] Meilisearch Redis navbatini sinxronlash boshlanmoqda..."
   RESPONSE=$(curl -fsS -X POST \
+    -A "AvtoPoisk-CronRunner/1.0" \
     -H "x-cron-secret: ${CRON_SECRET}" \
     "${APP_URL_LOCAL}/api/search/sync-queue" 2>&1) || {
-      echo "⚠️ Meilisearch navbatini sinxronlashda xatolik: ${RESPONSE:-noma'lum}"
+      echo "⚠️ Meilisearch navbatini sinxronlashda xatolik: ${RESPONSE:-nomalum}"
       return 1
     }
   echo "✅ Meilisearch navbati tekshirildi: ${RESPONSE}"

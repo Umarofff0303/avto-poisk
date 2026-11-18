@@ -1,62 +1,43 @@
 'use client';
 
-import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { useMemo, useRef } from 'react';
-import * as THREE from 'three';
-import type { PartZoneId } from '@/lib/part-zones';
 
 interface CameraRigProps {
-  activeZone: PartZoneId;
+  autoRotate: boolean;
+  resetKey: number;
+  zoom: { key: number; direction: 'in' | 'out' };
+  onInteraction: () => void;
 }
 
-const CAMERA_PRESETS: Record<PartZoneId, { position: [number, number, number]; target: [number, number, number] }> = {
-  all: { position: [4.4, 2.35, 6.5], target: [0, 0.8, 0] },
-  chassis: { position: [3.2, 1.2, 2.8], target: [0.5, 0.55, 1.12] },
-  oil_filters: { position: [3.3, 4.6, 4.7], target: [0, 0.96, 0.35] },
-  engine: { position: [3.3, 4.6, 4.7], target: [0, 0.96, 0.35] },
-  wheels: { position: [3.2, 1.2, 2.8], target: [0.5, 0.55, 1.12] },
-  brakes: { position: [2.35, 1.05, 2.35], target: [0.5, 0.55, 1.12] },
-  body: { position: [3.4, 1.65, 4.1], target: [0, 0.74, 1.45] },
-  electrics: { position: [1.8, 1.48, 4.3], target: [0, 0.92, 1.46] },
-};
+export function CameraRig({ autoRotate, resetKey, zoom, onInteraction }: CameraRigProps) {
+  const controls = useRef<OrbitControlsImpl>(null);
+  const { camera, size, invalidate } = useThree();
+  const aspect = size.width / Math.max(1, size.height);
 
-export function CameraRig({ activeZone }: CameraRigProps) {
-  const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
-  const preset = useMemo(() => {
-    const value = CAMERA_PRESETS[activeZone];
-    return {
-      position: new THREE.Vector3(...value.position),
-      target: new THREE.Vector3(...value.target),
-    };
-  }, [activeZone]);
+  useEffect(() => {
+    const distanceScale = Math.max(1, 1.1 / aspect);
+    camera.position.set(4.5 * distanceScale, 2.2 * distanceScale, -5.6 * distanceScale);
+    controls.current?.target.set(0, 0.65, 0);
+    controls.current?.update();
+    invalidate();
+  }, [camera, aspect, resetKey, invalidate]);
 
-  useFrame((_, delta) => {
-    const amount = 1 - Math.exp(-3.4 * delta);
-    camera.position.lerp(preset.position, amount);
+  useEffect(() => {
+    if (!zoom.key || !controls.current) return;
+    const offset = camera.position.clone().sub(controls.current.target);
+    const distance = Math.min(18, Math.max(3, offset.length() * (zoom.direction === 'in' ? 0.8 : 1.25)));
+    camera.position.copy(controls.current.target).add(offset.normalize().multiplyScalar(distance));
+    controls.current.update();
+    invalidate();
+  }, [camera, zoom, invalidate]);
 
-    if (controlsRef.current) {
-      controlsRef.current.target.lerp(preset.target, amount);
-      controlsRef.current.update();
-    }
-  });
+  useEffect(() => { invalidate(); }, [autoRotate, invalidate]);
 
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      enableDamping
-      dampingFactor={0.075}
-      enablePan={false}
-      minDistance={2.8}
-      maxDistance={10}
-      minPolarAngle={0.42}
-      maxPolarAngle={Math.PI * 0.49}
-      autoRotate={activeZone === 'all'}
-      autoRotateSpeed={0.34}
-      target={preset.target}
-    />
-  );
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08}
+    enablePan={false} minDistance={3} maxDistance={18} minPolarAngle={0.15} maxPolarAngle={Math.PI / 2 - 0.025}
+    autoRotate={autoRotate} autoRotateSpeed={0.65}
+    rotateSpeed={0.65} zoomSpeed={0.7} onStart={onInteraction} />;
 }

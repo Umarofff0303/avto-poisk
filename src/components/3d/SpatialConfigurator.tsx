@@ -1,265 +1,155 @@
 'use client';
 
-import React, { Component, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { ContactShadows, Environment, Grid, Html, Lightformer } from '@react-three/drei';
-import { ConfiguratorHUD } from '@/components/3d/ConfiguratorHUD';
-import { CameraRig } from '@/components/3d/CameraRig';
-import type { SelectedCar } from '@/components/search/CarSelector';
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import Image from 'next/image';
+import { Canvas, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
+import { LoaderCircle, MapPin, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { CarAssembly } from './CarAssembly';
+import { CameraRig } from './CameraRig';
+import { VEHICLE_MODEL_URL } from '@/lib/vehicle-studio';
 import type { PartZoneId } from '@/lib/part-zones';
-import type { SearchSuggestion } from '@/lib/search-types';
-
-const LazyCarAssembly = lazy(() =>
-  import('@/components/3d/CarAssembly').then((module) => ({ default: module.CarAssembly })),
-);
 
 interface SpatialConfiguratorProps {
-  selectedCar: SelectedCar | null;
-  onCarSelect: (car: SelectedCar | null) => void;
-  showcaseKey: number;
-  searchQuery: string;
-  onQueryChange: (value: string) => void;
-  onSearchSubmit: React.FormEventHandler<HTMLFormElement>;
-  searchInputRef: React.RefObject<HTMLInputElement | null>;
-  fileInputRef: React.RefObject<HTMLInputElement | null>;
-  onImageSearch: React.ChangeEventHandler<HTMLInputElement>;
-  isAnalyzingImage: boolean;
-  imageAnalysisNote: string | null;
-  suggestions: SearchSuggestion[];
-  isAutocompleteOpen: boolean;
-  onAutocompleteOpenChange: (isOpen: boolean) => void;
-  onSuggestionSelect: (suggestion: SearchSuggestion) => void;
-  activeZone: PartZoneId;
-  zonePulseKey: number;
-  onZoneSelect: (zone: PartZoneId) => void;
-  activeListingsCount: number;
   paintColor: string;
-  onPaintChange: (color: string) => void;
-  onViewResults: () => void;
-  onCreateRequest: () => void;
+  onZoneSelect: (zone: PartZoneId) => void;
 }
 
-type SceneErrorBoundaryProps = {
-  children: ReactNode;
-  fallback: ReactNode;
-};
-
-type SceneErrorBoundaryState = {
-  hasError: boolean;
-};
-
-class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBoundaryState> {
-  state: SceneErrorBoundaryState = { hasError: false };
-
-  static getDerivedStateFromError(): SceneErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error) {
-    console.error('[SpatialConfigurator] WebGL scene failed; using the 2D catalog view.', error);
-  }
-
-  render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
-  }
+class SceneErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
-function WireframeLoader() {
-  return (
-    <Html center fullscreen>
-      <div className="flex flex-col items-center gap-3 text-center font-mono text-[9px] tracking-[0.18em] text-slate-500">
-        <svg width="84" height="42" viewBox="0 0 84 42" fill="none" aria-hidden="true">
-          <path d="M8 29 15 22 26 19 34 10 57 10 67 19 76 22 79 29 76 32H11L8 29Z" stroke="#7d8998" strokeWidth="1" />
-          <path d="M31 19 37 12H54L63 19M10 28H78M20 32a5 5 0 1 0 10 0m26 0a5 5 0 1 0 10 0" stroke="#EA580C" strokeWidth="1" />
-          <path d="m14 24 9-3m39 0 10 3" stroke="#394553" strokeWidth="1" />
-        </svg>
-        <span>LOADING SPATIAL ASSEMBLY</span>
-      </div>
-    </Html>
-  );
+function ContextLifecycle({ onLost }: { onLost: () => void }) {
+  const canvas = useThree(state => state.gl.domElement);
+  useEffect(() => {
+    const lost = (event: Event) => { event.preventDefault(); onLost(); };
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => canvas.removeEventListener('webglcontextlost', lost);
+  }, [canvas, onLost]);
+  return null;
 }
 
-function StudioScene({
-  selectedCar,
-  activeZone,
-  zonePulseKey,
-  showcaseKey,
-  paintColor,
-  onZoneSelect,
-}: Pick<SpatialConfiguratorProps, 'selectedCar' | 'activeZone' | 'zonePulseKey' | 'showcaseKey' | 'paintColor' | 'onZoneSelect'>) {
-  return (
-    <>
-      <color attach="background" args={['#07080B']} />
-      <fog attach="fog" args={['#07080B', 10, 24]} />
-      <ambientLight intensity={0.38} color="#cbd5e1" />
-      <hemisphereLight intensity={0.46} color="#d6e5f2" groundColor="#11151b" />
-      <directionalLight
-        position={[4.5, 7, 5]}
-        intensity={2.1}
-        color="#e3eaf2"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.1}
-        shadow-camera-far={16}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
-      />
-      <spotLight position={[-4, 4, 2]} intensity={42} angle={0.42} penumbra={0.8} distance={12} color="#b7c7d8" />
-      <spotLight position={[3, 4, -4]} intensity={32} angle={0.52} penumbra={0.82} distance={12} color="#64748b" />
-
-      <Environment resolution={128} background={false}>
-        <Lightformer form="rect" intensity={3.2} position={[3.7, 4.5, 1]} scale={[4.2, 1.8, 1]} color="#e1e8f0" />
-        <Lightformer form="rect" intensity={2.6} position={[-4.2, 2.8, 1.8]} rotation={[0, Math.PI / 4, 0]} scale={[3.5, 1.2, 1]} color="#9eabb9" />
-        <Lightformer form="rect" intensity={2.1} position={[0, 4.2, -4.8]} rotation={[0, Math.PI, 0]} scale={[4.5, 1.4, 1]} color="#65788c" />
-      </Environment>
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.035, 0]} receiveShadow>
-        <planeGeometry args={[180, 180]} />
-        <meshStandardMaterial color="#090b0f" roughness={0.96} metalness={0.08} />
-      </mesh>
-      <Grid
-        position={[0, -0.02, 0]}
-        args={[28, 28]}
-        cellSize={0.25}
-        cellThickness={0.45}
-        cellColor="#18212c"
-        sectionSize={1}
-        sectionThickness={0.72}
-        sectionColor="#293544"
-        fadeDistance={13}
-        fadeStrength={1.25}
-        infiniteGrid
-      />
-      <ContactShadows position={[0, 0.012, 0]} opacity={0.34} scale={10.5} blur={2.4} far={4.5} resolution={256} />
-
-      <Suspense fallback={<WireframeLoader />}>
-        <LazyCarAssembly
-          selectedCar={selectedCar}
-          activeZone={activeZone}
-          zonePulseKey={zonePulseKey}
-          showcaseKey={showcaseKey}
-          paintColor={paintColor}
-          onZoneSelect={onZoneSelect}
-        />
-      </Suspense>
-      <CameraRig activeZone={activeZone} />
-    </>
-  );
+function StudioLighting({ mobile }: { mobile: boolean }) {
+  return <>
+    <color attach="background" args={['#080f1d']} />
+    <ambientLight intensity={0.35} />
+    <hemisphereLight intensity={0.7} color="#d8e6ff" groundColor="#131c2a" />
+    <directionalLight position={[3, 6, -4]} color="#fff5e9" intensity={2.4} />
+    <directionalLight position={[-4, 2, 3]} color="#6da7ff" intensity={1.6} />
+    <Environment resolution={mobile ? 128 : 256} frames={1}>
+      <Lightformer form="rect" intensity={4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[5, 3, 1]} color="#f2f6ff" />
+      <Lightformer form="rect" intensity={3} position={[4, 2, -1]} rotation={[0, -Math.PI / 2, 0]} scale={[5, 1.6, 1]} color="#e4eeff" />
+      <Lightformer form="rect" intensity={2.5} position={[-4, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[5, 1, 1]} color="#8ebaff" />
+      <Lightformer form="rect" intensity={3} position={[0, 2, 5]} rotation={[0, Math.PI, 0]} scale={[4, 2, 1]} color="#d7e6ff" />
+    </Environment>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]}>
+      <planeGeometry args={[200, 200]} /><meshStandardMaterial color="#080f1d" roughness={0.8} metalness={0.15} />
+    </mesh>
+    <ContactShadows position={[0, 0.005, 0]} opacity={0.72} scale={9} blur={2.5} far={3}
+      resolution={mobile ? 256 : 512} frames={1} color="#00040a" />
+  </>;
 }
 
-function TwoDimensionalFallback({ selectedCar }: { selectedCar: SelectedCar | null }) {
-  const vehicleName = selectedCar?.modelName
-    ? `${selectedCar.brandName || ''} ${selectedCar.modelName}`.trim()
-    : 'AvtoPoisk vehicle assembly';
-
-  return (
-    <div className="absolute inset-0 grid place-items-center overflow-hidden bg-[#07080B]">
-      <div className="absolute inset-0 opacity-70" style={{ backgroundImage: 'linear-gradient(rgba(65,78,95,.11) 1px, transparent 1px), linear-gradient(90deg, rgba(65,78,95,.11) 1px, transparent 1px)', backgroundSize: '42px 42px' }} />
-      <div className="relative z-10 flex w-full max-w-3xl flex-col items-center px-8 pb-24 pt-48 text-center sm:pt-52">
-        <svg viewBox="0 0 880 360" className="w-full max-w-2xl" role="img" aria-label={`Technical vehicle drawing: ${vehicleName}`}>
-          <path d="M106 242 129 205 235 176 305 98 531 89 625 151 742 181 777 226 768 248H121Z" fill="#111820" stroke="#657386" strokeWidth="2" />
-          <path d="m272 174 55-65 91-4 3 69m30-72 72 0 75 70m-354 4H650" fill="none" stroke="#526174" strokeWidth="2" />
-          <path d="m140 208 90-23m394-5 103 30M116 239h657" fill="none" stroke="#334254" strokeWidth="2" />
-          <path d="m119 235 20-23 48-2m504 1 54 6 24 20" fill="none" stroke="#EA580C" strokeWidth="3" />
-          <circle cx="252" cy="247" r="44" fill="#07080B" stroke="#94a3b8" strokeWidth="3" />
-          <circle cx="252" cy="247" r="23" fill="none" stroke="#516071" strokeWidth="3" />
-          <circle cx="252" cy="247" r="7" fill="#EA580C" />
-          <circle cx="660" cy="247" r="44" fill="#07080B" stroke="#94a3b8" strokeWidth="3" />
-          <circle cx="660" cy="247" r="23" fill="none" stroke="#516071" strokeWidth="3" />
-          <circle cx="660" cy="247" r="7" fill="#EA580C" />
-          <path d="m147 218 35-4m526-2 33 9" stroke="#f8fafc" strokeWidth="5" />
-        </svg>
-        <p className="mt-5 font-mono text-[10px] tracking-[0.2em] text-slate-500">2D TECHNICAL VIEW · WEBGL UNAVAILABLE</p>
-        <p className="mt-2 text-sm font-medium text-slate-300">{vehicleName}</p>
-        <p className="mt-1 max-w-md text-xs leading-5 text-slate-500">The live catalog and part filters are still available in this schematic view.</p>
-      </div>
+function LoadingView() {
+  return <div role="status" className="absolute inset-0 z-20 grid place-items-center bg-[#080f1d]">
+    <div className="flex flex-col items-center gap-4 text-center">
+      <LoaderCircle size={32} className="animate-spin text-blue-400 motion-reduce:animate-none" aria-hidden="true" />
+      <p className="text-sm font-semibold text-slate-200">3D avtomobil yuklanmoqda…</p>
+      <p className="max-w-xs px-4 text-xs leading-5 text-slate-400">Birinchi ochishda model yuklanadi. Keyingi safar brauzer keshidan foydalaniladi.</p>
     </div>
-  );
+  </div>;
 }
 
-function canCreateWebGLContext() {
-  try {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!context) return false;
-    context.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function SpatialConfigurator(props: SpatialConfiguratorProps) {
-  const [webglAvailable, setWebglAvailable] = useState<boolean | null>(null);
+export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfiguratorProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [mobile, setMobile] = useState(true);
+  const [visible, setVisible] = useState(true);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [showHotspots, setShowHotspots] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
+  const [zoom, setZoom] = useState<{ key: number; direction: 'in' | 'out' }>({ key: 0, direction: 'in' });
+  const active = visible && pageVisible;
+  const modelReady = useCallback(() => setReady(true), []);
+  const modelFailed = useCallback(() => setFailure('3D modelni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.'), []);
+  const contextLost = useCallback(() => setFailure('Qurilma 3D ko‘rinishni to‘xtatdi. Uni qayta ochishingiz yoki toifalardan foydalanishingiz mumkin.'), []);
+  const stopRotation = useCallback(() => setAutoRotate(false), []);
 
   useEffect(() => {
-    setWebglAvailable(canCreateWebGLContext());
+    const media = window.matchMedia('(max-width: 767px)');
+    const resize = () => setMobile(media.matches);
+    const visibility = () => setPageVisible(document.visibilityState === 'visible');
+    resize(); visibility();
+    media.addEventListener('change', resize);
+    document.addEventListener('visibilitychange', visibility);
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.05 });
+    if (container.current) observer.observe(container.current);
+    return () => { media.removeEventListener('change', resize); document.removeEventListener('visibilitychange', visibility); observer.disconnect(); };
   }, []);
 
-  const fallback = <TwoDimensionalFallback selectedCar={props.selectedCar} />;
+  useEffect(() => {
+    if (ready || failure) return;
+    const timer = window.setTimeout(() => setFailure('Modelni yuklash kutilganidan uzoq davom etdi. Qayta urinib ko‘ring yoki pastdagi toifani tanlang.'), 45000);
+    return () => window.clearTimeout(timer);
+  }, [ready, failure, attempt]);
 
-  return (
-    <section aria-label="3D avtomobil ehtiyot qismlari konfiguratori" className="relative mx-auto h-[min(88vh,960px)] min-h-[700px] w-full max-w-[1920px] overflow-hidden border-y border-white/10 bg-[#07080B] text-white sm:min-h-[760px] lg:border-x">
-      <div className="absolute inset-0">
-        {webglAvailable === null ? (
-          <div className="absolute inset-0 grid place-items-center bg-[#07080B]">
-            <div className="font-mono text-[9px] tracking-[0.2em] text-slate-600">INITIALIZING SPATIAL STUDIO</div>
-          </div>
-        ) : webglAvailable ? (
-          <SceneErrorBoundary fallback={fallback}>
-            <Canvas
-              shadows
-              dpr={[1, 1.4]}
-              camera={{ position: [4.4, 2.35, 6.5], fov: 37, near: 0.1, far: 60 }}
-              gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
-              performance={{ min: 0.55 }}
-            >
-              <StudioScene
-                selectedCar={props.selectedCar}
-                activeZone={props.activeZone}
-                zonePulseKey={props.zonePulseKey}
-                showcaseKey={props.showcaseKey}
-                paintColor={props.paintColor}
-                onZoneSelect={props.onZoneSelect}
-              />
-            </Canvas>
-          </SceneErrorBoundary>
-        ) : fallback}
-      </div>
+  const retry = () => {
+    useGLTF.clear(VEHICLE_MODEL_URL);
+    setFailure(''); setReady(false); setAutoRotate(false); setAttempt(value => value + 1);
+  };
+  const controlClass = 'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded border border-slate-600/70 bg-slate-900/90 px-2.5 text-xs font-semibold text-slate-200 hover:border-blue-400 hover:text-white focus-visible:outline-blue-300 disabled:cursor-not-allowed disabled:opacity-40';
 
-      <ConfiguratorHUD
-        selectedCar={props.selectedCar}
-        onCarSelect={props.onCarSelect}
-        searchQuery={props.searchQuery}
-        onQueryChange={props.onQueryChange}
-        onSearchSubmit={props.onSearchSubmit}
-        searchInputRef={props.searchInputRef}
-        fileInputRef={props.fileInputRef}
-        onImageSearch={props.onImageSearch}
-        isAnalyzingImage={props.isAnalyzingImage}
-        imageAnalysisNote={props.imageAnalysisNote}
-        suggestions={props.suggestions}
-        isAutocompleteOpen={props.isAutocompleteOpen}
-        onAutocompleteOpenChange={props.onAutocompleteOpenChange}
-        onSuggestionSelect={props.onSuggestionSelect}
-        activeZone={props.activeZone}
-        onZoneSelect={props.onZoneSelect}
-        activeListingsCount={props.activeListingsCount}
-        paintColor={props.paintColor}
-        onPaintChange={props.onPaintChange}
-        onViewResults={props.onViewResults}
-        onCreateRequest={props.onCreateRequest}
-      />
+  return <div ref={container} className="relative isolate overflow-hidden rounded-md border border-slate-700/70 bg-[#080f1d]" data-model-state={failure ? 'error' : ready ? 'ready' : 'loading'}>
+    <div className="relative h-[420px] min-[420px]:h-[480px] sm:h-[540px] lg:h-[600px]" aria-label="Ferrari 458 Italia interaktiv 3D ko‘rinishi">
+      {!failure && <SceneErrorBoundary key={attempt} onError={modelFailed}>
+        <Canvas key={attempt} frameloop={active ? 'demand' : 'never'} dpr={mobile ? 1 : [1, 1.5]}
+          camera={{ position: [4.5, 2.2, -5.6], fov: 38, near: 0.1, far: 80 }}
+          gl={{ antialias: true, powerPreference: 'low-power', alpha: false, toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace }}
+          fallback={<CanvasUnavailable onUnavailable={modelFailed} />}
+          onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
+          <ContextLifecycle onLost={contextLost} />
+          <Suspense fallback={null}>
+            <CarAssembly paintColor={paintColor} showHotspots={showHotspots} onZoneSelect={onZoneSelect} onReady={modelReady} />
+            <StudioLighting mobile={mobile} />
+          </Suspense>
+          <CameraRig autoRotate={autoRotate && active && ready} resetKey={resetKey} zoom={zoom} onInteraction={stopRotation} />
+        </Canvas>
+      </SceneErrorBoundary>}
+      {!ready && !failure && <LoadingView />}
+      {failure && <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-5 text-center">
+        <div className="relative h-40 w-full max-w-sm overflow-hidden rounded-md sm:h-56">
+          <Image src="/images/car-3d/ferrari-studio.png" alt="Ferrari 458 Italia modelining statik ko‘rinishi" fill sizes="384px" className="object-contain" />
+        </div>
+        <p role="alert" className="max-w-md text-sm leading-6 text-slate-200">{failure}</p>
+        <p className="text-xs text-slate-400">Statik ko‘rinish. Ehtiyot qismlar katalogi pastdagi toifalarda ochiladi.</p>
+        <button type="button" onClick={retry} className={`${controlClass} !border-blue-500 !bg-blue-600 !text-white hover:!bg-blue-500`}><RotateCcw size={15} />Qayta yuklash</button>
+      </div>}
+      {ready && !failure && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4">
+        <span className="rounded border border-white/10 bg-slate-950/70 px-2.5 py-1.5 font-mono text-[10px] tabular-nums tracking-wide text-blue-200">FERRARI 458 ITALIA</span>
+        <span className="rounded border border-white/10 bg-slate-950/70 px-2 py-1.5 text-[10px] text-slate-300">360°</span>
+      </div>}
+    </div>
+    <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-slate-700/70 bg-[#0b1424] px-3 py-3 sm:px-4">
+      <p id="studio-instructions" className="text-xs leading-5 text-slate-400">Aylantirish uchun suring · Ikki barmoq bilan yaqinlashtiring · Qismni bosing</p>
+      <div role="group" aria-label="3D ko‘rinishni boshqarish" className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={!ready || !!failure} aria-label="Yaqinlashtirish" title="Yaqinlashtirish" className={controlClass} onClick={() => { stopRotation(); setZoom(value => ({ key: value.key + 1, direction: 'in' })); }}><ZoomIn size={17} /></button>
+        <button type="button" disabled={!ready || !!failure} aria-label="Uzoqlashtirish" title="Uzoqlashtirish" className={controlClass} onClick={() => { stopRotation(); setZoom(value => ({ key: value.key + 1, direction: 'out' })); }}><ZoomOut size={17} /></button>
+        <button type="button" disabled={!ready || !!failure} aria-label="Ko‘rinishni tiklash" title="Ko‘rinishni tiklash" className={controlClass} onClick={() => { stopRotation(); setResetKey(value => value + 1); }}><RotateCcw size={16} /></button>
+        <button type="button" disabled={!ready || !!failure} aria-pressed={autoRotate} className={controlClass} onClick={() => setAutoRotate(value => !value)}>{autoRotate ? <Pause size={15} /> : <Play size={15} />}360°</button>
+        <button type="button" disabled={!ready || !!failure} aria-pressed={showHotspots} className={controlClass} onClick={() => setShowHotspots(value => !value)}><MapPin size={15} />Belgilar</button>
+      </div>
+    </div>
+  </div>;
+}
 
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-[118px] right-5 hidden font-mono text-[8px] tracking-[0.18em] text-slate-600 xl:block">
-        AVT-3D / PROCEDURAL ASSEMBLY / NO EXTERNAL MODEL DEPENDENCIES
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 [writing-mode:vertical-rl] font-mono text-[8px] tracking-[0.22em] text-slate-700 xl:block">
-        INTERACTIVE PART ZONING
-      </div>
-    </section>
-  );
+function CanvasUnavailable({ onUnavailable }: { onUnavailable: () => void }) {
+  useEffect(() => { onUnavailable(); }, [onUnavailable]);
+  return null;
 }

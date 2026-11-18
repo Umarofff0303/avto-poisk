@@ -37,7 +37,14 @@ export async function middleware(req: NextRequest) {
     }
 
     // 2. Anti-Web Scraping: Block automated data harvesting bots on data endpoints
-    const isDataEndpoint = pathname.startsWith('/api/search') || pathname.startsWith('/api/listings');
+    const cronSecret = process.env.CRON_SECRET;
+    const cronHeader = req.headers.get('x-cron-secret') || req.headers.get('authorization')?.replace('Bearer ', '');
+    const isCronAuthorized = Boolean(cronSecret && cronHeader === cronSecret);
+
+    const isDataEndpoint =
+      !isCronAuthorized &&
+      pathname !== '/api/search/sync-queue' &&
+      (pathname === '/api/search' || pathname.startsWith('/api/listings'));
     if (isDataEndpoint && isScraperUserAgent(userAgent)) {
       return new NextResponse(
         JSON.stringify({

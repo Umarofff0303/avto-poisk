@@ -11,6 +11,15 @@ export const PART_ZONES = [
 
 export type PartZoneId = (typeof PART_ZONES)[number]['id'];
 
+/** Only catalog-supported zones may cross the 3D viewer / URL boundary. */
+export function parsePartZone(value: string | null | undefined): PartZoneId {
+  return PART_ZONES.find(zone => zone.id === value)?.id || 'all';
+}
+
+export function catalogZoneHref(value: string | null | undefined): string {
+  return `/?zone=${parsePartZone(value)}#catalog-results`;
+}
+
 /** Seller-entered category labels are freeform, so each zone accepts common catalog terms. */
 export const PART_ZONE_CATEGORY_ALIASES: Record<Exclude<PartZoneId, 'all'>, string[]> = {
   engine: [

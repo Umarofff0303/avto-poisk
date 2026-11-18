@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertCircle, ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { AlertCircle, ChevronDown, Cuboid, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCatalog } from '@/context/CatalogContext';
 import { CarSelector } from '@/components/search/CarSelector';
@@ -10,6 +12,14 @@ import { CategoryIcon } from '@/components/search/CategoryIcon';
 import { ListingCard, type ListingItem } from '@/components/listings/ListingCard';
 import { PartRequestForm } from '@/components/requests/PartRequestForm';
 import { CATALOG_CATEGORIES, LISTING_CONDITIONS, REGIONS, type CatalogCategory } from '@/lib/catalog';
+import { PART_ZONES, parsePartZone, type PartZoneId } from '@/lib/part-zones';
+
+function CatalogZoneSync({ onZoneChange }: { onZoneChange: (zone: PartZoneId) => void }) {
+  const params = useSearchParams();
+  const zone = parsePartZone(params.get('zone'));
+  useEffect(() => { onZoneChange(zone); }, [zone, onZoneChange]);
+  return null;
+}
 
 export default function BuyerHomePage() {
   const { query, setQuery, selectedCar, selectCar } = useCatalog();
@@ -75,14 +85,21 @@ export default function BuyerHomePage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [searchKey, page, retry, pagination.key]);
-  const categoryLabel = CATALOG_CATEGORIES.find(item => item.id === category)?.label;
+  const categoryLabel = PART_ZONES.find(item => item.id === category)?.label;
+  const selectCategory = (zone: PartZoneId) => {
+    setCategory(zone);
+    const url = new URL(window.location.href);
+    if (zone === 'all') url.searchParams.delete('zone');
+    else url.searchParams.set('zone', zone);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  };
   const chips: { id: string; label: ReactNode; remove: () => void; description: string }[] = [];
   if (query.trim()) chips.push({ id: 'query', label: <span className="font-mono tabular-nums">{query.trim()}</span>, description: 'Qidiruvni olib tashlash', remove: () => setQuery('') });
   if (selectedCar) chips.push({
     id: 'car', description: 'Avtomobil filtrini olib tashlash', remove: () => selectCar(null),
     label: <>{selectedCar.brandName} {selectedCar.modelName}{selectedCar.year && <span className="ml-1 font-mono tabular-nums">{selectedCar.year}</span>}{selectedCar.vin && <span className="ml-1 font-mono tabular-nums">· {selectedCar.vin}</span>}</>,
   });
-  if (category !== 'all') chips.push({ id: 'category', label: categoryLabel, description: 'Toifa filtrini olib tashlash', remove: () => setCategory('all') });
+  if (category !== 'all') chips.push({ id: 'category', label: categoryLabel, description: 'Toifa filtrini olib tashlash', remove: () => selectCategory('all') });
   if (condition) chips.push({ id: 'condition', label: LISTING_CONDITIONS[condition].label, description: 'Holat filtrini olib tashlash', remove: () => setCondition('') });
   if (region) chips.push({ id: 'region', label: region, description: 'Hudud filtrini olib tashlash', remove: () => setRegion('') });
   if (minPrice || maxPrice) chips.push({
@@ -91,12 +108,14 @@ export default function BuyerHomePage() {
   });
   if (delivery) chips.push({ id: 'delivery', label: 'Yetkazib berish', description: 'Yetkazib berish filtrini olib tashlash', remove: () => setDelivery(false) });
   const clearFilters = () => {
-    setQuery(''); selectCar(null); setCategory('all'); setCondition(''); setRegion(''); setMinPrice(''); setMaxPrice(''); setDelivery(false);
+    setQuery(''); selectCar(null); selectCategory('all'); setCondition(''); setRegion(''); setMinPrice(''); setMaxPrice(''); setDelivery(false);
   };
   const closeFilters = () => { setShowFilters(false); filterButton.current?.focus(); };
   const listingGrid = 'grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3';
 
-  return <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-start gap-6 px-4 py-6 pb-20 lg:grid-cols-[280px_minmax(0,1fr)]">
+  return <>
+    <Suspense fallback={null}><CatalogZoneSync onZoneChange={setCategory} /></Suspense>
+    <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-start gap-6 px-4 py-6 pb-20 lg:grid-cols-[280px_minmax(0,1fr)]">
     <button ref={filterButton} type="button" onClick={() => setShowFilters(value => !value)}
       aria-expanded={showFilters} aria-controls="catalog-filters"
       className="flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold hover:border-[#CBD5E1] lg:hidden">
@@ -119,7 +138,7 @@ export default function BuyerHomePage() {
         <h2 className="mb-2 text-sm font-bold">Ehtiyot qism toifalari</h2>
         <ul className="space-y-1">
           {CATALOG_CATEGORIES.map(item => <li key={item.id}>
-            <button type="button" aria-pressed={category === item.id} aria-controls="catalog-results" onClick={() => setCategory(item.id)}
+            <button type="button" aria-pressed={category === item.id} aria-controls="catalog-results" onClick={() => selectCategory(item.id)}
               className={`flex min-h-10 w-full items-center gap-2.5 rounded px-2 py-2 text-left text-xs font-semibold transition-colors ${category === item.id ? 'bg-orange-50 text-[#C2410C]' : 'text-muted hover:bg-slate-50 hover:text-foreground'}`}>
               <CategoryIcon category={item.id} className="h-6 w-6 shrink-0" /><span>{item.label}</span>
             </button>
@@ -154,7 +173,10 @@ export default function BuyerHomePage() {
 
     <div className="min-w-0">
       <section id="catalog-search" tabIndex={-1} aria-labelledby="catalog-search-title" className="scroll-mt-24 rounded-md border border-slate-200 bg-white p-4 sm:p-5">
-        <h1 id="catalog-search-title" className="mb-3 flex items-center gap-2 font-display text-xl font-bold tracking-tight"><Search size={20} className="text-primary" aria-hidden="true" />Ehtiyot qismlar katalogi</h1>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h1 id="catalog-search-title" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight"><Search size={20} className="text-primary" aria-hidden="true" />Ehtiyot qismlar katalogi</h1>
+          <Link href="/garage" prefetch={false} className="inline-flex h-9 items-center gap-2 rounded border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:border-blue-300 hover:bg-blue-100"><Cuboid size={16} aria-hidden="true" />3D garaj</Link>
+        </div>
         <CatalogSearch />
         {chips.length > 0 && <div aria-label="Tanlangan filtrlar" className="mt-4 flex flex-wrap gap-2">
           {chips.map(chip => <button key={chip.id} type="button" onClick={chip.remove}
@@ -185,5 +207,6 @@ export default function BuyerHomePage() {
         <PartRequestForm key={`${selectedCar?.modelId || ''}:${selectedCar?.year || ''}:${debouncedQuery}`} compact initialQuery={debouncedQuery} initialCar={selectedCar} />
       </section>
     </div>
-  </div>;
+  </div>
+  </>;
 }
