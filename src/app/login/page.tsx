@@ -270,11 +270,12 @@ function LoginForm() {
                 <input
                   type="text"
                   required
+                  autoFocus
                   maxLength={6}
                   placeholder="123456"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-center text-lg font-bold tracking-widest text-slate-900 placeholder-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-center text-2xl font-mono font-bold tracking-[0.3em] text-slate-900 placeholder:tracking-normal placeholder-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>

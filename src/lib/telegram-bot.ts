@@ -317,6 +317,18 @@ bot.on('message:text', async (ctx, next) => {
   }
 });
 
+// 4. Photo and media handler: guides user to Mini App or confirms receipt
+bot.on(['message:photo', 'message:document'], async (ctx) => {
+  await ctx.reply(
+    `📷 <b>Rasmingiz qabul qilindi!</b>\n\n` +
+      `Ushbu ehtiyot qismini qidirish, e’lon berish yoki rasmli so‘rov qoldirish uchun quyidagi tugma orqali AvtoPoisk Mini App-ni oching:`,
+    {
+      parse_mode: 'HTML',
+      reply_markup: new InlineKeyboard().webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL),
+    }
+  );
+});
+
 export interface PartRequestNotificationParams {
   sellerTelegramId: bigint | string | number;
   requestId: string;
