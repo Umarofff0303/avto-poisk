@@ -46,6 +46,7 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY || secrets.AWS_SSH_KEY }}
           port: ${{ secrets.AWS_PORT || 22 }}
           script_stop: true
+          command_timeout: 30m
           script: |
             cd /home/ubuntu/avto-poisk
             git pull origin main
