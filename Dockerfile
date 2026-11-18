@@ -2,7 +2,7 @@
 # 1. Base image
 # ----------------------------------------------------
 FROM node:20-alpine AS base
-RUN apk add --no-cache libc6-compat openssl
+RUN apk add --no-cache libc6-compat openssl wget
 WORKDIR /app
 
 # ----------------------------------------------------
@@ -27,6 +27,7 @@ RUN npx prisma generate
 # Environment variables for build time
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+ENV NODE_OPTIONS="--max-old-space-size=2048"
 
 # Build Next.js with standalone output
 RUN npm run build
@@ -38,6 +39,7 @@ FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV NODE_OPTIONS="--max-old-space-size=2048"
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
@@ -66,6 +68,9 @@ FROM base AS migrator
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY prisma ./prisma/
+COPY scripts ./scripts/
+COPY src ./src/
 COPY package.json ./
+COPY tsconfig.json ./
 
 CMD ["npx", "prisma", "migrate", "deploy"]
