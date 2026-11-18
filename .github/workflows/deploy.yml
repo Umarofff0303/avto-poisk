@@ -1,4 +1,4 @@
-name: Production Deployment to AWS
+name: Production CI & Auto-Deployment to AWS EC2
 
 on:
   push:
@@ -6,39 +6,67 @@ on:
       - main
 
 jobs:
-  deploy:
-    name: Deploy to AWS EC2 / Lightsail
+  test:
+    name: Run TypeCheck & Unit Tests
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Execute remote SSH deployment commands
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Generate Prisma Client
+        env:
+          DATABASE_URL: "postgresql://mock:mock@localhost:5432/mock?schema=public"
+        run: npx prisma generate
+
+      - name: TypeCheck (tsc)
+        run: npx tsc --noEmit
+
+      - name: Run Vitest Suite
+        run: npm test
+
+  deploy:
+    name: Auto-Deploy to AWS EC2
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Execute Remote SSH Deployment on EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.AWS_HOST }}
-          username: ${{ secrets.AWS_USERNAME || 'ubuntu' }}
-          key: ${{ secrets.AWS_SSH_KEY }}
+          host: ${{ secrets.EC2_HOST || secrets.AWS_HOST }}
+          username: ${{ secrets.EC2_USER || secrets.AWS_USERNAME || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY || secrets.AWS_SSH_KEY }}
           port: ${{ secrets.AWS_PORT || 22 }}
           script_stop: true
           script: |
-            echo "🚀 Starting AvtoPoisk deployment on AWS..."
-            cd /home/ubuntu/avtopoisk || (echo "Directory not found, cloning..." && git clone https://github.com/${{ github.repository }}.git /home/ubuntu/avtopoisk && cd /home/ubuntu/avtopoisk)
+            echo "🚀 [$(date)] AvtoPoisk avtomatik yangilash boshlandi..."
+            cd /home/ubuntu/avto-poisk
 
-            # 1. Pull latest commit from main
-            git fetch --all
-            git reset --hard origin/main
+            # 1. Pull latest commits from GitHub main
+            echo "📥 GitHub main tarmog'idan eng so'nggi kod olinmoqda..."
+            git pull origin main
 
-            # 2. Rebuild and launch production docker containers
-            docker compose -f docker-compose.prod.yml up -d --build
+            # 2. Rebuild app container
+            echo "🔨 Yangilangan kod bilan Docker konteyneri qurilmoqda..."
+            docker compose -f docker-compose.prod.yml build app
 
-            # 3. Execute Prisma database schema migrations
-            echo "📦 Running Prisma migrations..."
-            docker compose -f docker-compose.prod.yml exec -T app npx prisma migrate deploy
+            # 3. Zero-downtime recreate app container (DB va Redis o'chirilmaydi)
+            echo "🔄 Konteyner qayta ishga tushirilmoqda..."
+            docker compose -f docker-compose.prod.yml up -d --no-deps app
 
-            # 4. Cleanup old dangling images
+            # 4. Clean up dangling images
             docker image prune -f
 
-            echo "✅ AvtoPoisk deployment completed successfully!"
-
+            # 5. Verify health
+            echo "🩺 Jonli holat tekshirilmoqda..."
+            curl -fsS http://127.0.0.1:3000/api/health
+            echo ""
+            echo "✅ [$(date)] AWS EC2 serverida yangilanish muvaffaqiyatli yakunlandi!"
