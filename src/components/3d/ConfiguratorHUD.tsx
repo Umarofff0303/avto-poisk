@@ -48,10 +48,12 @@ interface ConfiguratorHUDProps {
 const ZONE_ICONS: Record<PartZoneId, typeof CircleDot> = {
   all: CircleDot,
   engine: Cog,
+  chassis: Cog,
+  oil_filters: Cog,
   wheels: Disc3,
   brakes: CircleDot,
   body: PanelsTopLeft,
-  lights: Lightbulb,
+  electrics: Lightbulb,
 };
 
 const PAINT_FINISHES = [

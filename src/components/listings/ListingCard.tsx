@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Check, Copy, MapPin, Package, Phone, Send } from 'lucide-react';
+import { Check, Copy, MapPin, Package, Phone, Send, Truck } from 'lucide-react';
+import { LISTING_CONDITIONS, sellerTelegramLink } from '@/lib/catalog';
+import { telegramWebApp } from '@/context/TelegramContext';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 
 export interface ListingItem {
@@ -20,183 +22,228 @@ export interface ListingItem {
   sellerRating?: number;
   carModels?: string[];
   contactClicks?: number;
+  deliveryAvailable?: boolean;
+  deliveryDetails?: string | null;
+  location?: string | null;
 }
 
 interface ListingCardProps {
   listing: ListingItem;
   featured?: boolean;
+  eager?: boolean;
 }
 
-const CONDITION_LABELS: Record<ListingItem['condition'], { label: string; className: string }> = {
-  NEW: { label: 'YANGI', className: 'border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' },
-  USED: { label: 'ISHLANGAN', className: 'border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400' },
-  ORIGINAL: { label: 'ORIGINAL', className: 'border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300' },
-  ANALOG: { label: 'ANALOG', className: 'border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400' },
-};
-
-export function ListingCard({ listing, featured = false }: ListingCardProps) {
-  const [contactData, setContactData] = useState<{
-    phone?: string | null;
-    telegramUsername?: string | null;
-  } | null>(null);
-  const [loadingAction, setLoadingAction] = useState<'phone' | 'telegram' | null>(null);
+export function ListingCard({ listing, featured = false, eager = false }: ListingCardProps) {
   const [copied, setCopied] = useState(false);
+  const [revealedPhone, setRevealedPhone] = useState<string | null>(null);
+  const [isLoadingContact, setIsLoadingContact] = useState(false);
 
-  const primaryImage = listing.images?.[0];
-  const conditionInfo = CONDITION_LABELS[listing.condition] || CONDITION_LABELS.NEW;
+  const [error, setError] = useState('');
+  const [imageError, setImageError] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  const primaryImage = imageError ? null : listing.images?.[0];
 
-  const handleContact = async (channel: 'phone' | 'telegram') => {
-    setLoadingAction(channel);
-    try {
-      const res = await fetch(`/api/listings/${listing.id}/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ channel }),
-      });
+  const info = LISTING_CONDITIONS[listing.condition] || LISTING_CONDITIONS.NEW;
+  const conditionBadge = { label: info.label, className: info.tone };
 
-      if (res.ok) {
-        const data = await res.json();
-        setContactData(data.seller);
-
-        if (channel === 'phone' && data.seller.phone) {
-          window.location.href = `tel:${data.seller.phone}`;
-        } else if (channel === 'telegram') {
-          if (data.seller.telegramUsername) {
-            const cleanUser = data.seller.telegramUsername.replace(/^@/, '');
-            window.open(`https://t.me/${cleanUser}`, '_blank', 'noopener,noreferrer');
-          } else if (data.seller.phone) {
-            window.open(`https://t.me/+${data.seller.phone.replace(/\D/g, '')}`, '_blank', 'noopener,noreferrer');
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Contact error:', error);
-    } finally {
-      setLoadingAction(null);
-    }
-  };
-
-  const copyOem = async () => {
+  // 2. OEM kod nusxalash
+  const copyOem = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (!listing.oemNumber) return;
     try {
       await navigator.clipboard.writeText(listing.oemNumber);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
-    } catch (error) {
-      console.error('Could not copy OEM code:', error);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Nusxalash ishlamadi. OEM kodini belgilab nusxalang.');
     }
   };
 
-  return (
-    <article className={`group flex min-w-0 flex-col rounded-md border border-zinc-200/80 bg-white p-3.5 transition-colors duration-150 hover:border-zinc-400 dark:border-zinc-800 dark:bg-[#121215] dark:hover:border-zinc-600 sm:p-4 ${featured ? 'md:col-span-2' : ''}`}>
-      <div className="flex min-w-0 gap-3.5">
-        <Link
-          href={`/listings/${listing.id}`}
-          aria-label={`${listing.title} tafsilotlarini ochish`}
-          className={`relative block shrink-0 overflow-hidden rounded-sm border border-zinc-200/80 bg-zinc-100 dark:border-zinc-800 dark:bg-[#09090b] ${featured ? 'h-24 w-24 sm:h-32 sm:w-36' : 'h-20 w-20 sm:h-24 sm:w-24'}`}
-        >
-          {primaryImage ? (
-            <Image
-              src={primaryImage}
-              alt={listing.title}
-              fill
-              sizes={featured ? '144px' : '96px'}
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              loading="lazy"
-            />
-          ) : (
-            <span className="flex h-full items-center justify-center text-zinc-400 dark:text-zinc-700" aria-hidden="true"><Package className="h-8 w-8" strokeWidth={1} /></span>
-          )}
-        </Link>
+  // 3. Ikki bosqichli aloqa: Qo'ng'iroq qilish & Telegram
+  const handlePhoneCall = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isLoadingContact) return;
+    setError('');
+    if (revealedPhone) { window.location.href = `tel:${revealedPhone.replace(/[^+\d]/g, '')}`; return; }
+    setIsLoadingContact(true);
+    try {
+      const res = await fetch(`/api/listings/${listing.id}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: 'phone' }),
+      });
+      if (!res.ok) throw new Error('Aloqa ma’lumotlarini yuklab bo‘lmadi.');
+      if (res.ok) {
+        const data = await res.json();
+        const phone = data.seller?.phone;
+        if (phone) {
+          setRevealedPhone(phone);
+        } else {
+          setError('Sotuvchi telefonini ko‘rsatmagan. Telegram orqali bog‘laning.');
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Aloqa ma’lumotlari yuklanmadi.');
+    } finally {
+      setIsLoadingContact(false);
+    }
+  };
 
-        <div className="min-w-0 flex-1">
-          <div className="mb-1.5 flex items-center">
-            <span className={`rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wider ${conditionInfo.className}`}>
-              {conditionInfo.label}
-            </span>
-          </div>
-          <Link href={`/listings/${listing.id}`} className="group/title block">
-            <h3 className="line-clamp-2 font-display text-sm font-semibold leading-5 tracking-display text-zinc-900 transition-colors group-hover/title:text-zinc-600 dark:text-zinc-100 dark:group-hover/title:text-white sm:text-[15px]">
-              {listing.title}
-            </h3>
+  const handleTelegramChat = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isLoadingContact) return;
+    setIsLoadingContact(true); setError('');
+    const tg = telegramWebApp();
+    const popup = !tg?.initData ? window.open('about:blank', '_blank') : null;
+    if (popup) popup.opener = null;
+    try {
+      const response = await fetch(`/api/listings/${listing.id}/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: 'telegram' }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || data.error || 'Aloqa ma’lumotlari yuklanmadi.');
+      const link = sellerTelegramLink(data.seller, listing.title, listing.oemNumber);
+      if (!link) throw new Error('Sotuvchining Telegram manzili ko‘rsatilmagan.');
+      if (tg?.initData && tg.openTelegramLink) tg.openTelegramLink(link);
+      else if (popup) popup.location.replace(link);
+      else window.location.assign(link);
+    } catch (failure) {
+      popup?.close(); setError(failure instanceof Error ? failure.message : 'Bog‘lanib bo‘lmadi.');
+    } finally { setIsLoadingContact(false); }
+  };
+
+  return (
+    <article
+      className={`group flex min-w-0 flex-col justify-between rounded border border-border bg-white p-3 transition-colors duration-150 hover:border-[#CBD5E1] ${
+        featured ? 'md:col-span-2' : ''
+      }`}
+    >
+      <div>
+        {/* Top Badges: Condition + Delivery */}
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold ${conditionBadge.className}`}
+          >
+            {conditionBadge.label}
+          </span>
+
+
+        </div>
+
+        {/* Image & Title Block */}
+        <div className="flex gap-2.5">
+          <Link
+            href={`/listings/${listing.id}`}
+            aria-label={`${listing.title} tafsilotlarini ochish`}
+            className="relative block h-[76px] w-[76px] shrink-0 overflow-hidden rounded border border-border bg-gray-50"
+          >
+            {primaryImage ? (
+              <Image
+                src={primaryImage}
+                alt={listing.title}
+                fill
+                sizes="76px"
+                className="object-contain p-1"
+                priority={eager}
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <span className="flex h-full items-center justify-center text-zinc-600">
+                <Package className="h-8 w-8" strokeWidth={1.2} />
+              </span>
+            )}
           </Link>
 
-          {listing.oemNumber ? (
-            <div className="mt-2 min-w-0">
-              <button
-                type="button"
-                onClick={copyOem}
-                title="OEM kodini nusxalash"
-                aria-label="OEM kodini nusxalash"
-                className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded border border-zinc-200 bg-zinc-100 px-2 py-0.5 font-mono text-xs tracking-wider text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
-              >
-                <span className="truncate uppercase">{listing.oemNumber}</span>
-                {copied ? <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3 w-3 shrink-0" />}
-              </button>
-            </div>
-          ) : (
-            <div className="mt-2 font-mono text-[9px] tracking-wide text-zinc-500 dark:text-zinc-600">OEM KODI KO‘RSATILMAGAN</div>
-          )}
+          <div className="min-w-0 flex-1">
+            <Link href={`/listings/${listing.id}`} className="group/title block">
+              <h3 className="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground group-hover/title:text-[#c2410c]">
+                {listing.title}
+              </h3>
+            </Link>
+
+            {/* OEM Kod: 1 bosishda nusxalash */}
+            {listing.oemNumber ? (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={copyOem}
+                  title="OEM kodini nusxalash"
+                  aria-label="OEM kodini nusxalash"
+                  aria-live="polite"
+                  className="inline-flex max-w-full items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-muted hover:bg-gray-200"
+                >
+                  <span className="truncate uppercase font-semibold">{listing.oemNumber}</span>
+                  {copied ? (
+                    <span className="flex items-center gap-1 text-emerald-700 font-semibold">
+                      <Check className="h-3 w-3 shrink-0" />
+                      <span className="text-[10px]">Nusxalandi!</span>
+                    </span>
+                  ) : (
+                    <Copy className="h-3 w-3 shrink-0 text-muted" />
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2 font-mono tabular-nums text-[10px] text-zinc-600">OEM KODI YO‘Q</div>
+            )}
+
+            {/* Mos modellar */}
+            {listing.carModels && listing.carModels.length > 0 && (
+              <div className="mt-2 truncate text-[11px] text-muted">
+                <span className="text-muted">Mos: </span>
+                {listing.carModels.slice(0, 3).join(', ')}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Narx & Hudud */}
+        <div className="mt-2.5 border-t border-border pt-2">
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-muted">Narxi</div>
+            <PriceDisplay
+              priceUzs={listing.priceUzs}
+              priceUsd={listing.priceUsd}
+              showSecondary
+              className="font-mono text-[17px] font-semibold tabular-nums text-foreground"
+              secondaryClassName="ml-1.5 font-mono tabular-nums text-[10px] text-muted"
+            />
+          </div>
+
+          <div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+            <MapPin className="h-3 w-3 text-muted shrink-0" />
+            <span className="truncate" title={[listing.region, listing.location].filter(Boolean).join(', ')}>{[listing.region, listing.location].filter(Boolean).join(', ') || 'Hudud ko‘rsatilmagan'}</span>
+          </div>
         </div>
       </div>
 
-      <div className={`mt-3 grid grid-cols-1 gap-2.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-800 ${featured ? 'sm:grid-cols-[1.1fr_1fr]' : ''}`}>
-        <div>
-          <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Narx</div>
-          <PriceDisplay
-            priceUzs={listing.priceUzs}
-            priceUsd={listing.priceUsd}
-            showSecondary
-            className="mt-0.5 font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100"
-            secondaryClassName="ml-2 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-500"
-          />
-        </div>
-
-        <div className={`flex min-w-0 items-end justify-between gap-3 ${featured ? 'sm:border-l sm:border-zinc-200/80 sm:pl-4 dark:sm:border-zinc-800' : ''}`}>
-          <div className="min-w-0">
-            <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Sotuvchi</div>
-            <p className="mt-0.5 truncate text-[11px] font-medium text-zinc-700 dark:text-zinc-300">{listing.sellerName || 'Sotuvchi'}</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-500">
-            <MapPin className="h-3 w-3 text-zinc-400 dark:text-zinc-600" />
-            <span className="max-w-[110px] truncate">{listing.region || 'O‘zbekiston'}</span>
-          </div>
-        </div>
-      </div>
-
-      {listing.carModels?.length ? (
-        <div className="mt-2.5 border-t border-zinc-200/80 pt-2.5 dark:border-zinc-800">
-          <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-600">Mos avtomobillar</div>
-          <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-600 dark:text-zinc-400">{listing.carModels.join(' · ')}</p>
-        </div>
-      ) : null}
-
-      <div className="mt-3 flex items-center gap-2 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
-        <Link
-          href={`/listings/${listing.id}`}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-sm border border-zinc-300 bg-zinc-100 px-2 text-[10px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
-        >
-          TMA da ochish <ArrowUpRight className="h-3 w-3" />
-        </Link>
+      <p className="mt-1 truncate text-[11px] text-muted">{listing.sellerName || 'Sotuvchi'}</p>
+      {listing.deliveryAvailable && <p className="mt-1 flex items-center gap-1 text-[10px] text-emerald-800"><Truck size={12} /><span className="truncate">{listing.deliveryDetails || 'Viloyatlarga yetkazib berish bor'}</span></p>}
+      {/* Ikki bosqichli Aloqa tugmalari */}
+      <div className="mt-2.5 flex gap-1.5 border-t border-border pt-2.5">
         <button
           type="button"
-          disabled={loadingAction !== null}
-          onClick={() => handleContact('phone')}
-          aria-label="Sotuvchiga qo‘ng‘iroq qilish"
-          className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-sm border border-zinc-200 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+          onClick={handlePhoneCall}
+          disabled={isLoadingContact}
+          className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded border border-[#ea580c] bg-[#ea580c] px-1 text-[11px] font-bold text-white hover:bg-[#c2410c] disabled:opacity-50"
         >
-          <Phone className="h-3.5 w-3.5" />
+          <Phone className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{revealedPhone ? revealedPhone : 'Qo‘ng‘iroq qilish'}</span>
         </button>
+
         <button
           type="button"
-          disabled={loadingAction !== null}
-          onClick={() => handleContact('telegram')}
-          aria-label={contactData?.telegramUsername ? `Telegram: ${contactData.telegramUsername}` : 'Sotuvchi bilan Telegram orqali bog‘lanish'}
-          className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-sm border border-zinc-200 text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+          onClick={handleTelegramChat}
+          disabled={isLoadingContact}
+          className="flex h-9 shrink-0 items-center justify-center gap-1 rounded border border-border px-2 text-[11px] font-medium text-muted hover:bg-gray-50 disabled:opacity-50"
         >
-          <Send className="h-3.5 w-3.5" />
+          <Send className="h-3.5 w-3.5 shrink-0" />
+          <span>Telegram</span>
         </button>
       </div>
+      {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </article>
   );
 }

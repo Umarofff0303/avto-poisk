@@ -8,6 +8,7 @@
 
 # next.js
 /.next/
+/.next-catalog-check/
 /out/
 
 # production
@@ -44,3 +45,7 @@ next-env.d.ts
 # Database backups
 /backups/*
 !/backups/.gitkeep
+
+# tmp
+/tmp/
+tmp/

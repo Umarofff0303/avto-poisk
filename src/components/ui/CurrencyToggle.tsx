@@ -1,48 +1,8 @@
 'use client';
-
-import React from 'react';
 import { useCurrency } from '@/context/CurrencyContext';
-
-interface CurrencyToggleProps {
-  className?: string;
-}
-
-export function CurrencyToggle({ className = '' }: CurrencyToggleProps) {
+export function CurrencyToggle({ className = '' }: { className?: string }) {
   const { currency, setCurrency } = useCurrency();
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Valyuta tanlash"
-      className={`inline-flex items-center rounded border border-white/[0.08] bg-[#121215] p-0.5 font-mono text-[10px] font-semibold tracking-wide ${className}`}
-    >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={currency === 'UZS'}
-        onClick={() => setCurrency('UZS')}
-        className={`rounded-full px-2.5 py-1 transition-all ${
-          currency === 'UZS'
-            ? 'bg-teal-400 text-zinc-950'
-            : 'text-zinc-500 hover:text-zinc-100'
-        }`}
-      >
-        UZS
-      </button>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={currency === 'USD'}
-        onClick={() => setCurrency('USD')}
-        className={`rounded-full px-2.5 py-1 transition-all ${
-          currency === 'USD'
-            ? 'bg-teal-400 text-zinc-950'
-            : 'text-zinc-500 hover:text-zinc-100'
-        }`}
-      >
-        USD
-      </button>
-    </div>
-  );
+  return <div role="group" aria-label="Valyuta tanlash" className={`inline-flex h-9 shrink-0 items-center rounded-md border border-[#E2E8F0] bg-white p-0.5 ${className}`}>
+    {(['UZS', 'USD'] as const).map(value => <button key={value} type="button" aria-pressed={currency === value} onClick={() => setCurrency(value)} className={`h-full rounded px-1.5 font-mono text-xs font-bold tabular-nums transition-colors sm:px-2.5 ${currency === value ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:bg-slate-100'}`}>{value}</button>)}
+  </div>;
 }
-

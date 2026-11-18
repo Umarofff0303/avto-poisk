@@ -13,11 +13,13 @@ interface CameraRigProps {
 
 const CAMERA_PRESETS: Record<PartZoneId, { position: [number, number, number]; target: [number, number, number] }> = {
   all: { position: [4.4, 2.35, 6.5], target: [0, 0.8, 0] },
+  chassis: { position: [3.2, 1.2, 2.8], target: [0.5, 0.55, 1.12] },
+  oil_filters: { position: [3.3, 4.6, 4.7], target: [0, 0.96, 0.35] },
   engine: { position: [3.3, 4.6, 4.7], target: [0, 0.96, 0.35] },
   wheels: { position: [3.2, 1.2, 2.8], target: [0.5, 0.55, 1.12] },
   brakes: { position: [2.35, 1.05, 2.35], target: [0.5, 0.55, 1.12] },
   body: { position: [3.4, 1.65, 4.1], target: [0, 0.74, 1.45] },
-  lights: { position: [1.8, 1.48, 4.3], target: [0, 0.92, 1.46] },
+  electrics: { position: [1.8, 1.48, 4.3], target: [0, 0.92, 1.46] },
 };
 
 export function CameraRig({ activeZone }: CameraRigProps) {

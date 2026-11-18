@@ -1,187 +1,87 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useSession, signOut } from 'next-auth/react';
-import { User, LogIn, LogOut, Wallet, PlusCircle, Shield, ChevronDown, Send, Store } from 'lucide-react';
+import { signOut } from 'next-auth/react';
+import { ChevronDown, LogOut, Store, User } from 'lucide-react';
+import { useIsTelegram } from '@/context/TelegramContext';
 
-export function UserNav() {
-  const { data: session, status } = useSession();
-  const [isOpen, setIsOpen] = useState(false);
-  const [isTma, setIsTma] = useState(false);
-  const [sellerBalance, setSellerBalance] = useState<number | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+const menuLink = 'block rounded px-3 py-2.5 text-sm text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]';
+const control = 'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded text-sm font-semibold text-[#0F172A] hover:bg-slate-100';
 
-  // Detect TMA environment
+function NavDropdown({ label, icon, children, seller = false }: { label: string; icon: ReactNode; children: ReactNode; seller?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
   useEffect(() => {
-    if (typeof window !== 'undefined' && Boolean((window as any).Telegram?.WebApp?.initData)) {
-      setIsTma(true);
-    }
-  }, []);
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
 
-  // Fetch seller balance if role is SELLER
-  const role = (session?.user as any)?.role || 'BUYER';
-  useEffect(() => {
-    if (role === 'SELLER') {
-      fetch('/api/seller/billing-status')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && typeof data.balanceUzs === 'number') {
-            setSellerBalance(data.balanceUzs);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [role]);
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
+  return <div ref={root} className={seller ? 'relative hidden md:block' : 'relative'}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        trigger.current?.focus();
       }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  if (status === 'loading') {
-    return (
-      <div className="h-8 w-8 animate-pulse border border-white/10 bg-zinc-800" />
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <Link
-        href="/login"
-        className="flex items-center gap-1.5 border border-teal-400/35 bg-teal-400/10 px-3 py-2 text-[11px] font-semibold tracking-wide text-teal-200 transition-colors hover:border-teal-400/60 hover:bg-teal-400/15"
-      >
-        <LogIn className="h-3.5 w-3.5" />
-        <span>Kirish</span>
-      </Link>
-    );
-  }
-
-  const user = session.user as any;
-  const displayName = user.name || user.email?.split('@')[0] || 'Foydalanuvchi';
-
-  return (
-    <div className="relative" ref={menuRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 border border-white/[0.08] bg-[#121215] px-2 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-white/20 hover:bg-[#18181b] sm:px-2.5"
-      >
-        <div className="flex h-5 w-5 items-center justify-center border border-teal-400/35 bg-teal-400/10 text-[10px] font-bold text-teal-200">
-          {displayName[0]?.toUpperCase() || <User className="h-3 w-3" />}
-        </div>
-        <span className="max-w-[100px] truncate">{displayName}</span>
-        <span className="border border-white/[0.08] bg-zinc-900 px-1 py-0.5 font-mono text-[9px] font-semibold text-zinc-500">
-          {role}
-        </span>
-        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-56 border border-white/[0.08] bg-[#121215] py-1.5">
-          <div className="border-b border-white/[0.08] px-3 py-2.5">
-            <p className="truncate text-xs font-semibold text-zinc-100">
-              {displayName}
-            </p>
-            {user.email && (
-              <p className="truncate text-[11px] text-zinc-500">
-                {user.email}
-              </p>
-            )}
-          </div>
-
-          <div className="py-1 text-xs text-zinc-300">
-            {role === 'BUYER' && (
-              <Link
-                href="/seller/register"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 font-semibold text-amber-400 transition-colors hover:bg-white/[0.04]"
-              >
-                <Store className="h-3.5 w-3.5" />
-                <span>Do‘kon ochish (Sotuvchi)</span>
-              </Link>
-            )}
-
-            <Link
-              href="/seller/listings/new"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 px-3 py-2 transition-colors hover:bg-white/[0.04]"
-            >
-              <PlusCircle className="h-3.5 w-3.5 text-teal-300" />
-              <span>E'lon berish</span>
-            </Link>
-
-            <Link
-              href="/seller/import"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2 px-3 py-2 transition-colors hover:bg-white/[0.04]"
-            >
-              <PlusCircle className="h-3.5 w-3.5 text-emerald-400" />
-              <span>CSV/Excel Import</span>
-            </Link>
-
-            <Link
-              href="/seller/wallet"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between px-3 py-2 transition-colors hover:bg-white/[0.04]"
-            >
-              <div className="flex items-center gap-2">
-                <Wallet className="h-3.5 w-3.5 text-teal-300" />
-                <span>Hamyon & Balans</span>
-              </div>
-              {role === 'SELLER' && sellerBalance !== null && (
-                  <span className="font-mono text-[10px] font-semibold tabular-nums text-emerald-400">
-                  {sellerBalance.toLocaleString('uz-UZ')} so‘m
-                </span>
-              )}
-            </Link>
-
-            {role === 'ADMIN' && (
-              <Link
-                href="/admin"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 font-medium text-teal-300 transition-colors hover:bg-white/[0.04]"
-              >
-                <Shield className="h-3.5 w-3.5" />
-                <span>Admin Panel</span>
-              </Link>
-            )}
-
-            {!isTma && user.id && (
-              <a
-                href={`https://t.me/AvtoPoiskapp?start=bind_${user.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sky-400 transition-colors hover:bg-white/[0.04]"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>Telegram Botga ulash</span>
-              </a>
-            )}
-          </div>
-
-          {!isTma && (
-            <div className="border-t border-white/[0.08] pt-1">
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  signOut({ callbackUrl: '/' });
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-xs text-rose-400 transition-colors hover:bg-rose-500/10"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Chiqish</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+    }}>
+    <button type="button" ref={trigger} aria-label={label} aria-expanded={open} aria-controls={id}
+      onClick={() => setOpen(value => !value)} className={`${control} ${seller ? 'px-2' : 'w-8 border border-[#E2E8F0] hover:border-[#CBD5E1] sm:w-auto sm:px-3'}`}>
+      {icon}<span className={seller ? 'hidden lg:inline' : 'hidden sm:inline'}>{label}</span><ChevronDown size={13} aria-hidden="true" className={`hidden md:block ${open ? 'rotate-180' : ''}`} />
+    </button>
+    <div id={id} hidden={!open} onClickCapture={event => {
+      if (event.target instanceof Element && event.target.closest('a')) {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }} className="absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-24px)] rounded border border-[#E2E8F0] bg-white p-1">
+      {open && children}
     </div>
-  );
+  </div>;
+}
+
+function SellerWalletLink() {
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/seller/billing-status', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) return;
+        const { balanceUzs } = await response.json();
+        if (!controller.signal.aborted && typeof balanceUzs === 'number' && Number.isFinite(balanceUzs)) setBalance(balanceUzs);
+      }).catch(() => { /* The wallet remains accessible if the balance is temporarily unavailable. */ });
+    return () => controller.abort();
+  }, []);
+  return <Link href="/seller/wallet" className={menuLink}>Hamyon{balance !== null && <span className="mt-0.5 block font-mono text-xs tabular-nums">{balance.toLocaleString('uz-UZ')} UZS</span>}</Link>;
+}
+
+export function UserNav({ user, role, loading }: { user?: { name?: string | null }; role?: string; loading: boolean }) {
+  const isTma = useIsTelegram();
+  const seller = role === 'SELLER' || role === 'ADMIN';
+  return <>
+    <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
+      {seller ? <>
+        <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
+        <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
+        <Link href="/seller/import" className={menuLink}>Ommaviy yuklash</Link>
+        <SellerWalletLink />
+      </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}
+    </NavDropdown>
+    {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8 animate-pulse rounded bg-slate-100 sm:w-20" />
+      : !user ? <Link href="/login" aria-label="Kirish" className={`${control} w-8 border border-[#E2E8F0] hover:border-[#CBD5E1] sm:w-auto sm:px-3`}><User size={16} aria-hidden="true" /><span className="hidden sm:inline">Kirish</span></Link>
+      : <NavDropdown label="Profil" icon={<User size={16} aria-hidden="true" />}>
+        <div className="mb-1 border-b border-[#E2E8F0] px-3 py-2"><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className="text-xs text-[#475569]">{role === 'ADMIN' ? 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
+        <Link href="/profile" className={menuLink}>Mening profilim</Link>
+        <Link href="/requests" className={menuLink}>So‘rovlarim</Link>
+        {role === 'ADMIN' && <Link href="/admin" className={menuLink}>Admin paneli</Link>}
+        {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E2E8F0] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>}
+      </NavDropdown>}
+  </>;
 }

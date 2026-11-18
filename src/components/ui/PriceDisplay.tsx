@@ -15,8 +15,8 @@ export function PriceDisplay({
   priceUzs,
   priceUsd,
   showSecondary = false,
-  className = 'font-bold text-slate-900 dark:text-white',
-  secondaryClassName = 'text-xs text-slate-500 dark:text-slate-400 ml-1.5',
+  className = 'font-bold text-foreground',
+  secondaryClassName = 'ml-1.5 text-xs text-muted',
 }: PriceDisplayProps) {
   const { currency, formatPrice } = useCurrency();
 
@@ -34,7 +34,7 @@ export function PriceDisplay({
   }
 
   return (
-    <span className="inline-flex items-baseline">
+    <span className="inline-flex flex-wrap items-baseline font-mono tabular-nums">
       <span className={className}>{primaryText}</span>
       {showSecondary && secondaryText && (
         <span className={secondaryClassName}>{secondaryText}</span>

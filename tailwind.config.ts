@@ -21,7 +21,7 @@ const config: Config = {
         },
         primary: {
           DEFAULT: 'var(--accent)',
-          foreground: 'var(--background)',
+          foreground: '#FFFFFF',
         },
         teal: {
           50: '#F5F8EF',
@@ -48,7 +48,7 @@ const config: Config = {
         display: '-0.03em',
       },
       borderRadius: {
-        panel: '1rem',
+        panel: '0.375rem',
       },
       keyframes: {
         'soft-in': {

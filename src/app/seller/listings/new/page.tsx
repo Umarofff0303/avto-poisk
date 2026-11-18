@@ -36,6 +36,9 @@ export default function NewListingPage() {
   const [currency, setCurrency] = useState<'UZS' | 'USD'>('UZS');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
+  const [deliveryAvailable, setDeliveryAvailable] = useState(false);
+  const [deliveryDetails, setDeliveryDetails] = useState('');
+  const [uploading, setUploading] = useState(false);
   const [selectedModelIds, setSelectedModelIds] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]);
 
@@ -165,6 +168,7 @@ export default function NewListingPage() {
       return;
     }
 
+    if (uploading) return;
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/seller/listings', {
@@ -180,6 +184,8 @@ export default function NewListingPage() {
           description: description.trim() || null,
           carModelIds: selectedModelIds,
           images,
+          deliveryAvailable,
+          deliveryDetails: deliveryDetails.trim() || null,
         }),
       });
 
@@ -193,7 +199,7 @@ export default function NewListingPage() {
         throw new Error(errJson.error || 'E‘lonni yaratishda xatolik yuz berdi');
       }
 
-      router.push('/seller/wallet');
+      router.push('/seller/listings');
     } catch (err: any) {
       setErrorMsg(err.message || 'Xatolik yuz berdi');
     } finally {
@@ -403,9 +409,14 @@ export default function NewListingPage() {
           <ImageUploader
             onUploadComplete={(urls) => setImages(urls)}
             maxImages={5}
+            onBusyChange={setUploading}
           />
         </div>
 
+        <div className="rounded border border-gray-300 bg-white p-4">
+          <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={deliveryAvailable} onChange={e => setDeliveryAvailable(e.target.checked)} className="accent-slate-800" />Viloyatlarga yetkazib berish bor</label>
+          {deliveryAvailable && <label className="mt-3 block text-xs text-gray-600">Yetkazib berish usuli<input value={deliveryDetails} onChange={e => setDeliveryDetails(e.target.value)} maxLength={160} placeholder="Masalan: BTS yoki pochta orqali" className="catalog-input mt-1" /></label>}
+        </div>
         {/* Description */}
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">

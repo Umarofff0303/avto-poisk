@@ -1,220 +1,93 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { meiliClient, LISTINGS_INDEX_NAME, isMeiliSearchHealthy } from '@/lib/meilisearch';
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { meiliClient, LISTINGS_INDEX_NAME, isMeiliSearchHealthy, type ListingSearchDoc } from '@/lib/meilisearch';
 import { prisma } from '@/lib/prisma';
 import { normalizeSearchText } from '@/lib/transliteration';
 import { getRedisClient } from '@/lib/redis';
-import { getPartZoneCategoryAliases } from '@/lib/part-zones';
+import { getCatalogCategoryAliases } from '@/lib/catalog';
+import { listingInclude, serializeListing } from '@/lib/listing-data';
+
+const QuerySchema = z.object({
+  q: z.string().trim().max(200).default(''),
+  modelId: z.string().max(100).optional(),
+  year: z.coerce.number().int().min(1950).max(2100).optional(),
+  condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).optional(),
+  region: z.string().max(100).optional(),
+  minPrice: z.coerce.number().finite().min(0).optional(),
+  maxPrice: z.coerce.number().finite().min(0).optional(),
+  currency: z.enum(['UZS', 'USD']).default('UZS'),
+  zone: z.enum(['all', 'engine', 'chassis', 'brakes', 'body', 'electrics', 'oil_filters', 'wheels', 'suspension', 'lights', 'filters']).optional(),
+  delivery: z.enum(['true', 'false']).optional(),
+  sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+  limit: z.coerce.number().int().min(1).max(40).default(24),
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
+  autocomplete: z.enum(['true', 'false']).optional(),
+}).refine(data => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice, { message: 'Minimal narx maksimal narxdan katta bo‘lmasin.' });
 
 export async function GET(req: NextRequest) {
+  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
+  if (!parsed.success) return NextResponse.json({ error: 'INVALID_FILTER', message: parsed.error.issues[0].message }, { status: 400 });
+  const input = parsed.data;
+  const { q, modelId, year, condition, region, minPrice, maxPrice, currency, sort, limit, offset } = input;
+  const query = normalizeSearchText(q);
+  const aliases = getCatalogCategoryAliases(input.zone || null);
+  const priceField = currency === 'USD' ? 'priceUsd' : 'priceUzs';
+  const where: Prisma.ListingWhereInput = {
+    status: 'ACTIVE',
+    ...(modelId ? { compatibleModels: { some: { carModelId: modelId } } } : {}),
+    ...(condition ? { condition } : {}),
+    ...(region ? { seller: { region } } : {}),
+    ...(input.delivery === 'true' ? { deliveryAvailable: true } : {}),
+    ...(minPrice !== undefined || maxPrice !== undefined ? { [priceField]: { gte: minPrice, lte: maxPrice } } : {}),
+    ...(aliases.length ? { AND: [{ OR: aliases.map(category => ({ category: { contains: category, mode: 'insensitive' as const } })) }] } : {}),
+  };
+  // Model-year compatibility is limited to the catalog's supported model years.
+  if (modelId && year) where.compatibleModels = { some: { carModelId: modelId, carModel: { OR: [{ years: { has: year } }, { years: { isEmpty: true } }] } } };
+  const respond = (hits: ReturnType<typeof serializeListing>[], total: number, source: string) => NextResponse.json(input.autocomplete === 'true'
+    ? { suggestions: hits.map(hit => ({ id: hit.id, title: hit.title, oemNumber: hit.oemNumber, priceUzs: hit.priceUzs, priceUsd: hit.priceUsd, carModels: hit.carModels })), source }
+    : { hits, total, source });
   try {
-    const { searchParams } = new URL(req.url);
-    const rawQuery = searchParams.get('q') || '';
-    const query = normalizeSearchText(rawQuery);
-    const modelId = searchParams.get('modelId');
-    const condition = searchParams.get('condition');
-    const region = searchParams.get('region');
-    const minPrice = searchParams.get('minPrice');
-    const maxPrice = searchParams.get('maxPrice');
-    const currency = searchParams.get('currency') || 'UZS';
-    const categoryAliases = getPartZoneCategoryAliases(searchParams.get('zone'));
-    // Anti-scraping & DDoS pagination bounds: clamp limit (1..40) and offset (0..1000)
-    const rawLimit = parseInt(searchParams.get('limit') || '20', 10);
-    const limit = isNaN(rawLimit) ? 20 : Math.min(40, Math.max(1, rawLimit));
-    const rawOffset = parseInt(searchParams.get('offset') || '0', 10);
-    const offset = isNaN(rawOffset) ? 0 : Math.min(1000, Math.max(0, rawOffset));
-    const autocompleteOnly = searchParams.get('autocomplete') === 'true';
-
-    const meiliAvailable = await isMeiliSearchHealthy();
-
-    if (meiliAvailable) {
-      const index = meiliClient.index(LISTINGS_INDEX_NAME);
-
-      // Build Meilisearch filter expression
-      const filters: string[] = ["status = 'ACTIVE'"];
-
-      if (modelId) {
-        filters.push(`carModelIds = '${modelId}'`);
-      }
-      if (condition) {
-        filters.push(`condition = '${condition}'`);
-      }
-      if (region) {
-        filters.push(`region = '${region}'`);
-      }
-      if (categoryAliases.length > 0) {
-        const categoryFilter = categoryAliases
-          .map((category) => `category = '${category.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`)
-          .join(' OR ');
-        filters.push(`(${categoryFilter})`);
-      }
-
-      const priceField = currency === 'USD' ? 'priceUsd' : 'priceUzs';
-      if (minPrice && !isNaN(parseFloat(minPrice))) {
-        filters.push(`${priceField} >= ${parseFloat(minPrice)}`);
-      }
-      if (maxPrice && !isNaN(parseFloat(maxPrice))) {
-        filters.push(`${priceField} <= ${parseFloat(maxPrice)}`);
-      }
-
+    // Default catalog reads directly from the DB. Keyword search retains Meilisearch's synonyms.
+    // New delivery/year filters use Prisma until every deployment has reindexed those attributes.
+    if (q && input.delivery !== 'true' && await isMeiliSearchHealthy()) {
+      const filters = ['status = "ACTIVE"'];
+      if (modelId) filters.push(`carModelIds = ${JSON.stringify(modelId)}`);
+      if (condition) filters.push(`condition = ${JSON.stringify(condition)}`);
+      if (region) filters.push(`region = ${JSON.stringify(region)}`);
+      if (minPrice !== undefined) filters.push(`${priceField} >= ${minPrice}`);
+      if (maxPrice !== undefined) filters.push(`${priceField} <= ${maxPrice}`);
+      if (aliases.length) filters.push(`(${aliases.map(category => `category = ${JSON.stringify(category)}`).join(' OR ')})`);
       try {
-        const searchRes = await index.search(query, {
-          filter: filters.length > 0 ? filters.join(' AND ') : undefined,
-          limit,
-          offset,
-          attributesToHighlight: ['title', 'normalizedTitle', 'oemNumber'],
+        const result = await meiliClient.index(LISTINGS_INDEX_NAME).search<ListingSearchDoc>(query, {
+          filter: filters.join(' AND '), limit, offset,
+          sort: [sort === 'newest' ? 'createdAt:desc' : `${priceField}:${sort === 'price_asc' ? 'asc' : 'desc'}`],
         });
-
-        if (autocompleteOnly) {
-          // Fast autocomplete payload (<30ms)
-          const suggestions = searchRes.hits.map((hit: any) => ({
-            id: hit.id,
-            title: hit.title,
-            priceUzs: hit.priceUzs,
-            priceUsd: hit.priceUsd,
-            carModels: hit.carModels || [],
-            oemNumber: hit.oemNumber,
-          }));
-          return NextResponse.json({ suggestions, processingTimeMs: searchRes.processingTimeMs });
-        }
-
-        const totalHits = searchRes.estimatedTotalHits || searchRes.hits.length;
-
-        // 5.6 Log unmatched searches for analytics & dictionary enrichment
-        if (totalHits === 0 && rawQuery.trim() !== '') {
-          const redis = getRedisClient();
-          if (redis) {
-            redis
-              .lpush(
-                'avtopoisk:unmatched_queries',
-                JSON.stringify({ q: rawQuery.trim(), time: Date.now() })
-              )
-              .catch(() => {});
-            redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {});
-          }
-        }
-
-        return NextResponse.json({
-          hits: searchRes.hits,
-          total: totalHits,
-          processingTimeMs: searchRes.processingTimeMs,
-          source: 'meilisearch',
-        });
-      } catch (error) {
-        if (categoryAliases.length === 0) throw error;
-        console.warn('[Search API] Falling back to Prisma for a part-zone category filter.', error);
-      }
+        // Hydrate seller location, delivery and current stock/price from the authoritative record.
+        const records = await prisma.listing.findMany({ where: { ...where, id: { in: result.hits.map(hit => hit.id) } }, include: listingInclude });
+        const byId = new Map(records.map(item => [item.id, serializeListing(item)]));
+        const hits = result.hits.flatMap(hit => { const current = byId.get(hit.id); return current ? [current] : []; });
+        if (hits.length) return respond(hits, Math.max(hits.length, (result.estimatedTotalHits ?? hits.length) - (result.hits.length - hits.length)), 'meilisearch');
+        // Empty or stale indexes must not hide real listings: continue with DB search.
+      } catch { /* Any index setting or service failure falls back to Prisma. */ }
     }
-
-    // Database fallback (Prisma) when Meilisearch is offline in development
-    const where: any = {
-      status: 'ACTIVE',
-    };
-
-    if (query || rawQuery) {
-      where.OR = [
-        { title: { contains: rawQuery, mode: 'insensitive' } },
-        { normalizedTitle: { contains: rawQuery, mode: 'insensitive' } },
-        { title: { contains: query, mode: 'insensitive' } },
-        { oemNumber: { contains: rawQuery, mode: 'insensitive' } },
-        { description: { contains: rawQuery, mode: 'insensitive' } },
-      ];
-    }
-
-    if (modelId) {
-      where.compatibleModels = {
-        some: { carModelId: modelId },
-      };
-    }
-
-    if (condition) {
-      where.condition = condition;
-    }
-
-    if (region) {
-      where.seller = { region };
-    }
-
-    if (categoryAliases.length > 0) {
-      where.AND = [
-        ...(where.AND || []),
-        {
-          OR: categoryAliases.map((category) => ({
-            category: { contains: category, mode: 'insensitive' },
-          })),
-        },
-      ];
-    }
-
-    const priceField = currency === 'USD' ? 'priceUsd' : 'priceUzs';
-    if (minPrice || maxPrice) {
-      where[priceField] = {};
-      if (minPrice) where[priceField].gte = parseFloat(minPrice);
-      if (maxPrice) where[priceField].lte = parseFloat(maxPrice);
-    }
-
-    const [total, listings] = await Promise.all([
+    if (q) where.OR = [
+      { title: { contains: q, mode: 'insensitive' } }, { title: { contains: query, mode: 'insensitive' } },
+      { normalizedTitle: { contains: query, mode: 'insensitive' } }, { oemNumber: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+    ];
+    const orderBy: Prisma.ListingOrderByWithRelationInput[] = [sort === 'newest' ? { createdAt: 'desc' } : { [priceField]: sort === 'price_asc' ? 'asc' : 'desc' }, { id: 'asc' }];
+    const [total, items] = await Promise.all([
       prisma.listing.count({ where }),
-      prisma.listing.findMany({
-        where,
-        take: limit,
-        skip: offset,
-        include: {
-          seller: { select: { id: true, name: true, region: true, phone: true } },
-          compatibleModels: {
-            include: {
-              carModel: {
-                select: { id: true, name: true, brand: { select: { name: true } } },
-              },
-            },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
+      prisma.listing.findMany({ where, include: listingInclude, orderBy, take: limit, skip: offset }),
     ]);
-
-    const formattedHits = listings.map((item) => ({
-      id: item.id,
-      title: item.title,
-      normalizedTitle: item.normalizedTitle,
-      oemNumber: item.oemNumber,
-      category: item.category,
-      condition: item.condition,
-      priceUsd: Number(item.priceUsd),
-      priceUzs: Number(item.priceUzs),
-      currency: item.currency,
-      images: item.images,
-      status: item.status,
-      region: item.seller.region,
-      sellerId: item.sellerId,
-      sellerName: item.seller.name,
-      contactClicks: item.contactClicks,
-      carBrands: Array.from(new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))),
-      carModels: item.compatibleModels.map((cm) => cm.carModel.name),
-      createdAt: item.createdAt.getTime(),
-    }));
-
-    if (autocompleteOnly) {
-      return NextResponse.json({
-        suggestions: formattedHits.map((hit) => ({
-          id: hit.id,
-          title: hit.title,
-          priceUzs: hit.priceUzs,
-          priceUsd: hit.priceUsd,
-          carModels: hit.carModels,
-          oemNumber: hit.oemNumber,
-        })),
-        source: 'database_fallback',
-      });
+    if (!total && q) {
+      const redis = getRedisClient();
+      if (redis) { void redis.lpush('avtopoisk:unmatched_queries', JSON.stringify({ q, time: Date.now() })).catch(() => {}); void redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {}); }
     }
-
-    return NextResponse.json({
-      hits: formattedHits,
-      total,
-      source: 'database_fallback',
-    });
+    return respond(items.map(serializeListing), total, 'database_fallback');
   } catch (error) {
-    console.error('Search API error:', error);
-    return NextResponse.json({ error: 'Qidiruvda xatolik yuz berdi' }, { status: 500 });
+    console.error('[Search API]', error);
+    return NextResponse.json({ error: 'SEARCH_UNAVAILABLE', message: 'E’lonlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 500 });
   }
 }
-

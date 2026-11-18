@@ -1,434 +1,166 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Car, Search, Check, AlertCircle, RefreshCw } from 'lucide-react';
-import { decodeVin as parseVinHelper } from '@/lib/vin-decoder';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { AlertCircle, CarFront, ChevronDown, LoaderCircle } from 'lucide-react';
+import { z } from 'zod';
+import { decodeVin } from '@/lib/vin-decoder';
 
-export interface CarBrandItem {
-  id: string;
-  name: string;
-  slug: string;
-  models: CarModelItem[];
-}
-
-export interface CarModelItem {
-  id: string;
-  brandId: string;
-  name: string;
-  slug: string;
-  years: number[];
-  vinPrefixes: string[];
-}
-
+const modelSchema = z.object({
+  id: z.string(), brandId: z.string(), name: z.string(), slug: z.string(),
+  years: z.array(z.number()).default([]), vinPrefixes: z.array(z.string()).default([]),
+});
+const catalogSchema = z.array(z.object({
+  id: z.string(), name: z.string(), slug: z.string(), models: z.array(modelSchema),
+}));
+export type CarBrandItem = z.infer<typeof catalogSchema>[number];
+export type CarModelItem = z.infer<typeof modelSchema>;
 export interface SelectedCar {
-  brandId?: string;
-  brandName?: string;
-  modelId?: string;
-  modelName?: string;
-  year?: number;
-  vin?: string;
+  brandId?: string; brandName?: string; modelId?: string; modelName?: string; year?: number; vin?: string;
 }
 
 interface CarSelectorProps {
   onSelectCar: (car: SelectedCar | null) => void;
   initialCar?: SelectedCar | null;
   className?: string;
+  garage?: boolean;
+  action?: ReactNode;
 }
 
-// ISO 3779 10th Character Year Code Map
-const VIN_YEAR_MAP: Record<string, number> = {
-  '1': 2001, '2': 2002, '3': 2003, '4': 2004, '5': 2005,
-  '6': 2006, '7': 2007, '8': 2008, '9': 2009,
-  A: 2010, B: 2011, C: 2012, D: 2013, E: 2014,
-  F: 2015, G: 2016, H: 2017, J: 2018, K: 2019,
-  L: 2020, M: 2021, N: 2022, P: 2023, R: 2024,
-  S: 2025, T: 2026,
-};
+type Mode = 'model' | 'vin';
+const modes: Mode[] = ['model', 'vin'];
+const fieldClass = 'h-11 w-full min-w-0 appearance-none rounded border border-[#E2E8F0] bg-white pl-2.5 pr-6 text-sm text-slate-900 hover:border-[#CBD5E1] disabled:cursor-not-allowed disabled:bg-white disabled:text-slate-500';
 
-// Default Uzbekistan Catalog fallback in dev
-const DEFAULT_CATALOG: CarBrandItem[] = [
-  {
-    id: 'chevrolet',
-    name: 'Chevrolet',
-    slug: 'chevrolet',
-    models: [
-      { id: 'cobalt', brandId: 'chevrolet', name: 'Cobalt', slug: 'cobalt', years: [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026], vinPrefixes: ['XWB4', 'XWB5', 'KL1S'] },
-      { id: 'gentra', brandId: 'chevrolet', name: 'Gentra / Lacetti', slug: 'gentra', years: [2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023], vinPrefixes: ['XWB3', 'KL1N'] },
-      { id: 'nexia3', brandId: 'chevrolet', name: 'Nexia 3 (T250)', slug: 'nexia-3', years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023], vinPrefixes: ['XWB1'] },
-      { id: 'spark', brandId: 'chevrolet', name: 'Spark', slug: 'spark', years: [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022], vinPrefixes: ['XWB2', 'KL1M'] },
-      { id: 'damas', brandId: 'chevrolet', name: 'Damas / Labo', slug: 'damas', years: [2000, 2005, 2010, 2015, 2018, 2020, 2022, 2024], vinPrefixes: ['XWB8', 'XWB9'] },
-      { id: 'tracker', brandId: 'chevrolet', name: 'Tracker', slug: 'tracker', years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026], vinPrefixes: ['XWB7', 'KL1C'] },
-      { id: 'onix', brandId: 'chevrolet', name: 'Onix', slug: 'onix', years: [2022, 2023, 2024, 2025, 2026], vinPrefixes: ['XWB6'] },
-    ],
-  },
-  {
-    id: 'daewoo',
-    name: 'Daewoo',
-    slug: 'daewoo',
-    models: [
-      { id: 'nexia1-2', brandId: 'daewoo', name: 'Nexia 1 / 2', slug: 'nexia', years: [1996, 2000, 2005, 2008, 2010, 2014, 2016], vinPrefixes: ['XWB11', 'KL1N'] },
-      { id: 'matiz', brandId: 'daewoo', name: 'Matiz', slug: 'matiz', years: [2001, 2005, 2008, 2010, 2015, 2018], vinPrefixes: ['XWB12', 'KL1M'] },
-    ],
-  },
-  {
-    id: 'byd',
-    name: 'BYD',
-    slug: 'byd',
-    models: [
-      { id: 'song-plus', brandId: 'byd', name: 'Song Plus (DM-i / EV)', slug: 'song-plus', years: [2021, 2022, 2023, 2024, 2025, 2026], vinPrefixes: ['LGX'] },
-      { id: 'chazor', brandId: 'byd', name: 'Chazor / Destroyer 05', slug: 'chazor', years: [2022, 2023, 2024, 2025, 2026], vinPrefixes: ['LGXC'] },
-    ],
-  },
-  {
-    id: 'hyundai',
-    name: 'Hyundai',
-    slug: 'hyundai',
-    models: [
-      { id: 'elantra', brandId: 'hyundai', name: 'Elantra', slug: 'elantra', years: [2015, 2018, 2020, 2022, 2024], vinPrefixes: ['KMH'] },
-      { id: 'tucson', brandId: 'hyundai', name: 'Tucson', slug: 'tucson', years: [2016, 2019, 2021, 2023, 2025], vinPrefixes: ['KMHJ'] },
-    ],
-  },
-  {
-    id: 'kia',
-    name: 'Kia',
-    slug: 'kia',
-    models: [
-      { id: 'k5', brandId: 'kia', name: 'K5', slug: 'k5', years: [2020, 2021, 2022, 2023, 2024, 2025], vinPrefixes: ['KNA'] },
-      { id: 'sportage', brandId: 'kia', name: 'Sportage', slug: 'sportage', years: [2018, 2020, 2022, 2024], vinPrefixes: ['KNAB'] },
-    ],
-  },
-];
+function VehicleField({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="relative min-w-0">
+    <span className="sr-only">{label}</span>
+    {children}<ChevronDown aria-hidden="true" size={13} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-500" />
+  </label>;
+}
 
-export function CarSelector({ onSelectCar, initialCar = null, className = '' }: CarSelectorProps) {
-  const [mode, setMode] = useState<'DROPDOWN' | 'VIN'>('DROPDOWN');
-  const [catalog, setCatalog] = useState<CarBrandItem[]>(DEFAULT_CATALOG);
+export function CarSelector({ onSelectCar, initialCar = null, className = '', garage = false, action }: CarSelectorProps) {
+  const id = useId();
+  const lastEmitted = useRef(initialCar);
+  const [car, setCar] = useState<SelectedCar | null>(initialCar);
+  const [catalog, setCatalog] = useState<CarBrandItem[]>([]);
+  const [mode, setMode] = useState<Mode>('model');
+  const [vin, setVin] = useState(initialCar?.vin || '');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reload, setReload] = useState(0);
 
-  // Dropdown states
-  const [selectedBrandId, setSelectedBrandId] = useState<string>(initialCar?.brandId || '');
-  const [selectedModelId, setSelectedModelId] = useState<string>(initialCar?.modelId || '');
-  const [selectedYear, setSelectedYear] = useState<number | ''>(initialCar?.year || '');
-
-  // VIN states
-  const [vinInput, setVinInput] = useState<string>(initialCar?.vin || '');
-  const [vinError, setVinError] = useState<string | null>(null);
-  const [vinDecodedCar, setVinDecodedCar] = useState<SelectedCar | null>(null);
-
-  // Available models for selected brand
-  const availableModels = useMemo(() => {
-    const brand = catalog.find((b) => b.id === selectedBrandId);
-    return brand ? brand.models : [];
-  }, [catalog, selectedBrandId]);
-
-  // Available years for selected model
-  const availableYears = useMemo(() => {
-    const model = availableModels.find((m) => m.id === selectedModelId);
-    return model?.years && model.years.length > 0
-      ? [...model.years].sort((a, b) => b - a)
-      : Array.from({ length: 25 }, (_, i) => 2026 - i);
-  }, [availableModels, selectedModelId]);
-
-  // Fetch full catalog from API if available
   useEffect(() => {
+    if (initialCar === lastEmitted.current) return;
+    lastEmitted.current = initialCar;
+    setCar(initialCar);
+    setVin(initialCar?.vin || '');
+    setMessage('');
+  }, [initialCar]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
     async function loadCatalog() {
       try {
-        const res = await fetch('/api/cars/catalog');
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setCatalog(data);
-          }
-        }
+        const response = await fetch('/api/cars/catalog', { signal: controller.signal });
+        if (!response.ok) throw new Error('catalog');
+        const brands = catalogSchema.parse(await response.json());
+        if (!controller.signal.aborted) setCatalog(brands);
       } catch {
-        // Use DEFAULT_CATALOG
+        if (!controller.signal.aborted) setError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
-    loadCatalog();
-  }, []);
+    void loadCatalog();
+    return () => controller.abort();
+  }, [reload]);
 
-  // Handle Dropdown selection change
-  useEffect(() => {
-    if (mode === 'DROPDOWN') {
-      if (selectedModelId) {
-        const brand = catalog.find((b) => b.id === selectedBrandId);
-        const model = availableModels.find((m) => m.id === selectedModelId);
-        onSelectCar({
-          brandId: brand?.id,
-          brandName: brand?.name,
-          modelId: model?.id,
-          modelName: model?.name,
-          year: typeof selectedYear === 'number' ? selectedYear : undefined,
-        });
-      } else {
-        onSelectCar(null);
-      }
-    }
-  }, [mode, selectedBrandId, selectedModelId, selectedYear, catalog, availableModels, onSelectCar]);
+  const brand = catalog.find(item => item.id === car?.brandId);
+  const models = brand?.models || [];
+  const model = models.find(item => item.id === car?.modelId);
+  const years = [...(model?.years || [])].sort((a, b) => b - a);
 
-  // VIN Decoder logic
-  const handleVinChange = (val: string) => {
-    const cleanVin = val.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
-    setVinInput(cleanVin);
-    setVinError(null);
+  function update(value: SelectedCar | null) {
+    lastEmitted.current = value;
+    setCar(value);
+    onSelectCar(value);
+  }
 
-    if (cleanVin.length === 17) {
-      decodeVin(cleanVin);
-    } else {
-      setVinDecodedCar(null);
-      if (cleanVin.length > 0 && cleanVin.length < 17) {
-        setVinError(`17 ta belgidan iborat VIN kod kiriting (${cleanVin.length}/17)`);
-      }
-    }
-  };
-
-  const decodeVin = (vin: string) => {
-    // 1. Use dedicated Uzbekistan VIN decoder engine
-    const parsed = parseVinHelper(vin);
-
-    if (parsed.brandId && parsed.modelId) {
-      const decoded: SelectedCar = {
-        brandId: parsed.brandId,
-        brandName: parsed.brandName,
-        modelId: parsed.modelId,
-        modelName: parsed.modelName,
-        year: parsed.year,
-        vin,
-      };
-      setVinDecodedCar(decoded);
-      setVinError(null);
-      onSelectCar(decoded);
+  function findVin() {
+    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+      setMessage('VIN 17 ta harf va raqamdan iborat bo‘lishi kerak.');
       return;
     }
+    const parsed = decodeVin(vin);
+    const candidates = catalog.flatMap(brand => brand.models.map(model => ({ brand, model })));
+    const fromDecoder = candidates.find(({ brand, model }) =>
+      brand.slug === parsed.brandId && (model.slug === parsed.modelId ||
+        model.name.toLowerCase().split(' / ')[0] === parsed.modelName?.toLowerCase().split(' / ')[0]));
+    const prefixes = candidates.map(candidate => ({
+      ...candidate,
+      length: Math.max(0, ...candidate.model.vinPrefixes.filter(prefix => vin.startsWith(prefix)).map(prefix => prefix.length)),
+    })).filter(candidate => candidate.length > 0).sort((a, b) => b.length - a.length);
+    // A shared manufacturer prefix identifies no single catalog model.
+    const match = fromDecoder || (prefixes[0]?.length !== prefixes[1]?.length ? prefixes[0] : undefined);
+    if (!match) { setMessage('Model aniqlanmadi. Brend va modelni qo‘lda tanlang.'); return; }
+    update({ brandId: match.brand.id, brandName: match.brand.name, modelId: match.model.id, modelName: match.model.name, year: parsed.year, vin });
+    setMessage('');
+  }
 
-    // 2. Fallback to catalog vinPrefixes
-    const decodedYear = parsed.year;
-    let matchedBrand: CarBrandItem | undefined;
-    let matchedModel: CarModelItem | undefined;
-
-    for (const brand of catalog) {
-      for (const model of brand.models) {
-        const hasPrefix = model.vinPrefixes.some((prefix) =>
-          vin.startsWith(prefix)
-        );
-        if (hasPrefix) {
-          matchedBrand = brand;
-          matchedModel = model;
-          break;
-        }
-      }
-      if (matchedModel) break;
-    }
-
-    if (matchedModel && matchedBrand) {
-      const decoded: SelectedCar = {
-        brandId: matchedBrand.id,
-        brandName: matchedBrand.name,
-        modelId: matchedModel.id,
-        modelName: matchedModel.name,
-        year: decodedYear,
-        vin,
-      };
-      setVinDecodedCar(decoded);
-      setVinError(null);
-      onSelectCar(decoded);
-    } else {
-      // Recognized year, general VIN
-      const genericDecoded: SelectedCar = {
-        brandId: parsed.brandId,
-        brandName: parsed.brandName,
-        year: decodedYear,
-        vin,
-      };
-      setVinDecodedCar(genericDecoded);
-      setVinError(
-        decodedYear
-          ? `Ishlab chiqarilgan yil aniqlandi: ${decodedYear}-yil (${parsed.brandName || 'Xorijiy'}), biroq avtomobil modeli topilmadi. Modelni pastdan tanlang.`
-          : 'VIN kod bo‘yicha avtomobil modeli topilmadi. Iltimos, pastdan modelni tanlang.'
-      );
-      onSelectCar(genericDecoded);
-    }
-  };
-
-  const clearSelection = () => {
-    setSelectedBrandId('');
-    setSelectedModelId('');
-    setSelectedYear('');
-    setVinInput('');
-    setVinDecodedCar(null);
-    setVinError(null);
-    onSelectCar(null);
-  };
-
-  return (
-    <div className={`rounded-xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-4 ${className}`}>
-      {/* Mode Switcher Tabs */}
-      <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-        <div className="flex items-center space-x-2 text-xs font-semibold text-zinc-200">
-          <Car className="h-4 w-4 text-teal-300" />
-          <span>Avtomobilni tanlang</span>
-        </div>
-
-        <div className="inline-flex shrink-0 rounded border border-white/[0.08] bg-[#09090b] p-0.5 font-mono text-[9px] font-medium sm:text-[10px]">
-          <button
-            type="button"
-            onClick={() => setMode('DROPDOWN')}
-            className={`rounded-md px-3 py-1 transition-all ${
-              mode === 'DROPDOWN'
-                ? 'bg-[#242427] text-teal-200'
-                : 'text-zinc-500 hover:text-zinc-200'
-            }`}
-          >
-            Model bo‘yicha
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('VIN')}
-            className={`rounded-md px-3 py-1 transition-all ${
-              mode === 'VIN'
-                ? 'bg-[#242427] text-teal-200'
-                : 'text-zinc-500 hover:text-zinc-200'
-            }`}
-          >
-            VIN kod orqali
-          </button>
-        </div>
+  return <div className={`min-w-0 ${className}`}>
+    <div className="mb-2 flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      {garage && <h2 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={17} aria-hidden="true" />Avtomobil tanlash</h2>}
+      <div role="tablist" aria-label="Avtomobilni tanlash usuli" className={`inline-flex items-center gap-0.5 rounded p-0.5 ${garage ? 'bg-slate-800' : 'bg-slate-100'}`}>
+        {modes.map(tab => <button key={tab} type="button" id={`${id}-${tab}`} role="tab"
+          aria-selected={mode === tab} aria-controls={`${id}-panel`} tabIndex={mode === tab ? 0 : -1}
+          onClick={() => { setMode(tab); setMessage(''); }}
+          onKeyDown={event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 'model' : event.key === 'End' ? 'vin' : mode === 'model' ? 'vin' : 'model';
+            setMode(next);
+            setMessage('');
+            document.getElementById(`${id}-${next}`)?.focus();
+          }}
+          className={`rounded px-2 py-1 text-[11px] font-semibold leading-4 ${mode === tab
+            ? garage ? 'bg-slate-600 text-white' : 'bg-white text-slate-900'
+            : garage ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+          {tab === 'model' ? 'Model' : <span>VIN kod <span className="font-mono tabular-nums">(XWB...)</span></span>}
+        </button>)}
       </div>
-
-      {/* DROPDOWN MODE */}
-      {mode === 'DROPDOWN' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {/* Brand select */}
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
-              Brend
-            </label>
-            <select
-              value={selectedBrandId}
-              onChange={(e) => {
-                setSelectedBrandId(e.target.value);
-                setSelectedModelId('');
-                setSelectedYear('');
-              }}
-              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100"
-            >
-              <option value="">Barcha brendlar</option>
-              {catalog.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Model select */}
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
-              Model
-            </label>
-            <select
-              value={selectedModelId}
-              disabled={!selectedBrandId}
-              onChange={(e) => {
-                setSelectedModelId(e.target.value);
-                setSelectedYear('');
-              }}
-              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100 disabled:opacity-40"
-            >
-              <option value="">
-                {selectedBrandId ? 'Modelni tanlang' : 'Avval brendni tanlang'}
-              </option>
-              {availableModels.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Year select */}
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
-              Yil
-            </label>
-            <select
-              value={selectedYear}
-              disabled={!selectedModelId}
-              onChange={(e) =>
-                setSelectedYear(e.target.value ? parseInt(e.target.value, 10) : '')
-              }
-              className="precision-input w-full rounded-lg px-3 py-2 text-xs font-medium text-zinc-100 disabled:opacity-40"
-            >
-              <option value="">Barcha yillar</option>
-              {availableYears.map((y) => (
-                <option key={y} value={y}>
-                  {y}-yil
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* VIN MODE */}
-      {mode === 'VIN' && (
-        <div className="space-y-3">
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-zinc-500">
-              17 belgili VIN kodni kiriting
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                maxLength={17}
-                value={vinInput}
-                onChange={(e) => handleVinChange(e.target.value)}
-                placeholder="Masalan: XWB4A31BDMA123456"
-                className="precision-input w-full rounded-lg px-3.5 py-2.5 font-mono text-xs tracking-wider text-zinc-100 uppercase"
-              />
-              <span className="absolute right-3 top-2.5 text-xs font-semibold text-slate-400">
-                {vinInput.length}/17
-              </span>
-            </div>
-          </div>
-
-          {/* Decoded VIN Preview */}
-          {vinDecodedCar && vinDecodedCar.modelName && (
-            <div className="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/[0.08] p-3 text-emerald-300">
-              <div className="flex items-center space-x-2">
-                <Check className="h-5 w-5 text-emerald-400" />
-                <span className="text-sm font-semibold">
-                  {vinDecodedCar.brandName} {vinDecodedCar.modelName}{' '}
-                  {vinDecodedCar.year ? `(${vinDecodedCar.year})` : ''}
-                </span>
-              </div>
-              <span className="rounded border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-emerald-300">
-                Aniqlandi
-              </span>
-            </div>
-          )}
-
-          {vinError && (
-            <div className="flex items-start space-x-2 rounded-lg border border-teal-400/20 bg-teal-400/[0.08] p-3 text-xs text-teal-100">
-              <AlertCircle className="h-4 w-4 shrink-0 text-teal-300" />
-              <span>{vinError}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Clear filter button if something selected */}
-      {(selectedModelId || vinInput) && (
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            onClick={clearSelection}
-            className="inline-flex items-center space-x-1 text-xs text-zinc-500 transition-colors hover:text-zinc-200"
-          >
-            <RefreshCw className="h-3 w-3" />
-            <span>Tozalash</span>
-          </button>
-        </div>
-      )}
+      {loading && !garage && <LoaderCircle aria-label="Katalog yuklanmoqda" size={14} className="animate-spin" />}
     </div>
-  );
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="flex items-start gap-1.5 sm:gap-2">
+      {mode === 'model' ? <div className="grid min-w-0 flex-1 grid-cols-[1fr_1fr_.75fr] gap-1.5 sm:gap-2">
+        <VehicleField label="Brend"><select aria-label="Brend" className={fieldClass} disabled={loading || error} value={car?.brandId || ''}
+          onChange={event => { const choice = catalog.find(item => item.id === event.target.value); update(choice ? { brandId: choice.id, brandName: choice.name } : null); }}>
+          <option value="">Brend</option>{catalog.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+        </select></VehicleField>
+        <VehicleField label="Model"><select aria-label="Model" className={fieldClass} disabled={!brand || loading || error} value={car?.modelId || ''}
+          onChange={event => { const choice = models.find(item => item.id === event.target.value); update({ brandId: brand?.id, brandName: brand?.name, modelId: choice?.id, modelName: choice?.name }); }}>
+          <option value="">Model</option>{models.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+        </select></VehicleField>
+        <VehicleField label="Yil"><select aria-label="Yil" className={`${fieldClass} font-mono tabular-nums`} disabled={!model || loading || error} value={car?.year || ''}
+          onChange={event => update({ ...car, year: event.target.value ? Number(event.target.value) : undefined })}>
+          <option value="">Yil</option>{car?.year && !years.includes(car.year) && <option value={car.year}>{car.year}</option>}
+          {years.map(year => <option value={year} key={year}>{year}</option>)}
+        </select></VehicleField>
+      </div> : <div className="flex min-w-0 flex-1 gap-1.5 sm:gap-2">
+        <input aria-label="VIN kodi" aria-describedby={message ? `${id}-vin-status` : undefined} value={vin} maxLength={17}
+          autoCapitalize="characters" autoComplete="off" spellCheck={false}
+          onChange={event => { setVin(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setMessage(''); if (car) update(null); }}
+          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!loading && !error) findVin(); } }}
+          placeholder="XWB… (17 belgi)" className="h-11 min-w-0 flex-1 rounded border border-[#E2E8F0] bg-white px-3 font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-500" />
+        <button type="button" disabled={loading || error} onClick={findVin} className="shrink-0 rounded border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-slate-900 hover:border-[#CBD5E1] disabled:opacity-60">Aniqlash</button>
+      </div>}
+      {action}
+    </div>
+    {error && <p role="alert" className="mt-2 flex items-center gap-2 text-xs"><AlertCircle size={14} />Katalog yuklanmadi.
+      <button type="button" onClick={() => setReload(value => value + 1)} className="underline underline-offset-2">Qayta urinish</button></p>}
+    {mode === 'vin' && <p id={`${id}-vin-status`} role="status" className="mt-1 empty:hidden text-xs leading-5">
+      {message || (car?.vin && <>{car.brandName} {car.modelName} {car.year && <span className="font-mono tabular-nums">{car.year}</span>} · Modelni tekshirib tasdiqlang.</>)}
+    </p>}
+  </div>;
 }
-

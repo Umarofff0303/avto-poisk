@@ -43,6 +43,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  distDir: process.env.AVTOPOISK_DIST_DIR || '.next',
   output: 'standalone',
   reactStrictMode: true,
   allowedDevOrigins: [

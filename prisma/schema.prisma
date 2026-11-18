@@ -154,6 +154,8 @@ model Listing {
   images            String[]          @default([]) // URLs to WebP compressed photos (<150KB)
   status            ListingStatus     @default(ACTIVE)
   contactClicks     Int               @default(0) // Phone / Telegram click telemetry
+  deliveryAvailable Boolean           @default(false)
+  deliveryDetails   String?           // Seller-confirmed carrier or delivery terms
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

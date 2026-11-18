@@ -2,6 +2,37 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { indexListing } from '@/lib/meilisearch';
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { listingInclude, serializeListing } from '@/lib/listing-data';
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return NextResponse.json({ error: 'UNAUTHORIZED', message: 'Avval tizimga kiring.' }, { status: 401 });
+    const seller = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true } });
+    if (!seller || !['SELLER', 'ADMIN'].includes(seller.role)) return NextResponse.json({ error: 'FORBIDDEN', message: 'Sotuvchi sifatida tasdiqlanishingiz kerak.' }, { status: 403 });
+    const parsed = z.object({
+      q: z.string().max(200).default(''),
+      status: z.enum(['all', 'ACTIVE', 'SOLD']).default('all'),
+      page: z.coerce.number().int().min(1).max(10000).default(1),
+    }).safeParse(Object.fromEntries(req.nextUrl.searchParams));
+    if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT', message: 'Filtrlar noto‘g‘ri.' }, { status: 400 });
+    const { q, status, page } = parsed.data;
+    const where: Prisma.ListingWhereInput = { sellerId: session.user.id,
+      ...(status !== 'all' ? { status } : {}),
+      ...(q ? { OR: [{ title: { contains: q, mode: 'insensitive' } }, { oemNumber: { contains: q, mode: 'insensitive' } }] } : {}),
+    };
+    const [total, items] = await Promise.all([
+      prisma.listing.count({ where }),
+      prisma.listing.findMany({ where, include: listingInclude, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * 40, take: 40 }),
+    ]);
+    return NextResponse.json({ listings: items.map(serializeListing), total, page, pageSize: 40 });
+  } catch (error) {
+    console.error('[Seller listings]', error);
+    return NextResponse.json({ error: 'LOAD_FAILED', message: 'E’lonlarni yuklab bo‘lmadi.' }, { status: 500 });
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +55,8 @@ export async function POST(req: NextRequest) {
 
     const sellerId = session.user.id;
     const body = await req.json();
+    const delivery = z.object({ deliveryAvailable: z.boolean().default(false), deliveryDetails: z.string().trim().max(160).nullable().optional() }).safeParse(body);
+    if (!delivery.success) return NextResponse.json({ error: 'INVALID_DELIVERY', message: 'Yetkazib berish ma’lumotlari noto‘g‘ri.' }, { status: 400 });
     const {
       title,
       oemNumber,
@@ -164,6 +197,8 @@ export async function POST(req: NextRequest) {
             currency: currency || 'UZS',
             description: description || null,
             images: Array.isArray(images) ? images : [],
+            deliveryAvailable: delivery.data.deliveryAvailable,
+            deliveryDetails: delivery.data.deliveryDetails || null,
             status: 'ACTIVE',
             compatibleModels: {
               create: carModelIds.map((modelId: string) => ({

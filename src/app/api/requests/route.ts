@@ -8,12 +8,12 @@ import { notifySellersAboutPartRequest } from '@/lib/telegram-bot';
 
 const CreatePartRequestSchema = z.object({
   partName: z.string().min(2, 'Detal nomi kamida 2 ta belgi bo‘lishi kerak').max(200),
-  carModelId: z.string().min(1, 'Model tanlanishi shart'),
+  carModelId: z.string({ error: 'Model tanlanishi shart' }).trim().min(1, 'Model tanlanishi shart'),
   carBrand: z.string().optional().nullable(),
   carModel: z.string().optional().nullable(),
   year: z.union([z.number(), z.string()]).optional().nullable(),
   vinCode: z.string().max(30).optional().nullable(),
-  condition: z.enum(['NEW', 'USED']).optional().nullable(),
+  condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).optional().nullable(),
   region: z.string().optional().nullable(),
   description: z.string().max(2000).optional().nullable(),
   images: z.array(z.string()).optional(),
@@ -23,13 +23,17 @@ const CreatePartRequestSchema = z.object({
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
-    const offset = parseInt(searchParams.get('offset') || '0', 10);
+    const limit = Math.min(40, Math.max(1, Number(searchParams.get('limit')) || 20));
+    const offset = Math.max(0, Math.min(10000, Number(searchParams.get('offset')) || 0));
+    const mine = searchParams.get('mine') === 'true';
+    const session = mine ? await auth() : null;
+    if (mine && !session?.user?.id) return NextResponse.json({ error: 'UNAUTHORIZED', message: 'So‘rovlaringizni ko‘rish uchun tizimga kiring.' }, { status: 401 });
+    const where = mine ? { buyerId: session!.user!.id! } : { status: 'OPEN' as const };
 
     const [total, items] = await Promise.all([
-      prisma.partRequest.count({ where: { status: 'OPEN' } }),
+      prisma.partRequest.count({ where }),
       prisma.partRequest.findMany({
-        where: { status: 'OPEN' },
+        where,
         take: limit,
         skip: offset,
         include: {
@@ -84,7 +88,7 @@ export async function POST(req: NextRequest) {
     const parsed = CreatePartRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', details: parsed.error.flatten() },
+        { error: 'Ma’lumotlar noto‘g‘ri kiritildi', message: parsed.error.issues[0].message, details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -104,6 +108,8 @@ export async function POST(req: NextRequest) {
     } = parsed.data;
 
     const parsedYear = year ? parseInt(String(year), 10) : null;
+    const catalogModel = await prisma.carModel.findUnique({ where: { id: carModelId }, include: { brand: true } });
+    if (!catalogModel) return NextResponse.json({ error: 'INVALID_MODEL', message: 'Avtomobil modelini katalogdan qayta tanlang.' }, { status: 400 });
 
     // 1. Create PartRequest record
     const partRequest = await prisma.partRequest.create({
@@ -127,8 +133,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const brandName = carBrand || partRequest.carModel?.brand?.name || 'Noma‘lum';
-    const modelName = carModel || partRequest.carModel?.name || 'Noma‘lum';
+    const brandName = catalogModel.brand.name;
+    const modelName = catalogModel.name;
 
     // 2. Resolve matching sellers whose specializationBrands include this vehicle brand
     const matchingSellers = await prisma.user.findMany({

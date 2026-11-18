@@ -5,14 +5,14 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --background: #07080b;
-  --surface: #0e1117;
-  --surface-raised: #111721;
-  --foreground: #f1f5f9;
-  --muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.1);
-  --border-hover: rgba(234, 88, 12, 0.55);
+  color-scheme: light;
+  --background: #f4f5f7;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --foreground: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --border-hover: #cbd5e1;
   --accent: #ea580c;
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Space Grotesk", var(--font-sans);
@@ -41,17 +41,10 @@ body {
   background: #c2410c;
 }
 
-button,
 input,
 select,
 textarea {
-  font: inherit;
-}
-
-input,
-select,
-textarea {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 button:focus-visible,
@@ -97,72 +90,12 @@ textarea:focus-visible {
 }
 
 .precision-input:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--border-hover);
 }
 
 .precision-input:focus {
   border-color: #ea580c;
   outline: none;
-}
-
-/* Keep the existing catalog selector, but integrate it into the 3D studio surface. */
-.configurator-hud .configurator-vehicle-selector {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-}
-
-.configurator-hud .configurator-vehicle-selector > div:first-child {
-  border-bottom-color: rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
-}
-
-.configurator-hud .configurator-vehicle-selector > div:first-child svg {
-  color: #ea580c;
-}
-
-.configurator-hud .configurator-vehicle-selector label {
-  color: #64748b;
-}
-
-.configurator-hud .configurator-vehicle-selector .precision-input {
-  height: 36px;
-  border: 1px solid #303947;
-  border-radius: 0;
-  background: #07080b;
-  color: #e2e8f0;
-  box-shadow: none;
-}
-
-.configurator-hud .configurator-vehicle-selector .precision-input:hover {
-  border-color: #64748b;
-}
-
-.configurator-hud .configurator-vehicle-selector .precision-input:focus {
-  border-color: #ea580c;
-}
-
-.configurator-hud .configurator-vehicle-selector > div:nth-child(2) > div:nth-child(3) select {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.configurator-hud .configurator-vehicle-selector .inline-flex.shrink-0 {
-  border-color: #303947;
-  border-radius: 0;
-  background: #07080b;
-}
-
-.configurator-hud .configurator-vehicle-selector .inline-flex.shrink-0 button {
-  border-radius: 0;
-  color: #64748b;
-  transition: color 150ms, background-color 150ms;
-}
-
-.configurator-hud .configurator-vehicle-selector .inline-flex.shrink-0 button[class~="bg-[#242427]"] {
-  background: rgba(234, 88, 12, 0.14);
-  color: #fed7aa;
 }
 
 .tma-safe-area {
@@ -231,31 +164,29 @@ textarea:focus-visible {
   .shiny-button::after, .animated-list-item { animation: none; }
 }
 
-/* ═══ Hero Car 3D Effect ═══ */
-.hero-car-3d {
-  transform: perspective(1400px) rotateY(-6deg) rotateX(2deg);
-  filter: drop-shadow(0 60px 100px rgba(0,0,0,0.9));
-  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hero-car-3d:hover {
-  transform: perspective(1400px) rotateY(-2deg) rotateX(0deg);
+/* Compact marketplace shell: fixed light palette, independent of Telegram theme. */
+.catalog-width {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 44px);
 }
 
-/* ═══ Card & Chip Effects ═══ */
-.engine-hover-card {
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 240ms ease, 
-              box-shadow 240ms ease;
-  position: relative;
-  overflow: hidden;
-}
-.engine-hover-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(45, 212, 191, 0.3);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+.catalog-input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
 }
 
-.metallic-line {
-  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.4), transparent);
-  height: 1px;
-}
+.catalog-input::placeholder { color: var(--muted); }
+.catalog-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.catalog-input:hover:enabled { border-color: var(--border-hover); }
+.catalog-input:focus:enabled { border-color: var(--accent); }
+.category-scroll { scrollbar-width: thin; scrollbar-color: var(--border-hover) transparent; }
+.bottom-navigation { padding-bottom: env(safe-area-inset-bottom, 0px); }

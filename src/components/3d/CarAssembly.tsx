@@ -150,7 +150,7 @@ const ZONE_PINS: Array<{ zone: PartZoneId; label: string; position: [number, num
   { zone: 'wheels', label: 'WHEELS / TIRES', position: [1.05, 0.96, 1.18] },
   { zone: 'brakes', label: 'BRAKE SYSTEM', position: [1.22, 0.52, 1.14] },
   { zone: 'body', label: 'BODY / BUMPER', position: [0, 0.98, 2.05] },
-  { zone: 'lights', label: 'LIGHTING', position: [-0.52, 1.17, 1.68] },
+  { zone: 'electrics', label: 'LIGHTING', position: [-0.52, 1.17, 1.68] },
 ];
 
 export function CarAssembly({
@@ -250,7 +250,7 @@ export function CarAssembly({
     );
     materials.headlight.emissiveIntensity = THREE.MathUtils.damp(
       materials.headlight.emissiveIntensity,
-      activeZone === 'lights' || hoveredZone === 'lights' ? 2.4 : 0.45,
+      activeZone === 'electrics' || hoveredZone === 'electrics' ? 2.4 : 0.45,
       4.5,
       delta,
     );
@@ -419,12 +419,12 @@ export function CarAssembly({
 
       <group name="lights">
         {[-1, 1].map((side) => (
-          <group key={`front-light-${side}`} {...interactionProps('lights')}>
+          <group key={`front-light-${side}`} {...interactionProps('electrics')}>
             <mesh geometry={geometries.light} material={materials.trim} position={[side * profile.width * 0.31, 0.98, profile.length * 0.44]} scale={[1.18, 1.08, 1.4]} />
             <mesh geometry={geometries.light} material={materials.headlight} position={[side * profile.width * 0.31, 0.99, profile.length * 0.445]} scale={[0.82, 0.64, 0.8]} />
             <mesh geometry={geometries.smallBlock} material={materials.headlight} position={[side * profile.width * 0.31, 1.035, profile.length * 0.455]} scale={[0.78, 0.11, 0.09]} />
             <mesh geometry={geometries.smallBlock} material={materials.headlight} position={[side * profile.width * 0.31, 0.955, profile.length * 0.455]} scale={[0.56, 0.07, 0.09]} />
-            <pointLight position={[side * profile.width * 0.31, 0.99, profile.length * 0.48]} color="#b9dcf5" intensity={activeZone === 'lights' || hoveredZone === 'lights' ? 1.35 : 0.24} distance={2.1} decay={2} />
+            <pointLight position={[side * profile.width * 0.31, 0.99, profile.length * 0.48]} color="#b9dcf5" intensity={activeZone === 'electrics' || hoveredZone === 'electrics' ? 1.35 : 0.24} distance={2.1} decay={2} />
             <mesh geometry={geometries.light} material={materials.tailLight} position={[side * profile.width * 0.31, 0.94, -profile.length * 0.445]} scale={[0.92, 0.8, 0.9]} />
           </group>
         ))}
