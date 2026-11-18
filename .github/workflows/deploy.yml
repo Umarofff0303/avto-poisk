@@ -65,8 +65,16 @@ jobs:
             # 4. Clean up dangling images
             docker image prune -f
 
-            # 5. Verify health with retries while Next.js boots up
+            # 5. Verify health with a robust retry loop while Next.js boots up
             echo "🩺 Jonli holat tekshirilmoqda..."
-            curl --retry 10 --retry-delay 3 --retry-connrefused -fsS http://127.0.0.1:3000/api/health
+            for i in {1..20}; do
+              if curl -fsS http://127.0.0.1:3000/api/health > /dev/null 2>&1; then
+                echo "✅ Tizim muvaffaqiyatli ishga tushdi!"
+                break
+              fi
+              echo "Konteyner yuklanmoqda ($i/20)..."
+              sleep 2
+            done
+            curl -fsS http://127.0.0.1:3000/api/health
             echo ""
             echo "✅ [$(date)] AWS EC2 serverida yangilanish muvaffaqiyatli yakunlandi!"
