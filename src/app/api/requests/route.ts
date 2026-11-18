@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/redis';
 import { publishRealtimeEvent } from '@/lib/realtime';
 import { notifySellersAboutPartRequest } from '@/lib/telegram-bot';
+import { appendGuestTokenId } from '@/lib/guest-token';
 
 const CreatePartRequestSchema = z.object({
   partName: z.string().min(2, 'Detal nomi kamida 2 ta belgi bo‘lishi kerak').max(200),
@@ -189,12 +190,29 @@ export async function POST(req: NextRequest) {
       }
     })().catch((botErr) => console.error('Error during Telegram broadcast:', botErr));
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       requestId: partRequest.id,
       matchedSellersCount: matchingSellers.length,
       message: 'So‘rovingiz barcha mos sotuvchilarga yuborildi!',
     });
+
+    // If request was created by an unauthenticated guest, issue/update httpOnly guestToken cookie
+    if (!buyerId) {
+      const existingToken =
+        req.cookies?.get?.('guestToken')?.value ||
+        req.headers?.get?.('cookie')?.match(/(?:^|;\s*)guestToken=([^;]+)/)?.[1];
+      const updatedToken = appendGuestTokenId(existingToken, partRequest.id);
+      response.cookies.set('guestToken', updatedToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 30 * 24 * 60 * 60, // 30 days
+      });
+    }
+
+    return response;
   } catch (error) {
     console.error('PartRequest creation error:', error);
     return NextResponse.json({ error: 'So‘rovni yaratishda server xatosi' }, { status: 500 });

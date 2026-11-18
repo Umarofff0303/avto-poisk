@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { ClipboardList, Nut, Plus, Search, Send, Store, User } from 'lucide-react';
 import { telegramWebApp, useIsTelegram } from '@/context/TelegramContext';
 import { useCatalog } from '@/context/CatalogContext';
+import { Footer } from '@/components/layout/Footer';
 import { CurrencyToggle } from './CurrencyToggle';
 import { UserNav } from './UserNav';
 import { Button } from './Button';
@@ -45,7 +46,8 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
         </nav>
       </div>
     </header>
-    <main className={`flex-1 ${isTma ? 'pb-24' : 'pb-24 md:pb-8'}`}>{children}</main>
+    <main className="flex-1">{children}</main>
+    <Footer telegramHref={telegramHref} />
     <nav aria-label="Asosiy navigatsiya" className={`bottom-navigation fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white ${isTma ? '' : 'md:hidden'}`}>
       <div className="mx-auto flex h-14 max-w-xl items-stretch">
         {links.map(({ href, label, Icon, active }) => <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`flex flex-1 flex-col items-center justify-center gap-1 border-t-2 text-[11px] font-medium ${active ? 'border-[#EA580C] text-[#C2410C]' : 'border-transparent text-[#475569] hover:text-[#0F172A]'}`}><Icon size={20} aria-hidden="true" strokeWidth={1.7} /><span>{label}</span></Link>)}

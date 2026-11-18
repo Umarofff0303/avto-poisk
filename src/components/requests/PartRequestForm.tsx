@@ -42,7 +42,7 @@ export function PartRequestForm({ initialQuery = '', initialCar = null, compact 
   }
   return <form onSubmit={submit} className="space-y-3">
     {editCar ? <div className="rounded border border-gray-300 bg-white p-3 text-gray-800"><CarSelector initialCar={car} onSelectCar={setCar} />{car?.modelId && <button type="button" onClick={() => setEditCar(false)} className="mt-2 text-xs font-semibold underline">{car.brandName} {car.modelName} — tasdiqlash</button>}</div> : <p className="flex flex-wrap items-center gap-2 text-xs"><span>{car?.brandName} {car?.modelName} {car?.year && <span className="font-mono tabular-nums">({car.year})</span>}</span><button type="button" onClick={() => setEditCar(true)} className="underline underline-offset-2">O‘zgartirish</button></p>}
-    <div className={`grid gap-3 ${compact ? 'lg:grid-cols-[1.3fr_1fr_1fr_auto]' : 'sm:grid-cols-2'}`}>
+    <div className={`grid gap-3 ${compact ? 'sm:grid-cols-2 2xl:grid-cols-[1.3fr_1fr_1fr_auto]' : 'sm:grid-cols-2'}`}>
       <label className="block text-xs"><span className="mb-1 block">Detal nomi *</span><input required minLength={2} maxLength={200} value={partName} onChange={e => setPartName(e.target.value)} placeholder="Masalan, Cobalt old amortizator" className="catalog-input" /></label>
       <label className="block text-xs"><span className="mb-1 block">Telefon *</span><input required type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+998 90 123 45 67" className="catalog-input font-mono tabular-nums" /></label>
       <div><p className="mb-1 text-xs">Detal rasmi <span className="opacity-60">(ixtiyoriy)</span></p><ImageUploader compact onUploadComplete={setImages} onBusyChange={setUploading} maxImages={3} /></div>

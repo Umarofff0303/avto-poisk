@@ -23,6 +23,7 @@ interface CarSelectorProps {
   initialCar?: SelectedCar | null;
   className?: string;
   garage?: boolean;
+  layout?: 'row' | 'sidebar';
   action?: ReactNode;
 }
 
@@ -30,15 +31,18 @@ type Mode = 'model' | 'vin';
 const modes: Mode[] = ['model', 'vin'];
 const fieldClass = 'h-11 w-full min-w-0 appearance-none rounded border border-[#E2E8F0] bg-white pl-2.5 pr-6 text-sm text-slate-900 hover:border-[#CBD5E1] disabled:cursor-not-allowed disabled:bg-white disabled:text-slate-500';
 
-function VehicleField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="relative min-w-0">
-    <span className="sr-only">{label}</span>
-    {children}<ChevronDown aria-hidden="true" size={13} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-500" />
+function VehicleField({ label, children, showLabel = false }: { label: string; children: ReactNode; showLabel?: boolean }) {
+  return <label className="min-w-0">
+    <span className={showLabel ? 'mb-1 block text-xs font-medium' : 'sr-only'}>{label}</span>
+    <span className="relative block">
+      {children}<ChevronDown aria-hidden="true" size={13} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-500" />
+    </span>
   </label>;
 }
 
-export function CarSelector({ onSelectCar, initialCar = null, className = '', garage = false, action }: CarSelectorProps) {
+export function CarSelector({ onSelectCar, initialCar = null, className = '', garage = false, layout = 'row', action }: CarSelectorProps) {
   const id = useId();
+  const sidebar = layout === 'sidebar';
   const lastEmitted = useRef(initialCar);
   const [car, setCar] = useState<SelectedCar | null>(initialCar);
   const [catalog, setCatalog] = useState<CarBrandItem[]>([]);
@@ -48,6 +52,19 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!sidebar) return;
+    const openVin = () => {
+      if (window.location.hash === '#vehicle-selector') {
+        setMode('vin');
+        setMessage('');
+      }
+    };
+    openVin();
+    window.addEventListener('hashchange', openVin);
+    return () => window.removeEventListener('hashchange', openVin);
+  }, [sidebar]);
 
   useEffect(() => {
     if (initialCar === lastEmitted.current) return;
@@ -109,8 +126,8 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
     setMessage('');
   }
 
-  return <div className={`min-w-0 ${className}`}>
-    <div className="mb-2 flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+  return <div className={`min-w-0 ${sidebar && garage ? 'rounded-md bg-[#0F172A] p-3 text-white' : ''} ${className}`}>
+    <div className={`flex min-h-6 flex-wrap items-center justify-between gap-x-2 ${sidebar ? 'mb-3 gap-y-3' : 'mb-2 gap-y-1'}`}>
       {garage && <h2 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={17} aria-hidden="true" />Avtomobil tanlash</h2>}
       <div role="tablist" aria-label="Avtomobilni tanlash usuli" className={`inline-flex items-center gap-0.5 rounded p-0.5 ${garage ? 'bg-slate-800' : 'bg-slate-100'}`}>
         {modes.map(tab => <button key={tab} type="button" id={`${id}-${tab}`} role="tab"
@@ -132,28 +149,28 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
       </div>
       {loading && !garage && <LoaderCircle aria-label="Katalog yuklanmoqda" size={14} className="animate-spin" />}
     </div>
-    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="flex items-start gap-1.5 sm:gap-2">
-      {mode === 'model' ? <div className="grid min-w-0 flex-1 grid-cols-[1fr_1fr_.75fr] gap-1.5 sm:gap-2">
-        <VehicleField label="Brend"><select aria-label="Brend" className={fieldClass} disabled={loading || error} value={car?.brandId || ''}
+    <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className={`flex items-start ${sidebar ? 'flex-col gap-3' : 'gap-1.5 sm:gap-2'}`}>
+      {mode === 'model' ? <div className={`grid min-w-0 ${sidebar ? 'w-full grid-cols-1 gap-3' : 'flex-1 grid-cols-[1fr_1fr_.75fr] gap-1.5 sm:gap-2'}`}>
+        <VehicleField label="Brend" showLabel={sidebar}><select aria-label="Brend" className={fieldClass} disabled={loading || error} value={car?.brandId || ''}
           onChange={event => { const choice = catalog.find(item => item.id === event.target.value); update(choice ? { brandId: choice.id, brandName: choice.name } : null); }}>
           <option value="">Brend</option>{catalog.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></VehicleField>
-        <VehicleField label="Model"><select aria-label="Model" className={fieldClass} disabled={!brand || loading || error} value={car?.modelId || ''}
+        <VehicleField label="Model" showLabel={sidebar}><select aria-label="Model" className={fieldClass} disabled={!brand || loading || error} value={car?.modelId || ''}
           onChange={event => { const choice = models.find(item => item.id === event.target.value); update({ brandId: brand?.id, brandName: brand?.name, modelId: choice?.id, modelName: choice?.name }); }}>
           <option value="">Model</option>{models.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></VehicleField>
-        <VehicleField label="Yil"><select aria-label="Yil" className={`${fieldClass} font-mono tabular-nums`} disabled={!model || loading || error} value={car?.year || ''}
+        <VehicleField label="Yil" showLabel={sidebar}><select aria-label="Yil" className={`${fieldClass} font-mono tabular-nums`} disabled={!model || loading || error} value={car?.year || ''}
           onChange={event => update({ ...car, year: event.target.value ? Number(event.target.value) : undefined })}>
           <option value="">Yil</option>{car?.year && !years.includes(car.year) && <option value={car.year}>{car.year}</option>}
           {years.map(year => <option value={year} key={year}>{year}</option>)}
         </select></VehicleField>
-      </div> : <div className="flex min-w-0 flex-1 gap-1.5 sm:gap-2">
+      </div> : <div className={`flex min-w-0 ${sidebar ? 'w-full flex-col gap-2' : 'flex-1 gap-1.5 sm:gap-2'}`}>
         <input aria-label="VIN kodi" aria-describedby={message ? `${id}-vin-status` : undefined} value={vin} maxLength={17}
           autoCapitalize="characters" autoComplete="off" spellCheck={false}
           onChange={event => { setVin(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setMessage(''); if (car) update(null); }}
           onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!loading && !error) findVin(); } }}
-          placeholder="XWB… (17 belgi)" className="h-11 min-w-0 flex-1 rounded border border-[#E2E8F0] bg-white px-3 font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-500" />
-        <button type="button" disabled={loading || error} onClick={findVin} className="shrink-0 rounded border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-slate-900 hover:border-[#CBD5E1] disabled:opacity-60">Aniqlash</button>
+          placeholder="XWB… (17 belgi)" className={`h-11 min-w-0 rounded border border-[#E2E8F0] bg-white px-3 font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-500 ${sidebar ? 'w-full' : 'flex-1'}`} />
+        <button type="button" disabled={loading || error} onClick={findVin} className={`shrink-0 rounded px-2.5 text-xs disabled:opacity-60 ${sidebar ? 'h-10 w-full bg-primary font-bold text-white hover:bg-[#C2410C]' : 'border border-[#E2E8F0] bg-white font-semibold text-slate-900 hover:border-[#CBD5E1]'}`}>Aniqlash</button>
       </div>}
       {action}
     </div>

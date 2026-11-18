@@ -174,7 +174,8 @@ bot.callbackQuery(/^offer:(.+)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
     await ctx.reply(
       `💬 <b>"${partRequest.partName}"</b> (${partRequest.carModel?.brand?.name || ''} ${partRequest.carModel?.name || ''}) uchun taklif qilmoqchi bo‘lgan narxingizni yozing:\n\n` +
-        `<i>Masalan: <code>250000</code> yoki <code>20$</code> yoki <code>250000 so'm</code></i>`,
+        `<i>Masalan: <code>250000</code> yoki <code>20$</code> yoki <code>250000 so'm, original yangi</code></i>\n\n` +
+        `💡 <i>Shuningdek, narxni izoh sifatida yozib, qism rasmini ham yuborishingiz mumkin!</i>`,
       { parse_mode: 'HTML' }
     );
   } catch (err) {
@@ -183,31 +184,31 @@ bot.callbackQuery(/^offer:(.+)$/, async (ctx) => {
   }
 });
 
-// 3. Message text handler: receives price reply from seller
-bot.on('message:text', async (ctx, next) => {
-  const text = ctx.message.text.trim();
-  if (text.startsWith('/')) return next(); // Skip bot commands
-
-  const telegramId = ctx.from?.id;
-  if (!telegramId) return next();
-
+// Internal helper to process offer submission with debounce and photo/comment support
+async function processBotOfferSubmission(
+  ctx: any,
+  telegramId: number,
+  requestId: string,
+  rawText: string,
+  photoFileId?: string
+) {
   const redis = getRedisClient();
-  let requestId: string | null = null;
+
+  // Debounce protection: max 1 offer submission every 5 seconds to prevent spamming buyer
   if (redis) {
-    try {
-      requestId = await redis.get(`tg:offer:${telegramId}`);
-    } catch {}
+    const throttleKey = `tg:throttle:offer:${telegramId}:${requestId}`;
+    const isThrottled = await redis.get(throttleKey).catch(() => null);
+    if (isThrottled) {
+      await ctx.reply('⏳ Iltimos, biroz kuting. Ketma-ket tez taklif yuborishdan saqlaning (5 soniya).');
+      return;
+    }
+    await redis.set(throttleKey, '1', 'EX', 5).catch(() => null);
   }
 
-  // If seller does not have an active offer prompt pending, pass to next middleware
-  if (!requestId) {
-    return next();
-  }
-
-  // Parse entered price
+  // Parse entered price & optional comment
   let parsed;
   try {
-    parsed = parseOfferPrice(text);
+    parsed = parseOfferPrice(rawText);
   } catch (err: any) {
     await ctx.reply(`⚠️ ${err.message}`);
     return;
@@ -260,6 +261,9 @@ bot.on('message:text', async (ctx, next) => {
       where: { requestId, sellerId: seller.id },
     });
 
+    const offerImages = photoFileId ? [`telegram:${photoFileId}`] : undefined;
+    const comment = parsed.comment || null;
+
     let offer;
     if (existingOffer) {
       offer = await prisma.requestOffer.update({
@@ -267,6 +271,8 @@ bot.on('message:text', async (ctx, next) => {
         data: {
           priceUzs,
           priceUsd,
+          ...(comment ? { comment } : {}),
+          ...(offerImages ? { images: offerImages } : {}),
         },
       });
     } else {
@@ -277,6 +283,8 @@ bot.on('message:text', async (ctx, next) => {
           priceUzs,
           priceUsd,
           condition: 'NEW',
+          comment,
+          images: offerImages || [],
         },
       });
     }
@@ -297,6 +305,8 @@ bot.on('message:text', async (ctx, next) => {
           priceUzs,
           priceUsd,
           currency: parsed.currency,
+          comment: offer.comment,
+          images: offer.images,
           sellerName: seller.name || 'Sotuvchi',
           createdAt: offer.createdAt,
         },
@@ -304,21 +314,78 @@ bot.on('message:text', async (ctx, next) => {
     });
 
     const currencyLabel = parsed.currency === 'USD' ? '$' : 'so‘m';
+    const commentText = offer.comment ? `\n📝 <b>Izoh:</b> ${offer.comment}` : '';
+    const photoText = offer.images?.length ? '\n📷 <i>(Rasm ilova qilindi)</i>' : '';
+
     await ctx.reply(
       `✅ <b>Taklifingiz muvaffaqiyatli qabul qilindi!</b>\n\n` +
         `🔧 <b>Qism:</b> ${partRequest.partName}\n` +
-        `💰 <b>Narx:</b> ${parsed.amount.toLocaleString('uz-UZ')} ${currencyLabel}\n\n` +
-        `Xaridor taklifingizni qabul qilsa yoki bog‘lansa, sizga xabar yetkaziladi.`,
+        `💰 <b>Narx:</b> ${parsed.amount.toLocaleString('uz-UZ')} ${currencyLabel}` +
+        commentText +
+        photoText +
+        `\n\nXaridor taklifingizni qabul qilsa yoki bog‘lansa, sizga xabar yetkaziladi.`,
       { parse_mode: 'HTML' }
     );
   } catch (dbErr) {
     console.error('Error submitting offer via Telegram bot:', dbErr);
     await ctx.reply('Taklifni saqlashda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.');
   }
+}
+
+// 3. Message text handler: receives price reply from seller
+bot.on('message:text', async (ctx, next) => {
+  const text = ctx.message.text.trim();
+  if (text.startsWith('/')) return next(); // Skip bot commands
+
+  const telegramId = ctx.from?.id;
+  if (!telegramId) return next();
+
+  const redis = getRedisClient();
+  let requestId: string | null = null;
+  if (redis) {
+    try {
+      requestId = await redis.get(`tg:offer:${telegramId}`);
+    } catch {}
+  }
+
+  // If seller does not have an active offer prompt pending, pass to next middleware
+  if (!requestId) {
+    return next();
+  }
+
+  await processBotOfferSubmission(ctx, telegramId, requestId, text);
 });
 
-// 4. Photo and media handler: guides user to Mini App or confirms receipt
+// 4. Photo and media handler: processes offer photo if pending, or guides to Mini App
 bot.on(['message:photo', 'message:document'], async (ctx) => {
+  const telegramId = ctx.from?.id;
+  const redis = getRedisClient();
+  let requestId: string | null = null;
+
+  if (telegramId && redis) {
+    try {
+      requestId = await redis.get(`tg:offer:${telegramId}`);
+    } catch {}
+  }
+
+  // If seller is in offer submission flow and sends photo
+  if (requestId && telegramId && ctx.message?.photo) {
+    const photos = ctx.message.photo;
+    const largestPhoto = photos[photos.length - 1];
+    const caption = ctx.message.caption?.trim();
+
+    if (caption) {
+      await processBotOfferSubmission(ctx, telegramId, requestId, caption, largestPhoto.file_id);
+      return;
+    } else {
+      await ctx.reply(
+        '📷 <b>Rasm qabul qilindi!</b>\n\nIltimos, ushbu rasmga narx yozib yuboring (Masalan: <code>250000 so‘m</code> yoki <code>20$ Yangi GM</code>):',
+        { parse_mode: 'HTML' }
+      );
+      return;
+    }
+  }
+
   await ctx.reply(
     `📷 <b>Rasmingiz qabul qilindi!</b>\n\n` +
       `Ushbu ehtiyot qismini qidirish, e’lon berish yoki rasmli so‘rov qoldirish uchun quyidagi tugma orqali AvtoPoisk Mini App-ni oching:`,

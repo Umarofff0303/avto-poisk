@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     if (!seller || !['SELLER', 'ADMIN'].includes(seller.role)) return NextResponse.json({ error: 'FORBIDDEN', message: 'Sotuvchi sifatida tasdiqlanishingiz kerak.' }, { status: 403 });
     const parsed = z.object({
       q: z.string().max(200).default(''),
-      status: z.enum(['all', 'ACTIVE', 'SOLD']).default('all'),
+      status: z.enum(['all', 'ACTIVE', 'SOLD', 'DRAFT']).default('all'),
       page: z.coerce.number().int().min(1).max(10000).default(1),
     }).safeParse(Object.fromEntries(req.nextUrl.searchParams));
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT', message: 'Filtrlar noto‘g‘ri.' }, { status: 400 });
@@ -92,6 +92,34 @@ export async function POST(req: NextRequest) {
           redirectTo: '/seller/register',
         },
         { status: 403 }
+      );
+    }
+
+    // 2. Duplicate listing spam prevention
+    // Disallow the same seller from repeatedly publishing duplicate ACTIVE listings with identical normalized title and OEM
+    const normalizedTitle = title.trim().toLowerCase();
+    const cleanOem = typeof oemNumber === 'string' && oemNumber.trim() ? oemNumber.trim() : null;
+
+    const duplicateCondition: Prisma.ListingWhereInput = {
+      sellerId,
+      status: 'ACTIVE',
+      normalizedTitle,
+      ...(cleanOem ? { oemNumber: { equals: cleanOem, mode: 'insensitive' } } : {}),
+    };
+
+    const existingActiveListing = await prisma.listing.findFirst({
+      where: duplicateCondition,
+      select: { id: true, title: true, oemNumber: true },
+    });
+
+    if (existingActiveListing) {
+      return NextResponse.json(
+        {
+          error: 'DUPLICATE_LISTING',
+          message: `Sizda ushbu nom ${cleanOem ? `va OEM (${cleanOem})` : ''} bilan faol e’lon allaqachon mavjud. Iltimos, mavjud e’lonni tahrirlang yoki narxini o‘zgartiring.`,
+          existingListingId: existingActiveListing.id,
+        },
+        { status: 409 }
       );
     }
 

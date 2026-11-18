@@ -23,6 +23,19 @@ describe('parseOfferPrice Telegram text price parser', () => {
     expect(parseOfferPrice('100 dollar')).toEqual({ amount: 100, currency: 'USD' });
   });
 
+  it('correctly extracts price and comment from single input', () => {
+    expect(parseOfferPrice("250000 so'm, original yangi koreya 6 oy kafolat")).toEqual({
+      amount: 250000,
+      currency: 'UZS',
+      comment: 'original yangi koreya 6 oy kafolat',
+    });
+    expect(parseOfferPrice('20$ - Yangi qutida')).toEqual({
+      amount: 20,
+      currency: 'USD',
+      comment: 'Yangi qutida',
+    });
+  });
+
   it('rejects invalid inputs with descriptive error', () => {
     expect(() => parseOfferPrice('')).toThrowError(/kiritilmadi/);
     expect(() => parseOfferPrice('   ')).toThrowError(/kiritilmadi/);

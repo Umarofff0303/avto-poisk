@@ -37,10 +37,8 @@ next-env.d.ts
 !/public/uploads/.gitkeep
 
 # Protected private storage
-/storage/*
-!/storage/.gitkeep
-/private-storage/*
-!/private-storage/.gitkeep
+/storage/receipts/*
+!/storage/receipts/.gitkeep
 
 # Database backups
 /backups/*

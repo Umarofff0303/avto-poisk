@@ -51,6 +51,7 @@ services:
       start_period: 20s
     volumes:
       - uploads_data:/app/public/uploads
+      - ./storage/receipts:/app/storage/receipts
 
   # PostgreSQL 16 (No public port exposed)
   postgres:

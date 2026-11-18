@@ -5,13 +5,14 @@ export const ListingUpdateSchema = z.object({
   price: z.number().finite().positive().max(999_999_999),
   currency: z.enum(['UZS', 'USD']),
 }).partial().extend({
-  status: z.enum(['ACTIVE', 'SOLD']).optional(),
+  status: z.enum(['ACTIVE', 'SOLD', 'DRAFT']).optional(),
+  carModelIds: z.array(z.string().min(1)).min(1).optional(),
   deliveryAvailable: z.boolean().optional(),
   deliveryDetails: z.string().trim().max(160).nullable().optional(),
   updatedAt: z.iso.datetime(),
 }).strict().refine(data => (data.price === undefined) === (data.currency === undefined), {
   message: 'Narx va valyutani birga yuboring',
-}).refine(data => data.price !== undefined || data.status !== undefined || data.deliveryAvailable !== undefined || data.deliveryDetails !== undefined, {
+}).refine(data => data.price !== undefined || data.status !== undefined || data.deliveryAvailable !== undefined || data.deliveryDetails !== undefined || (data.carModelIds !== undefined && data.carModelIds.length > 0), {
   message: 'O‘zgartirish kiritilmagan',
 });
 

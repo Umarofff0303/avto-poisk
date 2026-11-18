@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/redis';
+import { verifyGuestToken } from '@/lib/guest-token';
 
 export async function GET(
   req: NextRequest,
@@ -51,10 +52,14 @@ export async function GET(
       return NextResponse.json({ error: 'So‘rov topilmadi' }, { status: 404 });
     }
 
-    const isOwner = Boolean(currentUser?.id && partRequest.buyerId === currentUser.id);
+    const guestToken =
+      req.cookies?.get?.('guestToken')?.value ||
+      req.headers?.get?.('cookie')?.match(/(?:^|;\s*)guestToken=([^;]+)/)?.[1];
+    const isGuestOwner = !partRequest.buyerId && verifyGuestToken(guestToken, partRequest.id);
+    const isOwner = Boolean((currentUser?.id && partRequest.buyerId === currentUser.id) || isGuestOwner);
     const isAdmin = (currentUser as any)?.role === 'ADMIN';
     const isSeller = (currentUser as any)?.role === 'SELLER';
-    const canViewBuyerPhone = Boolean(currentUser && (isOwner || isAdmin || isSeller));
+    const canViewBuyerPhone = Boolean(isOwner || (currentUser && (isAdmin || isSeller)));
 
     return NextResponse.json({
       id: partRequest.id,

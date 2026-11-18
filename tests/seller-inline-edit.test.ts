@@ -76,4 +76,25 @@ describe('Seller inventory PATCH authorization and consistency', () => {
     expect(mocks.index.mock.calls[0][0].status).toBe('SOLD');
     expect((await response.json()).listing.updatedAt).not.toBe(updatedAt);
   });
+
+  it('activates a DRAFT listing when assigning carModelIds and setting status to ACTIVE', async () => {
+    mocks.tx.listing.findFirst.mockResolvedValue({ id: 'part-1', sellerId: 'seller-1', status: 'DRAFT' });
+    (mocks.tx as any).carModel = { findMany: vi.fn().mockResolvedValue([{ id: 'model-cobalt' }]) };
+    (mocks.tx as any).listingCarModel = {
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+      createMany: vi.fn().mockResolvedValue({ count: 1 }),
+      count: vi.fn().mockResolvedValue(1),
+    };
+
+    const response = await PATCH(
+      request({ carModelIds: ['model-cobalt'], status: 'ACTIVE', updatedAt }),
+      params
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.tx.listing.updateMany.mock.calls[0][0].data.status).toBe('ACTIVE');
+    expect((mocks.tx as any).listingCarModel.createMany).toHaveBeenCalledWith({
+      data: [{ listingId: 'part-1', carModelId: 'model-cobalt' }],
+    });
+    expect(mocks.index).toHaveBeenCalled();
+  });
 });
