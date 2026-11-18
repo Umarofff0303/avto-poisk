@@ -2,51 +2,43 @@
 
 ## Visual direction
 
-AvtoPoisk uses a precision automotive and industrial interface: dense information, clear alignment, quiet surfaces, and small soft sage signals for important actions. The interface is dark by default and keeps listing data easy to scan on desktop and mobile.
+AvtoPoisk uses a daylight industrial catalog on desktop, mobile, and Telegram Mini App. Search, vehicle fitment, OEM codes, and prices take priority on the home page. The project rules define the palette, technical typography, and 4–6 px corner radii. [Daylight catalog rules](AGENTS.md#kunduzgi-katalog-dizayni)
 
 ## Color tokens
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Background | `#090C0A` | Page canvas |
-| Surface | `#141915` | Search panels, cards, menus |
-| Surface raised | `#1A211C` | Inputs and nested controls |
-| Foreground | `#F4F4F5` | Primary text |
-| Muted | `#A1A1AA` | Secondary text |
-| Border | `rgba(255, 255, 255, 0.08)` | Default dividers and outlines |
-| Border hover | `rgba(181, 214, 129, 0.4)` | Interactive hover outline |
-| Sage | `#B5D681` | Primary actions and focused state |
-| Light sage | `#C5DE9B` | Small interactive highlights |
+| Background | `#F4F5F7` | Page canvas |
+| Surface | `#FFFFFF` | Cards, panels, menus, and inputs |
+| Foreground | `#0F172A` | Primary text on light surfaces |
+| Muted | `#475569` | Secondary text on light surfaces |
+| Border | `#E2E8F0` | 1 px solid card and panel outlines |
+| Border hover | `#CBD5E1` | Interactive card outline on hover |
+| Safety Orange | `#EA580C` | Brand accent and primary buttons with bold white text |
+| Safety Orange hover | `#C2410C` | Primary button hover fill |
+| Deep Slate Steel | `#0F172A` | Vehicle selector bar and banners with white text and white input surfaces |
 | In stock | `#10B981` | Confirmed availability only |
 | Order based | `#3B82F6` | Order based availability only |
 
-Sage is reserved for the primary search and request actions. Status colors only describe data the API actually provides. Listing records currently do not include a stock quantity, so the interface must not imply an exact warehouse count.
+Status colors describe data supplied by the API. Show an exact stock quantity only when the API provides one.
 
 ## Typography
 
 - Display headings use Space Grotesk with `letter-spacing: -0.03em`.
-- OEM and VIN codes, prices, counts, and other measurements use JetBrains Mono or tabular numerals.
+- Apply `font-mono tabular-nums` to every OEM code, VIN, year, and UZS or USD price, including editable values and secondary prices. Use tabular numerals for counts and measurements.
 - Body text uses a neutral system sans stack for quick scanning.
 
 ## Layout and components
 
-- Use thin borders instead of large shadows. Cards use the surface token and gain a sage border on hover.
-- The home search is the primary hero: part/OEM search, vehicle model selection, and VIN decoding are available immediately.
-- Home content uses an asymmetric 12-column bento layout. Market metrics reflect the current search response, not hard-coded inventory claims.
+- Use flat white cards with crisp borders. Use `rounded` or `rounded-md` on cards, inputs, and controls.
+- Keep part/OEM search and vehicle selection directly accessible from the home page. Exclude decorative WebGL canvases, large blurred shadows, and dark gaming gradients.
+- Base result counts and market metrics on the current search response.
 - Listing results are compact supply cards. Show seller/region, compatible models, condition, OEM code, both stored prices, and direct actions when those fields exist.
 - Responsive layouts collapse to one column without hiding search or seller actions.
 
 ## Interaction
 
 - Inputs keep visible focus outlines and keyboard access.
-- Tabs use a short position/opacity transition; cards lift only slightly on hover.
+- Keep tab transitions brief and use the border hover color to identify interactive cards.
 - Loading placeholders use low-contrast pulsing surfaces and preserve the result layout.
 - Honor `prefers-reduced-motion` for non-essential transitions.
-
-## Motion dependency note
-
-The requested Motion/Framer Motion package is not present in the project. Package registry access was unavailable in this workspace, so the home-page interactions use CSS transitions and reduced-motion-aware keyframes without adding an unresolved dependency. Replace these transitions with Motion `layoutId` animations after the package can be installed.
-
-## Home components
-
-The home page uses local adaptations of Magic UI Bento Grid, Number Ticker, Shiny Button and Animated List. The registry components require `motion`; the CLI cannot run in the current environment because pnpm is not installed and npm registry access is unavailable. Local adaptations use CSS and requestAnimationFrame, respect reduced motion and do not require a new package.

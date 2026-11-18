@@ -47,6 +47,19 @@ Sen AvtoPoisk loyihasini **ishlaydigan MVP** holatigacha yetkazadigan coding age
 
 ---
 
+### Kunduzgi katalog dizayni
+
+- **Fon va matn.** Veb va Telegram Mini App katalogida tizim mavzusidan qat’i nazar yorug‘ rejimni qo‘llang. Sahifa foni `#F4F5F7`, asosiy matn `#0F172A`, ikkilamchi matn `#475569`.
+- **Kartalar va panellar.** Sirt `#FFFFFF`, chegara `1px solid #E2E8F0`. Interaktiv kartaning chegarasi hover holatida `#CBD5E1` bo‘lsin (`hover:border-[#CBD5E1]`). Xira katta soyalar (`shadow-xl`) va qorong‘i o‘yin uslubidagi gradientlar taqiqlanadi.
+- **Brend va asosiy tugma.** Autodoc Safety Orange `#EA580C` rangini ishlating. Asosiy tugmada `font-bold text-white`, hover holatida fon `#C2410C` bo‘lsin.
+- **Texnik sirtlar.** Avtomobil tanlash paneli va bannerlarda Deep Slate Steel `#0F172A` fon, oq matn va oq kiritish maydonlarini ishlating. Maydon ichidagi qiymat `#0F172A` rangida o‘qilsin.
+- **Texnik qiymatlar.** Har bir OEM kodi, VIN, yil hamda UZS va USD narxiga `font-mono tabular-nums` qo‘llang. Bu qoida kiritish maydonlari, kartalar, jadvallar, tafsilotlar va ikkilamchi narxga ham tegishli.
+- **Shakl.** Karta, maydon va tugma burchaklari 4–6 px (`rounded` yoki `rounded-md`) bo‘lsin. `rounded-3xl` taqiqlanadi. Bosh sahifaga bezak sifatida 3D WebGL canvas joylashtirmang.
+
+Bu qoidalarni yangilaganda `.codex/skills/web-design-guidelines/SKILL.md` va `.agents/skills/web-design-guidelines/SKILL.md` nusxalarini birga yangilang.
+
+---
+
 ## 3. Texnologik stack (qisqa)
 
 Next.js 15 (App Router, React 19, TS, Server Actions) · TailwindCSS + shadcn/ui + lucide · PostgreSQL 16 + Prisma · Meilisearch · Redis (Pub/Sub) + SSE · grammY (bot) · `@google/generative-ai` · `browser-image-compression` · Vitest · Docker Compose + Nginx.

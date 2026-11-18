@@ -353,3 +353,15 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
 - O‘zgargan fayllar: `src/app/page.tsx`, `src/app/globals.css`, `src/components/listings/ListingCard.tsx`, `src/components/magicui/`, `tailwind.config.ts`, `DESIGN_SYSTEM.md`.
 - Tekshiruv: `npx tsc --noEmit` → muvaffaqiyatli; `npm test` → 65/65; `npm run lint` va `npm run build` → muvaffaqiyatli, admin sahifasidagi mavjud `<img>` ogohlantirishi bilan.
 - Ochiq muammolar: `pnpm` mavjud emas va npm registry DNS ulanishi ishlamayapti, shu sababli rasmiy Magic UI CLI komponentlari o‘rnatilmadi; lokal mos variantlar CSS va requestAnimationFrame’dan foydalanadi. Brauzerda vizual tekshirish muhitdagi lokal server cheklovi sababli bajarilmadi.
+
+## [Dizayn 1] Kunduzgi katalog qoidalari — 2026-11-18
+
+- `AGENTS.md` ga ranglar, kartalar, texnik matn va bosh sahifa geometriyasi bo‘yicha qoidalar qo‘shildi. `DESIGN_SYSTEM.md` dagi avvalgi qorong‘i mavzu ko‘rsatmalari yangilandi.
+- `.codex/skills/web-design-guidelines/SKILL.md` va `.agents/skills/web-design-guidelines/SKILL.md` bir xil. Har ikkisi `quick_validate.py` tekshiruvidan o‘tdi. `cmp` nusxalar baytma-bayt mosligini, alohida solishtirish esa ildiz qo‘llanmasidagi olti band aynan takrorlanganini tasdiqladi.
+- Chrome’da 1440×900 va 390×844 o‘lchamida boshlang‘ich katalog suratga olindi. Sahifa foni `#F3F4F6`, mashina paneli `#1E293B` edi. Ikkala ekranda ham gorizontal sahifa siljishi yoki canvas kuzatilmadi. Lokal bazada `Listing.deliveryAvailable` ustuni yo‘qligi sababli qidiruv API xato qaytardi.
+
+## [Dizayn 1 tekshiruvi] So‘rov modeli va narx tahriri — 2026-11-18
+
+- Ish boshida repozitoriydagi 113 test o‘tdi. Ishchi katalogdagi to‘liq to‘plamda 132 testdan bittasi nol kursni qabul qildi. Prisma so‘rovida ixtiyoriy `carModelId` tufayli TypeScript ikki xato qaytardi.
+- Foydalanuvchi roziligi bilan `src/app/api/requests/route.ts` da bo‘sh model ID bazaga murojaatdan oldin rad etildi. `src/lib/listing-update.ts` va `src/app/api/seller/listings/[id]/route.ts` narx tahririda chekli, noldan katta kursni talab qiladi. Kurs yaroqsiz bo‘lsa, API yozish va indekslashdan oldin `503 RATE_UNAVAILABLE` qaytaradi.
+- `tests/part-request-model.test.ts` va `tests/seller-inline-edit.test.ts` orqali rad javoblari tekshirildi. `npx tsc --noEmit` va `npm run build` o‘tdi. `npm test` 22 fayldagi 142 testdan o‘tdi. `npm run lint` avvaldan mavjud uchta ogohlantirish bilan o‘tdi (admin rasmi, katalog qidiruvidagi ARIA atributi va yuklovchidagi React ref).
