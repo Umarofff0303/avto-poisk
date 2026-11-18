@@ -7,6 +7,7 @@ import { ClipboardList, Nut, Plus, Search, Send, Store, User } from 'lucide-reac
 import { telegramWebApp, useIsTelegram } from '@/context/TelegramContext';
 import { useCatalog } from '@/context/CatalogContext';
 import { Footer } from '@/components/layout/Footer';
+import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { CurrencyToggle } from './CurrencyToggle';
 import { UserNav } from './UserNav';
 import { Button } from './Button';
@@ -36,11 +37,7 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
         <nav aria-label="Katalog amallari" className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
           <CurrencyToggle />
           <Button aria-label="So‘rov qoldirish" title="So‘rov qoldirish" onClick={openRequest} className="h-9 w-9 px-0 min-[380px]:w-auto min-[380px]:px-2 sm:px-3"><Plus size={16} strokeWidth={2.5} /><span className="hidden min-[380px]:inline">So‘rov<span className="hidden sm:inline"> qoldirish</span></span></Button>
-          {telegramHref && <a href={telegramHref} target="_blank" rel="noopener noreferrer" title="Telegram botini ochish" aria-label="Telegram botini ochish"
-            onClick={event => {
-              const app = isTma && telegramWebApp();
-              if (app && app.openTelegramLink) { event.preventDefault(); app.openTelegramLink(telegramHref); }
-            }}
+          {!isTma && telegramHref && <a href={telegramHref} target="_blank" rel="noopener noreferrer" title="Telegram botini ochish" aria-label="Telegram botini ochish"
             className="inline-flex h-9 w-8 items-center justify-center gap-1.5 rounded text-sm font-semibold text-[#475569] hover:bg-slate-100 hover:text-[#0F172A] sm:w-9 xl:w-auto xl:px-2"><Send size={17} aria-hidden="true" /><span className="hidden xl:inline">Telegram</span></a>}
           <UserNav key={pathname} user={session?.user} role={role} loading={status === 'loading'} />
         </nav>
@@ -53,5 +50,6 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
         {links.map(({ href, label, Icon, active }) => <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`flex flex-1 flex-col items-center justify-center gap-1 border-t-2 text-[11px] font-medium ${active ? 'border-[#EA580C] text-[#C2410C]' : 'border-transparent text-[#475569] hover:text-[#0F172A]'}`}><Icon size={20} aria-hidden="true" strokeWidth={1.7} /><span>{label}</span></Link>)}
       </div>
     </nav>
+    <AiChatWidget />
   </>;
 }

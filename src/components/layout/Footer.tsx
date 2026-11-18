@@ -13,7 +13,7 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
   const isTma = useIsTelegram();
 
   const openTelegram = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    const app = isTma && telegramWebApp();
+    const app = isTma ? telegramWebApp() : null;
     if (app && app.openTelegramLink) {
       event.preventDefault();
       app.openTelegramLink(event.currentTarget.href);
@@ -47,10 +47,25 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
                 }
               }} className={footerLink}>VIN kod orqali tekshirish</Link></li>
               <li><Link href="/requests" className={footerLink}>Detal so‘rovi qoldirish</Link></li>
-              <li>{telegramHref
-                ? <a href={telegramHref} target="_blank" rel="noopener noreferrer" onClick={openTelegram} className={footerLink}>Telegram Bot<ArrowUpRight size={14} aria-hidden="true" /></a>
-                : <span aria-disabled="true" className="inline-block py-1 text-sm text-slate-500">Telegram Bot</span>}
-              </li>
+              {!isTma && (
+                <li>
+                  {telegramHref ? (
+                    <a
+                      href={telegramHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={openTelegram}
+                      className={footerLink}
+                    >
+                      Telegram Bot<ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span aria-disabled="true" className="inline-block py-1 text-sm text-slate-500">
+                      Telegram Bot
+                    </span>
+                  )}
+                </li>
+              )}
             </ul>
           </nav>
 

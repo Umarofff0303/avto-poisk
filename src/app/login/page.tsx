@@ -124,8 +124,24 @@ function LoginForm() {
       }
 
       setSuccessMsg('Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...');
-      router.push(callbackUrl);
-      router.refresh();
+
+      // Determine proper destination: admin, seller or requested callbackUrl
+      let target = callbackUrl && callbackUrl !== '/login' && !callbackUrl.includes('/login') ? callbackUrl : '/';
+      try {
+        const sessionRes = await fetch('/api/auth/session');
+        if (sessionRes.ok) {
+          const sessionData = await sessionRes.json();
+          const userRole = sessionData?.user?.role;
+          if (userRole === 'ADMIN' && (target === '/' || target.includes('/login'))) {
+            target = '/admin';
+          } else if (userRole === 'SELLER' && (target === '/' || target.includes('/login'))) {
+            target = '/seller/listings';
+          }
+        }
+      } catch {}
+
+      // Hard navigation ensures session cookies are sent immediately
+      window.location.assign(target);
     } catch (err: any) {
       setErrorMsg(err.message || 'Kirishda xatolik yuz berdi');
     } finally {

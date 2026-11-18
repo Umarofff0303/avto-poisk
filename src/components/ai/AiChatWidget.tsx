@@ -3,39 +3,33 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  Bot,
   Sparkles,
   X,
-  Send,
+  ArrowUp,
+  RotateCcw,
+  Bot,
+  User as UserIcon,
+  ShoppingBag,
   Minimize2,
   Maximize2,
-  Car,
-  AlertCircle,
   ExternalLink,
-  ChevronRight,
-  MessageSquare,
 } from 'lucide-react';
+
+interface MatchedProduct {
+  id: string;
+  title: string;
+  priceUzs: number;
+  priceUsd: number;
+  condition: string;
+  oemNumber?: string;
+}
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  matchedProducts?: Array<{
-    id: string;
-    title: string;
-    priceUzs: number;
-    priceUsd: number;
-    condition: string;
-    oemNumber?: string;
-  }>;
+  matchedProducts?: MatchedProduct[];
 }
-
-const QUICK_PROMPTS = [
-  'Cobalt tormoz kolodkasi',
-  'Gentra moy hajmi va filtri',
-  'Nexia 3 ga qaysi svecha tushadi?',
-  'Damas orqa reduktor moyi',
-];
 
 export function AiChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -47,21 +41,23 @@ export function AiChatWidget() {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Assalomu alaykum! Men AvtoPoisk platformasining **AI Avto Maslahatchisiman**. \n\nSizga avtomobil ehtiyot qismlari, OEM kodlari, qismlar mosligi yoki bozordagi narxlar bo‘yicha qanday yordam bera olaman?',
+        'Assalomu alaykum! Men AvtoPoisk platformasining **AI Avto Maslahatchisiman**.\n\nAvtomobilingiz muammosi, kerakli ehtiyot qism, OEM kodlar yoki narxlar bo‘yicha istalgan savolingizni bering.',
     },
   ]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isMinimized) {
       scrollToBottom();
+      textareaRef.current?.focus();
     }
-  }, [messages, isOpen]);
+  }, [messages, isOpen, isMinimized]);
 
   const handleSend = async (textToSend?: string) => {
     const query = (textToSend || input).trim();
@@ -96,7 +92,7 @@ export function AiChatWidget() {
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
@@ -110,69 +106,84 @@ export function AiChatWidget() {
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
   };
 
+  const clearChat = () => {
+    setMessages([
+      {
+        id: 'welcome',
+        role: 'assistant',
+        content:
+          'Yangi suhbat boshlandi. Qanday avto detal yoki maslahat kerak?',
+      },
+    ]);
+  };
+
   return (
     <>
-      {/* Floating Action Button */}
+      {/* Floating ChatGPT Trigger Button */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-20 right-4 z-50 flex items-center gap-2.5 rounded-full border border-teal-400/40 bg-[#121215]/95 px-4 py-3 text-xs font-bold text-zinc-100 shadow-2xl backdrop-blur-md transition-all hover:border-teal-400 hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6"
+          className="fixed bottom-20 right-4 z-50 flex items-center gap-2.5 rounded-full bg-slate-900 px-4 py-3 text-xs font-semibold text-white shadow-xl shadow-slate-900/25 transition-all hover:bg-slate-800 hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6 dark:bg-teal-400 dark:text-zinc-950 dark:hover:bg-teal-300"
+          aria-label="AvtoPoisk AI chatini ochish"
         >
-          <div className="relative flex h-7 w-7 items-center justify-center rounded-full bg-teal-400 text-zinc-950">
-            <Sparkles className="h-4 w-4" />
-            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-[#121215] animate-pulse" />
-          </div>
-          <span className="font-display tracking-wide">Avto AI Maslahatchi</span>
+          <Sparkles className="h-4 w-4 shrink-0 text-amber-300 dark:text-zinc-950" />
+          <span className="font-medium">AvtoPoisk AI</span>
         </button>
       )}
 
-      {/* Chat Popover Window */}
+      {/* ChatGPT Style Floating Window */}
       {isOpen && (
         <div
-          className={`fixed z-50 overflow-hidden border border-white/[0.1] bg-[#121215] shadow-2xl transition-all ${
+          className={`fixed z-50 flex flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl transition-all dark:border-slate-800 dark:bg-slate-950 ${
             isMinimized
               ? 'bottom-20 right-4 h-14 w-80 rounded-2xl sm:bottom-6 sm:right-6'
-              : 'bottom-0 right-0 h-[85vh] w-full rounded-t-3xl sm:bottom-6 sm:right-6 sm:h-[580px] sm:w-[400px] sm:rounded-3xl'
+              : 'bottom-0 right-0 h-[88vh] w-full rounded-t-3xl sm:bottom-6 sm:right-6 sm:h-[620px] sm:w-[440px] sm:rounded-3xl'
           }`}
         >
-          {/* Header */}
-          <div className="flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#18181b]/90 px-4 backdrop-blur-md">
+          {/* ChatGPT Style Clean Header */}
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
             <div className="flex items-center gap-2.5">
-              <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-teal-400/10 text-teal-300 border border-teal-400/30">
-                <Bot className="h-4 w-4" />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 border border-[#18181b]" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-teal-400 dark:text-zinc-950">
+                <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <div className="flex items-center gap-1.5 font-display text-xs font-bold text-zinc-100">
-                  <span>AvtoPoisk AI</span>
-                  <span className="rounded bg-teal-400/20 px-1 py-0.2 font-mono text-[9px] text-teal-300">
-                    GEMINI
-                  </span>
-                </div>
-                <div className="text-[10px] text-zinc-400">Avto ehtiyot qismlar eksperti</div>
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                  AvtoPoisk AI
+                </h3>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Avto maslahatchi
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 text-zinc-400">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={clearChat}
+                title="Yangi suhbat"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => setIsMinimized(!isMinimized)}
-                className="hidden rounded-lg p-1.5 hover:bg-white/[0.06] hover:text-zinc-200 sm:block"
+                className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 sm:block dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="rounded-lg p-1.5 hover:bg-white/[0.06] hover:text-zinc-200"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -180,107 +191,107 @@ export function AiChatWidget() {
           </div>
 
           {!isMinimized && (
-            <div className="flex h-[calc(100%-56px)] flex-col">
-              {/* Message Thread */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+            <div className="flex flex-1 flex-col overflow-hidden">
+              {/* ChatGPT Messages Feed */}
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                    className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${
-                        msg.role === 'user'
-                          ? 'bg-teal-400 text-zinc-950 font-medium'
-                          : 'border border-white/[0.08] bg-[#18181b] text-zinc-200'
-                      }`}
-                    >
-                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                    {msg.role === 'assistant' && (
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-teal-300">
+                        <Bot className="h-4 w-4" />
+                      </div>
+                    )}
+
+                    <div className="max-w-[85%] space-y-2">
+                      <div
+                        className={`rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${
+                          msg.role === 'user'
+                            ? 'bg-slate-900 text-white dark:bg-teal-400 dark:text-zinc-950'
+                            : 'bg-slate-100/80 text-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                        }`}
+                      >
+                        <div className="whitespace-pre-wrap">{msg.content}</div>
+                      </div>
+
+                      {/* Clean Product Chips if matches found */}
+                      {msg.matchedProducts && msg.matchedProducts.length > 0 && (
+                        <div className="space-y-1.5 pt-1">
+                          <p className="text-[10px] font-semibold text-slate-400">
+                            Mos ehtiyot qismlar:
+                          </p>
+                          {msg.matchedProducts.map((p) => (
+                            <Link
+                              key={p.id}
+                              href={`/listings/${p.id}`}
+                              onClick={() => setIsOpen(false)}
+                              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-2.5 text-xs transition-colors hover:border-teal-400 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-850"
+                            >
+                              <div className="min-w-0 pr-2">
+                                <p className="truncate font-medium text-slate-900 dark:text-white">
+                                  {p.title}
+                                </p>
+                                {p.oemNumber && (
+                                  <span className="font-mono text-[10px] text-slate-400">
+                                    OEM: {p.oemNumber}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="shrink-0 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                {Number(p.priceUzs).toLocaleString('uz-UZ')} so‘m
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Matched product recommendations from AvtoPoisk */}
-                    {msg.matchedProducts && msg.matchedProducts.length > 0 && (
-                      <div className="mt-2 w-full max-w-[90%] space-y-1.5">
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-teal-300">
-                          Platformadagi mos ehtiyot qismlar:
-                        </div>
-                        {msg.matchedProducts.map((p) => (
-                          <Link
-                            key={p.id}
-                            href={`/listings/${p.id}`}
-                            onClick={() => setIsOpen(false)}
-                            className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#18181b]/70 p-2.5 transition-all hover:border-teal-400/40 hover:bg-[#18181b]"
-                          >
-                            <div className="min-w-0 pr-2">
-                              <div className="truncate font-semibold text-zinc-200">{p.title}</div>
-                              {p.oemNumber && (
-                                <div className="font-mono text-[10px] text-zinc-400">
-                                  OEM: {p.oemNumber}
-                                </div>
-                              )}
-                            </div>
-                            <div className="text-right shrink-0">
-                              <div className="font-mono font-bold text-teal-300">
-                                {Number(p.priceUzs).toLocaleString('uz-UZ')} UZS
-                              </div>
-                              <div className="text-[10px] text-zinc-500">${p.priceUsd}</div>
-                            </div>
-                          </Link>
-                        ))}
+                    {msg.role === 'user' && (
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <UserIcon className="h-4 w-4" />
                       </div>
                     )}
                   </div>
                 ))}
 
                 {isLoading && (
-                  <div className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-[#18181b] px-4 py-3 text-xs text-zinc-400">
-                    <Sparkles className="h-4 w-4 animate-spin text-teal-300" />
-                    <span>AvtoPoisk AI javob tayyorlamoqda...</span>
+                  <div className="flex items-center gap-2.5 text-slate-400 text-xs">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+                      <Sparkles className="h-3.5 w-3.5 animate-spin text-teal-400" />
+                    </div>
+                    <span>AvtoPoisk AI javob yozmoqda...</span>
                   </div>
                 )}
 
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Quick Prompt Chips */}
-              {messages.length <= 3 && !isLoading && (
-                <div className="border-t border-white/[0.06] bg-[#141417] px-3 py-2">
-                  <div className="mb-1 text-[10px] font-medium text-zinc-500">Tezkor savollar:</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {QUICK_PROMPTS.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => handleSend(q)}
-                        className="rounded-lg border border-white/[0.08] bg-[#18181b] px-2 py-1 text-[10px] text-zinc-300 transition-colors hover:border-teal-400/30 hover:text-white"
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Input Box */}
-              <div className="border-t border-white/[0.08] bg-[#18181b] p-3">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
+              {/* ChatGPT Style Clean Input Bar at Bottom */}
+              <div className="border-t border-slate-100 bg-white p-3 dark:border-slate-850 dark:bg-slate-950">
+                <div className="relative flex items-center rounded-2xl border border-slate-200 bg-slate-50/70 p-1.5 focus-within:border-slate-400 focus-within:bg-white dark:border-slate-800 dark:bg-slate-900 dark:focus-within:border-slate-700">
+                  <textarea
+                    ref={textareaRef}
+                    rows={1}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Qism nomi, mashina yoki muammoni yozing..."
-                    className="flex-1 rounded-xl border border-white/[0.1] bg-[#121215] px-3.5 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+                    placeholder="Xabar yozing (masalan: Cobalt tormoz kolodkasi)..."
+                    className="max-h-28 flex-1 resize-none bg-transparent px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
                   />
                   <button
                     type="button"
                     disabled={!input.trim() || isLoading}
                     onClick={() => handleSend()}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-400 text-zinc-950 transition-all hover:bg-teal-300 active:scale-95 disabled:opacity-40"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition-all hover:opacity-90 disabled:opacity-30 dark:bg-teal-400 dark:text-zinc-950"
                   >
-                    <Send className="h-4 w-4" />
+                    <ArrowUp className="h-4 w-4" />
                   </button>
                 </div>
+                <p className="mt-1.5 text-center text-[10px] text-slate-400">
+                  AvtoPoisk AI avto ehtiyot qismlari bo‘yicha maslahat beradi.
+                </p>
               </div>
             </div>
           )}
