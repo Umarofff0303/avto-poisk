@@ -234,6 +234,7 @@ async function processBotOfferSubmission(
     // Check request status
     const partRequest = await prisma.partRequest.findUnique({
       where: { id: requestId },
+      include: { buyer: true, carModel: { include: { brand: true } } },
     });
 
     if (!partRequest || partRequest.status !== 'OPEN') {
@@ -312,6 +313,22 @@ async function processBotOfferSubmission(
         },
       },
     });
+
+    // Notify buyer via Telegram if linked
+    if (partRequest.buyer?.telegramId) {
+      notifyBuyerAboutOffer({
+        buyerTelegramId: partRequest.buyer.telegramId,
+        requestId,
+        partName: partRequest.partName,
+        carBrand: partRequest.carModel?.brand?.name,
+        carModel: partRequest.carModel?.name || partRequest.carModelName,
+        priceUzs,
+        priceUsd,
+        sellerName: seller.name || 'Sotuvchi',
+        condition: 'Mavjud',
+        comment: offer.comment,
+      }).catch((tgErr) => console.error('Error notifying buyer via Telegram:', tgErr));
+    }
 
     const currencyLabel = parsed.currency === 'USD' ? '$' : 'so‘m';
     const commentText = offer.comment ? `\n📝 <b>Izoh:</b> ${offer.comment}` : '';
@@ -405,6 +422,100 @@ export interface PartRequestNotificationParams {
   year?: number | null;
   condition?: string | null;
   region?: string | null;
+}
+
+export interface BuyerOfferNotificationParams {
+  buyerTelegramId: bigint | string | number;
+  requestId: string;
+  partName: string;
+  carBrand?: string | null;
+  carModel?: string | null;
+  priceUzs: number;
+  priceUsd: number;
+  sellerName?: string | null;
+  condition?: string | null;
+  comment?: string | null;
+}
+
+export interface SellerOfferAcceptedNotificationParams {
+  sellerTelegramId: bigint | string | number;
+  requestId: string;
+  partName: string;
+  carName?: string | null;
+  priceUzs: number;
+  priceUsd: number;
+  buyerPhone?: string | null;
+  buyerName?: string | null;
+}
+
+/**
+ * Dispatches Telegram notification to buyer when a new offer is placed.
+ */
+export async function notifyBuyerAboutOffer(params: BuyerOfferNotificationParams) {
+  if (!isBotConfigured) {
+    console.log('[BOT DISABLED] Skipping buyer notification for request', params.requestId);
+    return;
+  }
+
+  try {
+    const requestUrl = `${APP_URL}/requests/${params.requestId}`;
+    const keyboard = new InlineKeyboard().webApp('📱 Taklifni ko‘rish va tanlash', requestUrl);
+
+    const conditionText =
+      params.condition === 'NEW'
+        ? 'Yangi'
+        : params.condition === 'USED'
+        ? 'Ishlatilgan (B/U)'
+        : params.condition === 'ORIGINAL'
+        ? 'Original GM/OEM'
+        : 'Mavjud';
+
+    const text =
+      `🔔 <b>So‘rovingizga yangi narx taklifi tushdi!</b>\n\n` +
+      `🔧 <b>Qism:</b> ${params.partName}${params.carModel ? ` (${params.carBrand || ''} ${params.carModel})` : ''}\n` +
+      `💰 <b>Narx:</b> <b>${params.priceUzs.toLocaleString('uz-UZ')} so‘m</b> ($${params.priceUsd})\n` +
+      `⚙️ <b>Holat:</b> ${conditionText}\n` +
+      `👤 <b>Sotuvchi:</b> ${params.sellerName || 'AvtoPoisk sotuvchisi'}` +
+      (params.comment ? `\n📝 <b>Izoh:</b> ${params.comment}` : '') +
+      `\n\n<i>Taklifni ko‘rish, sotuvchi bilan bog‘lanish yoki taklifni tasdiqlash uchun quyidagi tugmani bosing:</i>`;
+
+    await bot.api.sendMessage(params.buyerTelegramId.toString(), text, {
+      parse_mode: 'HTML',
+      reply_markup: keyboard,
+    });
+  } catch (error: any) {
+    console.error(`Failed to send Telegram notification to buyer ${params.buyerTelegramId}:`, error);
+  }
+}
+
+/**
+ * Dispatches celebratory notification to seller when their offer is chosen.
+ */
+export async function notifySellerOfferAccepted(params: SellerOfferAcceptedNotificationParams) {
+  if (!isBotConfigured) {
+    console.log('[BOT DISABLED] Skipping seller accepted notification for request', params.requestId);
+    return;
+  }
+
+  try {
+    const requestUrl = `${APP_URL}/requests/${params.requestId}`;
+    const keyboard = new InlineKeyboard().webApp('📱 So‘rov tafsilotlari', requestUrl);
+
+    const text =
+      `🎉 <b>TABRIKLAYMIZ! Taklifingiz qabul qilindi!</b>\n\n` +
+      `🔧 <b>Qism:</b> ${params.partName}${params.carName ? ` (${params.carName})` : ''}\n` +
+      `💰 <b>Kelishilgan narx:</b> <b>${params.priceUzs.toLocaleString('uz-UZ')} so‘m</b> ($${params.priceUsd})\n\n` +
+      `👤 <b>Xaridor:</b> ${params.buyerName || 'Xaridor'}\n` +
+      (params.buyerPhone ? `📞 <b>Telefon:</b> <code>${params.buyerPhone}</code>\n` : '') +
+      `\n<i>Iltimos, xaridor bilan bog‘lanib, tovar yetkazib berish yoki olib ketish shartlarini kelishib oling!</i>`;
+
+    await bot.api.sendMessage(params.sellerTelegramId.toString(), text, {
+      parse_mode: 'HTML',
+      reply_markup: keyboard,
+    });
+  } catch (error: any) {
+    console.error(`Failed to send Telegram notification to seller ${params.sellerTelegramId}:`, error);
+  }
 }
 
 /**

@@ -11,6 +11,9 @@ const CreateApplicationSchema = z.object({
   region: z.string().min(2, "Viloyat yoki shaharni tanlang"),
   specializationBrands: z.array(z.string()).min(1, "Kamida bitta avtomobil brendini tanlang"),
   notes: z.string().optional().nullable(),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  addressNote: z.string().optional().nullable(),
 });
 
 // GET /api/seller/application - get user's latest application status
@@ -76,6 +79,9 @@ export async function POST(req: NextRequest) {
         innOrTaxId: data.innOrTaxId?.trim() || null,
         address: data.address.trim(),
         region: data.region.trim(),
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
+        addressNote: data.addressNote?.trim() || null,
         specializationBrands: data.specializationBrands,
         notes: data.notes?.trim() || null,
         status: 'PENDING',

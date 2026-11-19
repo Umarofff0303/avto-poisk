@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei/core/OrbitControls';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 
 interface CameraRigProps {
@@ -19,9 +19,12 @@ export function CameraRig({ autoRotate, resetKey, zoom, onInteraction }: CameraR
 
   useEffect(() => {
     const distanceScale = Math.max(1, 1.1 / aspect);
-    camera.position.set(4.5 * distanceScale, 2.2 * distanceScale, -5.6 * distanceScale);
+    // Clear residual orbit momentum before restoring an exact camera position.
+    if (controls.current) { controls.current.enableDamping = false; controls.current.update(); }
+    camera.position.set(3.3 * distanceScale, 1.6 * distanceScale, -4.1 * distanceScale);
     controls.current?.target.set(0, 0.65, 0);
     controls.current?.update();
+    if (controls.current) controls.current.enableDamping = true;
     invalidate();
   }, [camera, aspect, resetKey, invalidate]);
 
@@ -34,7 +37,14 @@ export function CameraRig({ autoRotate, resetKey, zoom, onInteraction }: CameraR
     invalidate();
   }, [camera, zoom, invalidate]);
 
-  useEffect(() => { invalidate(); }, [autoRotate, invalidate]);
+  useEffect(() => {
+    if (!autoRotate && controls.current) {
+      controls.current.enableDamping = false;
+      controls.current.update();
+      controls.current.enableDamping = true;
+    }
+    invalidate();
+  }, [autoRotate, invalidate]);
 
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.08}
     enablePan={false} minDistance={3} maxDistance={18} minPolarAngle={0.15} maxPolarAngle={Math.PI / 2 - 0.025}

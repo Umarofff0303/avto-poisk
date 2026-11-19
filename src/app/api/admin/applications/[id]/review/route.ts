@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseCoordinatesFromInput } from '@/lib/geo-map';
 
 const ReviewSchema = z.object({
   action: z.enum(['APPROVE', 'REJECT']),
@@ -45,6 +46,12 @@ export async function POST(
         contractNumber?.trim() ||
         `SH-${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
 
+      // Resolve coordinates if not provided directly
+      const parsedCoords =
+        application.latitude && application.longitude
+          ? { lat: Number(application.latitude), lng: Number(application.longitude) }
+          : parseCoordinatesFromInput(application.locationUrl, application.address);
+
       await prisma.$transaction([
         // 1. Mark application as APPROVED
         prisma.sellerApplication.update({
@@ -53,16 +60,28 @@ export async function POST(
             status: 'APPROVED',
             reviewedAt: new Date(),
             reviewedBy: session.user.id,
+            latitude: parsedCoords?.lat ?? undefined,
+            longitude: parsedCoords?.lng ?? undefined,
           },
         }),
-        // 2. Upgrade user to SELLER with official contract number
+        // 2. Upgrade user to SELLER with official contract number, verified status, and map location
         prisma.user.update({
           where: { id: application.userId },
           data: {
             role: 'SELLER',
             name: application.storeName,
+            storeName: application.storeName,
             phone: application.phone,
             region: application.region,
+            marketAddress: application.address,
+            marketName: application.marketName || (parsedCoords as any)?.marketName || null,
+            marketRow: application.marketRow || null,
+            shopNumber: application.shopNumber || null,
+            locationUrl: application.locationUrl || null,
+            latitude: parsedCoords?.lat ?? undefined,
+            longitude: parsedCoords?.lng ?? undefined,
+            addressNote: application.addressNote || null,
+            isVerified: true,
             specializationBrands: application.specializationBrands,
             contractNumber: finalContract,
           },

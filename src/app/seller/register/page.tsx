@@ -21,6 +21,7 @@ import {
   FileCheck,
   RefreshCw,
 } from 'lucide-react';
+import { LocationPickerMap } from '@/components/map/LocationPickerMap';
 
 const REGIONS = [
   'Toshkent shahar',
@@ -76,6 +77,8 @@ export default function SellerRegisterPage() {
   const [phone, setPhone] = useState('+998');
   const [innOrTaxId, setInnOrTaxId] = useState('');
   const [address, setAddress] = useState('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [addressNote, setAddressNote] = useState('');
   const [region, setRegion] = useState('Toshkent shahar');
   const [specializationBrands, setSpecializationBrands] = useState<string[]>(['Chevrolet', 'Daewoo']);
   const [notes, setNotes] = useState('');
@@ -140,6 +143,9 @@ export default function SellerRegisterPage() {
           innOrTaxId: innOrTaxId.trim() || null,
           address: address.trim(),
           region: region.trim(),
+          latitude: coords?.lat ?? null,
+          longitude: coords?.lng ?? null,
+          addressNote: addressNote.trim() || null,
           specializationBrands,
           notes: notes.trim() || null,
         }),
@@ -455,6 +461,22 @@ export default function SellerRegisterPage() {
               placeholder="Masalan: Sergeli avtobozori, 4-qator 18-do‘kon"
               className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
               required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+              Do‘kon geolokatsiyasi (Xaritadan tanlang)
+            </label>
+            <LocationPickerMap
+              value={coords}
+              onChange={(c) => {
+                setCoords({ lat: c.lat, lng: c.lng });
+                if (c.marketName && !address) {
+                  setAddress(c.marketName);
+                }
+              }}
+              height={220}
             />
           </div>
         </div>

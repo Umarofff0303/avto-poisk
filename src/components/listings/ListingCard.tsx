@@ -3,10 +3,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Copy, MapPin, Package, Phone, Send, Truck } from 'lucide-react';
+import { Check, Copy, MapPin, Package, Phone, Send, Truck, ShieldCheck } from 'lucide-react';
 import { LISTING_CONDITIONS, sellerTelegramLink } from '@/lib/catalog';
 import { telegramWebApp } from '@/context/TelegramContext';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
+import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
 
 export interface ListingItem {
   id: string;
@@ -18,7 +19,18 @@ export interface ListingItem {
   priceUsd: number;
   images: string[];
   region?: string | null;
+  sellerId?: string | null;
   sellerName?: string | null;
+  storeName?: string | null;
+  marketAddress?: string | null;
+  marketName?: string | null;
+  marketRow?: string | null;
+  shopNumber?: string | null;
+  locationUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
+  isVerified?: boolean;
   sellerRating?: number;
   carModels?: string[];
   contactClicks?: number;
@@ -219,7 +231,33 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
         </div>
       </div>
 
-      <p className="mt-1 truncate text-[11px] text-muted">{listing.sellerName || 'Sotuvchi'}</p>
+      <div className="mt-1 flex items-center justify-between text-[11px] text-muted">
+        <span className="truncate font-medium flex items-center gap-1">
+          {listing.storeName || listing.sellerName || 'Sotuvchi'}
+          {listing.isVerified && (
+            <span title="Tasdiqlangan do‘kon">
+              <ShieldCheck className="h-3 w-3 text-sky-500 inline shrink-0" />
+            </span>
+          )}
+        </span>
+        {(listing.marketAddress || listing.locationUrl) && (
+          <StoreLocationBadge
+            storeName={listing.storeName || listing.sellerName || 'Sotuvchi'}
+            sellerId={listing.sellerId}
+            marketAddress={listing.marketAddress}
+            marketName={listing.marketName}
+            marketRow={listing.marketRow}
+            shopNumber={listing.shopNumber}
+            locationUrl={listing.locationUrl}
+            latitude={listing.latitude}
+            longitude={listing.longitude}
+            distanceKm={listing.distanceKm}
+            region={listing.region}
+            variant="inline"
+            className="max-w-[55%]"
+          />
+        )}
+      </div>
       {listing.deliveryAvailable && <p className="mt-1 flex items-center gap-1 text-[10px] text-emerald-800"><Truck size={12} /><span className="truncate">{listing.deliveryDetails || 'Viloyatlarga yetkazib berish bor'}</span></p>}
       {/* Ikki bosqichli Aloqa tugmalari */}
       <div className="mt-2.5 flex gap-1.5 border-t border-border pt-2.5">

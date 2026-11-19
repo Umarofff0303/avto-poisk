@@ -1,11 +1,14 @@
 import { Prisma } from '@prisma/client';
+import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
 
 export const listingInclude = {
   seller: { select: {
     id: true, name: true, region: true,
+    storeName: true, marketName: true, marketRow: true, shopNumber: true,
+    marketAddress: true, locationUrl: true, latitude: true, longitude: true, isVerified: true,
     sellerApplications: {
       where: { status: 'APPROVED' as const }, orderBy: { reviewedAt: 'desc' as const }, take: 1,
-      select: { storeName: true, address: true },
+      select: { storeName: true, address: true, marketName: true, marketRow: true, shopNumber: true, locationUrl: true, latitude: true, longitude: true },
     },
   } },
   compatibleModels: { include: { carModel: { select: { id: true, name: true, years: true, brand: { select: { name: true } } } } } },
@@ -13,20 +16,73 @@ export const listingInclude = {
 
 export type CatalogListing = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
 
-export function serializeListing(item: CatalogListing) {
-  const store = item.seller.sellerApplications[0];
+export function serializeListing(
+  item: CatalogListing,
+  userCoords?: unknown
+) {
+  const coords =
+    userCoords && typeof userCoords === 'object' && 'lat' in userCoords
+      ? (userCoords as { lat: number; lng: number })
+      : null;
+  const app = item.seller.sellerApplications[0];
+  const storeName = item.seller.storeName || app?.storeName || item.seller.name;
+  const marketAddress = item.seller.marketAddress || app?.address || null;
+  const marketName = item.seller.marketName || app?.marketName || null;
+  const marketRow = item.seller.marketRow || app?.marketRow || null;
+  const shopNumber = item.seller.shopNumber || app?.shopNumber || null;
+  const locationUrl = item.seller.locationUrl || app?.locationUrl || null;
+
+  let lat = item.seller.latitude ? Number(item.seller.latitude) : (app?.latitude ? Number(app.latitude) : null);
+  let lng = item.seller.longitude ? Number(item.seller.longitude) : (app?.longitude ? Number(app.longitude) : null);
+
+  // If no explicit coordinates, attempt to resolve from address / market / region
+  if ((lat === null || lng === null) && (marketAddress || item.seller.region)) {
+    const parsed = parseCoordinatesFromInput(locationUrl, marketAddress || item.seller.region);
+    if (parsed) {
+      lat = parsed.lat;
+      lng = parsed.lng;
+    }
+  }
+
+  let distanceKm: number | null = null;
+  if (coords && lat !== null && lng !== null) {
+    distanceKm = calculateDistanceKm(coords.lat, coords.lng, lat, lng);
+  }
+
   return {
-    id: item.id, title: item.title, normalizedTitle: item.normalizedTitle,
-    description: item.description, oemNumber: item.oemNumber, category: item.category,
-    condition: item.condition, priceUsd: Number(item.priceUsd), priceUzs: Number(item.priceUzs),
-    currency: item.currency, images: item.images, status: item.status,
-    region: item.seller.region, location: store?.address || null,
-    sellerId: item.sellerId, sellerName: store?.storeName || item.seller.name,
-    deliveryAvailable: item.deliveryAvailable, deliveryDetails: item.deliveryDetails,
+    id: item.id,
+    title: item.title,
+    normalizedTitle: item.normalizedTitle,
+    description: item.description,
+    oemNumber: item.oemNumber,
+    category: item.category,
+    condition: item.condition,
+    priceUsd: Number(item.priceUsd),
+    priceUzs: Number(item.priceUzs),
+    currency: item.currency,
+    images: item.images,
+    status: item.status,
+    region: item.seller.region,
+    location: marketAddress,
+    marketAddress,
+    marketName,
+    marketRow,
+    shopNumber,
+    locationUrl,
+    latitude: lat,
+    longitude: lng,
+    distanceKm,
+    isVerified: item.seller.isVerified || false,
+    sellerId: item.sellerId,
+    sellerName: storeName,
+    storeName,
+    deliveryAvailable: item.deliveryAvailable,
+    deliveryDetails: item.deliveryDetails,
     contactClicks: item.contactClicks,
     carBrands: Array.from(new Set(item.compatibleModels.map(cm => cm.carModel.brand.name))),
     carModels: item.compatibleModels.map(cm => cm.carModel.name),
     carModelIds: item.compatibleModels.map(cm => cm.carModelId),
-    createdAt: item.createdAt.getTime(), updatedAt: item.updatedAt.toISOString(),
+    createdAt: item.createdAt.getTime(),
+    updatedAt: item.updatedAt.toISOString(),
   };
 }

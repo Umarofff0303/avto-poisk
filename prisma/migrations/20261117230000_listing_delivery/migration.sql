@@ -1,3 +1,3 @@
 ALTER TABLE "Listing"
-  ADD COLUMN "deliveryAvailable" BOOLEAN NOT NULL DEFAULT false,
-  ADD COLUMN "deliveryDetails" TEXT;
+  ADD COLUMN IF NOT EXISTS "deliveryAvailable" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "deliveryDetails" TEXT;

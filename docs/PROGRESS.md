@@ -365,3 +365,30 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
 - Ish boshida repozitoriydagi 113 test o‘tdi. Ishchi katalogdagi to‘liq to‘plamda 132 testdan bittasi nol kursni qabul qildi. Prisma so‘rovida ixtiyoriy `carModelId` tufayli TypeScript ikki xato qaytardi.
 - Foydalanuvchi roziligi bilan `src/app/api/requests/route.ts` da bo‘sh model ID bazaga murojaatdan oldin rad etildi. `src/lib/listing-update.ts` va `src/app/api/seller/listings/[id]/route.ts` narx tahririda chekli, noldan katta kursni talab qiladi. Kurs yaroqsiz bo‘lsa, API yozish va indekslashdan oldin `503 RATE_UNAVAILABLE` qaytaradi.
 - `tests/part-request-model.test.ts` va `tests/seller-inline-edit.test.ts` orqali rad javoblari tekshirildi. `npx tsc --noEmit` va `npm run build` o‘tdi. `npm test` 22 fayldagi 142 testdan o‘tdi. `npm run lint` avvaldan mavjud uchta ogohlantirish bilan o‘tdi (admin rasmi, katalog qidiruvidagi ARIA atributi va yuklovchidagi React ref).
+
+## [Bosh Sxema va Bo'shliqlar Auditini To'ldirish] — 2026-11-19
+- **Nima qilindi:**
+  1. **Bitim Sikli (Deal Closing):** `POST /api/requests/[id]/accept` yaratildi. Xaridor (yoki guest token egasi) narx taklifini qabul qilganda atomik tranzaksiya orqali `isAccepted = true`, boshqa takliflar `isAccepted = false`, `PartRequest.status = 'FULFILLED'` ga o‘tadi. Real-time SSE (`OFFER_ACCEPTED`) va g‘olib sotuvchiga Telegram bot orqali tabrik & xaridor telefoni yuboriladi.
+  2. **Xaridorga Telegram Notifikatsiya (Buyer Retention):** Sotuvchi yangi taklif kiritganda (`POST /api/requests/[id]/offer` yoki bot orqali), xaridorning Telegramiga avtomatik ravishda detal nomi, narxi va Mini App'da ochish tugmasi bilan xabarnoma boradi.
+  3. **Do‘kon Jismoniy Manzili (Bozor/Qator/Do‘kon) & Sharhlar:** `prisma/schema.prisma` ga `storeName`, `marketAddress`, `locationUrl`, `isVerified` va `SellerReview` modeli qo‘shildi. `GET /api/sellers/[id]/reviews` va `POST` API yaratildi. `ListingCard` va `ListingDetailView` da do‘kon manzili, tasdiqlangan belgi va xarita havolasi ulandi.
+  4. **Click va Payme P2P Tezkor To‘lov (Deeplink):** `/seller/wallet` sahifasiga Click va Payme universal P2P to‘lov tugmalari qo‘shildi. Bitta bosish bilan karta raqami va summa to‘ldirilgan holda to‘lov ochiladi.
+  5. **Bozor Talabi Tahlili (Demand Analytics):** `GET /api/admin/unmatched-queries` yaratildi. Redis'dagi natijasiz so‘rovlar tahlil qilinib, Admin panelida "Bozor Talabi (Top Qidiruvlar)" jadvali va tahliliy vizualizatsiyasi qo‘shildi.
+  6. **SEO & Telegram Link Preview (OpenGraph):** `/listings/[id]` Server Component'ga ajratilib, `generateMetadata` orqali Telegram, WhatsApp va ijtimoiy tarmoqlarda detal nomi, narxi (UZS/USD), mos mashinalar va rasm bilan chiroyli OpenGraph karta hosil qilindi.
+- **Tekshiruv:**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm test` → **30 ta to‘plam, 194/194 test to‘liq yashil** (13 ta yangi unit test qo‘shildi)
+  - `npm run build` → **41 ta route muvaffaqiyatli build bo‘ldi**
+
+## [Geolokatsiya, Masofa va 1:1 Yandex Xaritalar Integratsiyasi] — 2026-11-19
+- **Nima qilindi:**
+  1. **Hudud va Proximity Geofiltr:** Foydalanuvchi qidiruvda o‘z viloyatini (masalan, *Andijon*) tanlaganda yoki "Mening yaqinimda (GPS)" tugmasini bosganda, Toshkentdan emas, aynan o‘ziga eng yaqin do‘konlar va ehtiyot qismlar birinchi o‘rinda saralab chiqariladi. Haversine formulasi orqali har bir e’londa aniq masofa (`📍 2.4 km yaqinda`) ko‘rsatiladi.
+  2. **1:1 Real Yandex Xaritalar (Yandex Maps Widget & Navigation):** OpenStreetMap o‘rniga to‘liq rasmiy Yandex Map Widget integratsiya qilindi. Foydalanuvchi bozor hududi (15x), aniq bino/qator (17x) va to‘g‘ridan-to‘g‘ri do‘kon (19x) masshtabida xaritani yaqinlashtirib ko‘ra oladi.
+  3. **"Nimalar ilinadi" (Do‘kon inventari & ichki zapchastlari):** Xarita modalida va xarita rejimida tanlangan do‘konda mavjud bo‘lgan boshqa barcha ehtiyot qismlar (rasmi, narxi, holati va OEM kodi bilan) ro‘yxati chiqariladi.
+  4. **Katalogda "Xaritada ko‘rish" (Map View) rejimi:** Bosh sahifada `[ Ro‘yxat | Xaritada ]` rejimlari qo‘shildi. Xarita rejimida do‘konlar pini, yaqinlik masofasi va 1-bosishda **Yandex Go / Navigator** orqali to‘g‘ridan-to‘g‘ri eshigigacha marshrut chizish tugmasi ulandi.
+  5. **Dizayn qoidalariga rioya etish:** Barcha xarita modallari va vidjetlari Daylight Catalog qoidalariga (`#F4F5F7`, `#FFFFFF`, `#EA580C`, `rounded-md`, `font-mono tabular-nums`) 100% moslashtirildi.
+- **Tekshiruv:**
+  - `npx tsc --noEmit` → 0 xato (yashil)
+  - `npm test` → **31 ta to‘plam, 208/208 test to‘liq yashil**
+  - `npm run build` → **42 ta route muvaffaqiyatli build bo‘ldi**
+
+

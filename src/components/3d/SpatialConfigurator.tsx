@@ -3,7 +3,10 @@
 import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { Canvas, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { ContactShadows } from '@react-three/drei/core/ContactShadows';
+import { Environment } from '@react-three/drei/core/Environment';
+import { Lightformer } from '@react-three/drei/core/Lightformer';
+import { useGLTF } from '@react-three/drei/core/Gltf';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 import { LoaderCircle, MapPin, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { CarAssembly } from './CarAssembly';
@@ -19,7 +22,7 @@ interface SpatialConfiguratorProps {
 class SceneErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onError(); }
+  componentDidCatch(error: Error) { console.error('[VehicleStudio] Render failed:', error); this.props.onError(); }
   render() { return this.state.failed ? null : this.props.children; }
 }
 
@@ -36,9 +39,10 @@ function ContextLifecycle({ onLost }: { onLost: () => void }) {
 function StudioLighting({ mobile }: { mobile: boolean }) {
   return <>
     <color attach="background" args={['#080f1d']} />
+    <fog attach="fog" args={['#080f1d', 8, 20]} />
     <ambientLight intensity={0.35} />
     <hemisphereLight intensity={0.7} color="#d8e6ff" groundColor="#131c2a" />
-    <directionalLight position={[3, 6, -4]} color="#fff5e9" intensity={2.4} />
+    <directionalLight position={[3, 6, -4]} color="#fff5e9" intensity={1.8} />
     <directionalLight position={[-4, 2, 3]} color="#6da7ff" intensity={1.6} />
     <Environment resolution={mobile ? 128 : 256} frames={1}>
       <Lightformer form="rect" intensity={4} position={[0, 5, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[5, 3, 1]} color="#f2f6ff" />
@@ -47,7 +51,7 @@ function StudioLighting({ mobile }: { mobile: boolean }) {
       <Lightformer form="rect" intensity={3} position={[0, 2, 5]} rotation={[0, Math.PI, 0]} scale={[4, 2, 1]} color="#d7e6ff" />
     </Environment>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]}>
-      <planeGeometry args={[200, 200]} /><meshStandardMaterial color="#080f1d" roughness={0.8} metalness={0.15} />
+      <planeGeometry args={[200, 200]} /><meshBasicMaterial color="#152135" />
     </mesh>
     <ContactShadows position={[0, 0.005, 0]} opacity={0.72} scale={9} blur={2.5} far={3}
       resolution={mobile ? 256 : 512} frames={1} color="#00040a" />
@@ -67,6 +71,7 @@ function LoadingView() {
 export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfiguratorProps) {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const [webglAvailable, setWebglAvailable] = useState(false);
   const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [mobile, setMobile] = useState(true);
@@ -81,6 +86,19 @@ export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfigu
   const modelFailed = useCallback(() => setFailure('3D modelni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.'), []);
   const contextLost = useCallback(() => setFailure('Qurilma 3D ko‘rinishni to‘xtatdi. Uni qayta ochishingiz yoki toifalardan foydalanishingiz mumkin.'), []);
   const stopRotation = useCallback(() => setAutoRotate(false), []);
+
+  useEffect(() => {
+    try {
+      const probe = document.createElement('canvas');
+      const context = probe.getContext('webgl2');
+      if (!context) throw new Error('WebGL2 unavailable');
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+      setWebglAvailable(true);
+    } catch {
+      setWebglAvailable(false);
+      setFailure('Qurilmangizda WebGL 3D ko‘rinishi mavjud emas. Ehtiyot qismlarni pastdagi toifalar orqali topishingiz mumkin.');
+    }
+  }, [attempt]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)');
@@ -108,11 +126,11 @@ export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfigu
 
   return <div ref={container} className="relative isolate overflow-hidden rounded-md border border-slate-700/70 bg-[#080f1d]" data-model-state={failure ? 'error' : ready ? 'ready' : 'loading'}>
     <div className="relative h-[420px] min-[420px]:h-[480px] sm:h-[540px] lg:h-[600px]" aria-label="Ferrari 458 Italia interaktiv 3D ko‘rinishi">
-      {!failure && <SceneErrorBoundary key={attempt} onError={modelFailed}>
-        <Canvas key={attempt} frameloop={active ? 'demand' : 'never'} dpr={mobile ? 1 : [1, 1.5]}
-          camera={{ position: [4.5, 2.2, -5.6], fov: 38, near: 0.1, far: 80 }}
-          gl={{ antialias: true, powerPreference: 'low-power', alpha: false, toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace }}
-          fallback={<CanvasUnavailable onUnavailable={modelFailed} />}
+      {webglAvailable && !failure && <SceneErrorBoundary key={attempt} onError={modelFailed}>
+        <Canvas key={attempt} frameloop={active ? autoRotate ? 'always' : 'demand' : 'never'} dpr={mobile ? 1 : [1, 1.5]}
+          camera={{ position: [3.3, 1.6, -4.1], fov: 36, near: 0.1, far: 80 }}
+          gl={{ antialias: true, powerPreference: 'low-power', alpha: true, toneMapping: ACESFilmicToneMapping, outputColorSpace: SRGBColorSpace }}
+          fallback={<p>Qurilmangiz 3D ko‘rinishni qo‘llab-quvvatlamaydi.</p>}
           onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
           <ContextLifecycle onLost={contextLost} />
           <Suspense fallback={null}>
@@ -147,9 +165,4 @@ export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfigu
       </div>
     </div>
   </div>;
-}
-
-function CanvasUnavailable({ onUnavailable }: { onUnavailable: () => void }) {
-  useEffect(() => { onUnavailable(); }, [onUnavailable]);
-  return null;
 }

@@ -3,7 +3,7 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect } from 'react';
-import { Wallet, CreditCard, Copy, Check, Upload, Clock, AlertCircle, ArrowUpRight, CheckCircle2, XCircle } from 'lucide-react';
+import { Wallet, CreditCard, Copy, Check, Upload, Clock, AlertCircle, ArrowUpRight, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import { ImageUploader } from '@/components/upload/ImageUploader';
 
 interface WalletData {
@@ -223,6 +223,35 @@ export default function SellerWalletPage() {
               </>
             )}
           </button>
+        </div>
+
+        {/* Tezkor P2P To‘lov havolalari (Click va Payme) */}
+        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <a
+            href={`https://my.click.uz/clickp2p?card=${(data?.adminCardNumber || '8600000000000000').replace(/\s+/g, '')}${
+              topUpAmount ? `&amount=${parseInt(topUpAmount.replace(/\D/g, ''), 10)}` : ''
+            }`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center space-x-2 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 py-2.5 px-4 text-xs font-bold text-white shadow-xs transition-all hover:opacity-90 active:scale-98"
+          >
+            <span className="h-2 w-2 rounded-full bg-cyan-300 animate-pulse" />
+            <span>Click orqali to‘lash</span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+          </a>
+
+          <a
+            href={`https://payme.uz/fallback/p2p?to=${(data?.adminCardNumber || '8600000000000000').replace(/\s+/g, '')}${
+              topUpAmount ? `&amount=${parseInt(topUpAmount.replace(/\D/g, ''), 10) * 100}` : ''
+            }`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center space-x-2 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-600 py-2.5 px-4 text-xs font-bold text-white shadow-xs transition-all hover:opacity-90 active:scale-98"
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-200 animate-pulse" />
+            <span>Payme orqali to‘lash</span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+          </a>
         </div>
 
         {/* Submit Form */}

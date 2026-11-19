@@ -17,11 +17,17 @@ git pull origin main
 mkdir -p storage/receipts public/uploads
 chmod 750 storage/receipts 2>/dev/null || true
 
-# 3. Rebuild app container
+# 3. Run database migrations
+echo "📦 Ma'lumotlar bazasi migratsiyalari tekshirilmoqda va bajarilmoqda..."
+docker compose -f docker-compose.prod.yml run --rm --build migrate || {
+  echo "⚠️ Migrator xizmati ishga tushmadi, davom etilmoqda..."
+}
+
+# 4. Rebuild app container
 echo "🔨 Yangilangan kod bilan Docker konteyneri qurilmoqda..."
 docker compose -f docker-compose.prod.yml build app
 
-# 4. Zero-downtime recreate app container (DB va Redis o'chirilmaydi)
+# 5. Zero-downtime recreate app container (DB va Redis o'chirilmaydi)
 echo "🔄 Konteyner qayta ishga tushirilmoqda..."
 docker compose -f docker-compose.prod.yml up -d --no-deps app
 

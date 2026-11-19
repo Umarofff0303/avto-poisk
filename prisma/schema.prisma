@@ -73,6 +73,16 @@ model User {
   phone                 String?             // e.g. +998901234567
   contractNumber        String?             // e.g. "SH-2026/042" (Admin shartnomasi)
   region                String?             // e.g. "Toshkent shahar", "Samarqand"
+  storeName             String?             // e.g. "GM Original Parts"
+  marketName            String?             // e.g. "Sergeli avtomobil bozori"
+  marketRow             String?             // e.g. "4-qator"
+  shopNumber            String?             // e.g. "12-do'kon"
+  marketAddress         String?             // e.g. "Sergeli bozori, 4-qator, 12-do'kon"
+  locationUrl           String?             // e.g. "https://yandex.uz/maps/..."
+  latitude              Float?
+  longitude             Float?
+  addressNote           String?             // e.g. "Sergeli avtobozor, 4-blok, 12-do'kon"
+  isVerified            Boolean             @default(false)
   specializationBrands  String[]            @default([]) // e.g. ["Chevrolet", "Daewoo"]
   walletBalance         Decimal             @default(0.00) @db.Decimal(14, 2)
   freeQuotaUsed         Int                 @default(0)
@@ -87,6 +97,8 @@ model User {
   accounts              Account[]
   sessions              Session[]
   sellerApplications    SellerApplication[]
+  sellerReviews         SellerReview[]      @relation("SellerReviews")
+  buyerReviews          SellerReview[]      @relation("BuyerReviews")
 
   @@index([role])
   @@index([telegramId])
@@ -101,6 +113,13 @@ model SellerApplication {
   phone                 String
   innOrTaxId            String?           // STIR (INN) yoki JSHSHIR
   address               String            // Bozor / do'kon manzili
+  marketName            String?           // e.g. "Sergeli avtomobil bozori"
+  marketRow             String?           // e.g. "4-qator"
+  shopNumber            String?           // e.g. "18-do'kon"
+  locationUrl           String?           // e.g. Yandex/Google link
+  latitude              Float?
+  longitude             Float?
+  addressNote           String?           // e.g. "Sergeli avtobozor, 4-blok, 12-do'kon"
   region                String
   specializationBrands  String[]          @default([])
   notes                 String?           @db.Text
@@ -325,4 +344,20 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model SellerReview {
+  id         String   @id @default(cuid())
+  sellerId   String
+  seller     User     @relation("SellerReviews", fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerId    String?
+  buyer      User?    @relation("BuyerReviews", fields: [buyerId], references: [id], onDelete: SetNull)
+  buyerName  String?
+  requestId  String?
+  rating     Int      @default(5)
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([sellerId])
+  @@index([buyerId])
 }

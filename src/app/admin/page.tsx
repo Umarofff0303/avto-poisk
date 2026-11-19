@@ -31,6 +31,8 @@ import {
   MapPin,
   Mail,
   Store,
+  BarChart3,
+  TrendingUp,
 } from 'lucide-react';
 
 interface SystemConfigState {
@@ -121,7 +123,12 @@ export default function SuperAdminPage() {
   const session = sessionResult?.data;
   const authStatus = sessionResult?.status || 'loading';
 
-  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG'>('MONETIZATION');
+  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG' | 'ANALYTICS'>('MONETIZATION');
+
+  // Unmatched queries analytics state
+  const [unmatchedQueries, setUnmatchedQueries] = useState<Array<{ query: string; count: number; lastSearched: string }>>([]);
+  const [totalUnmatchedCount, setTotalUnmatchedCount] = useState(0);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   // Monetization Config state
   const [config, setConfig] = useState<SystemConfigState>({
@@ -181,12 +188,13 @@ export default function SuperAdminPage() {
   // Load Admin Data
   const loadAdminData = async () => {
     try {
-      const [cfgRes, topRes, listRes, sellerRes, appRes] = await Promise.all([
+      const [cfgRes, topRes, listRes, sellerRes, appRes, analyticsRes] = await Promise.all([
         fetch('/api/admin/config'),
         fetch('/api/admin/topup'),
         fetch('/api/admin/listings'),
         fetch('/api/admin/sellers'),
         fetch('/api/admin/applications'),
+        fetch('/api/admin/unmatched-queries').catch(() => null),
       ]);
 
       if (cfgRes.ok) {
@@ -208,6 +216,11 @@ export default function SuperAdminPage() {
       if (appRes.ok) {
         const appData = await appRes.json();
         setApplications(appData.applications || []);
+      }
+      if (analyticsRes && analyticsRes.ok) {
+        const analyticsData = await analyticsRes.json();
+        setUnmatchedQueries(analyticsData.topQueries || []);
+        setTotalUnmatchedCount(analyticsData.totalUnmatchedCount || 0);
       }
     } catch (err) {
       console.error('Failed to load admin data:', err);
@@ -569,6 +582,22 @@ export default function SuperAdminPage() {
           >
             <Car className="h-4 w-4" />
             <span>Avto Katalog & Moderatsiya</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ANALYTICS')}
+            className={`inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+              activeTab === 'ANALYTICS'
+                ? 'bg-teal-400 text-zinc-950'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Bozor Talabi (Top Qidiruvlar)</span>
+            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+              {unmatchedQueries.length}
+            </span>
           </button>
         </div>
 
@@ -1532,6 +1561,83 @@ export default function SuperAdminPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* 6. DEMAND ANALYTICS TAB */}
+        {activeTab === 'ANALYTICS' && (
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-teal-500" />
+                    <span>Bozor Talabi Tahlili (Top Topilmagan Qidiruvlar)</span>
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Xaridorlar platformada eng ko‘p qidirgan, lekin natija topolmagan ehtiyot qismlari ro‘yxati.
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="rounded-2xl bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                    Jami qidiruvlar: {totalUnmatchedCount} ta
+                  </div>
+                  <div className="rounded-2xl bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    Noyob detallar: {unmatchedQueries.length} ta
+                  </div>
+                </div>
+              </div>
+
+              {unmatchedQueries.length > 0 ? (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-800">
+                        <th className="pb-3 font-semibold">#</th>
+                        <th className="pb-3 font-semibold">Qidirilgan ehtiyot qismi</th>
+                        <th className="pb-3 font-semibold text-center">Talab soni</th>
+                        <th className="pb-3 font-semibold">Oxirgi qidiruv</th>
+                        <th className="pb-3 font-semibold text-right">Tavsiya etilgan harakat</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {unmatchedQueries.map((item, idx) => (
+                        <tr key={item.query} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <td className="py-3 font-bold text-slate-400">{idx + 1}</td>
+                          <td className="py-3">
+                            <span className="font-bold text-slate-900 capitalize dark:text-white">
+                              {item.query}
+                            </span>
+                          </td>
+                          <td className="py-3 text-center">
+                            <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
+                              {item.count} marta
+                            </span>
+                          </td>
+                          <td className="py-3 text-slate-500">
+                            {new Date(item.lastSearched).toLocaleDateString('uz-UZ', {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                          <td className="py-3 text-right">
+                            <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400">
+                              Bozor sotuvchilariga e'lon berishni tavsiya qilish
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="mt-6 rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                  Hozircha natijasiz qidiruvlar qayd etilmagan. Barcha qidiruvlar bo‘yicha e'lonlar topilmoqda!
+                </div>
+              )}
             </div>
           </div>
         )}

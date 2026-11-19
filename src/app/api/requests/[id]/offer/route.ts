@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/redis';
 import { publishRealtimeEvent } from '@/lib/realtime';
+import { notifyBuyerAboutOffer } from '@/lib/telegram-bot';
 
 const OfferInputSchema = z.object({
   price: z.union([z.number(), z.string()]),
@@ -62,7 +63,7 @@ export async function POST(
     // Check request exists and is OPEN
     const partRequest = await prisma.partRequest.findUnique({
       where: { id: requestId },
-      include: { buyer: true },
+      include: { buyer: true, carModel: { include: { brand: true } } },
     });
 
     if (!partRequest || partRequest.status !== 'OPEN') {
@@ -163,6 +164,22 @@ export async function POST(
         },
       },
     });
+
+    // Notify buyer via Telegram if linked
+    if (partRequest.buyer?.telegramId) {
+      notifyBuyerAboutOffer({
+        buyerTelegramId: partRequest.buyer.telegramId,
+        requestId,
+        partName: partRequest.partName,
+        carBrand: partRequest.carModel?.brand?.name,
+        carModel: partRequest.carModel?.name || partRequest.carModelName,
+        priceUzs: Number(offer.priceUzs),
+        priceUsd: Number(offer.priceUsd),
+        sellerName: offer.seller.name,
+        condition: offer.condition,
+        comment: offer.comment,
+      }).catch((tgErr) => console.error('Error notifying buyer via Telegram:', tgErr));
+    }
 
     return NextResponse.json({
       success: true,

@@ -16,19 +16,38 @@ const CreateListingSchema = z.object({
   images: z.array(z.string()).optional(),
 });
 
+import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const modelId = searchParams.get('modelId');
     const condition = searchParams.get('condition');
+    const sellerId = searchParams.get('sellerId');
+    const region = searchParams.get('region');
+    const latParam = parseFloat(searchParams.get('lat') || '');
+    const lngParam = parseFloat(searchParams.get('lng') || '');
     const limit = parseInt(searchParams.get('limit') || '20', 10);
     const offset = parseInt(searchParams.get('offset') || '0', 10);
 
     const where: any = { status: 'ACTIVE' };
     if (condition) where.condition = condition;
+    if (sellerId) where.sellerId = sellerId;
     if (modelId) {
       where.compatibleModels = { some: { carModelId: modelId } };
     }
+    if (region) {
+      const cleanRegion = region.replace(/ viloyati| shahar/gi, '').trim();
+      where.seller = {
+        OR: [
+          { region: { contains: cleanRegion, mode: 'insensitive' } },
+          { marketAddress: { contains: cleanRegion, mode: 'insensitive' } },
+        ],
+      };
+    }
+
+    const userCoords =
+      !isNaN(latParam) && !isNaN(lngParam) ? { lat: latParam, lng: lngParam } : null;
 
     const [total, items] = await Promise.all([
       prisma.listing.count({ where }),
@@ -37,7 +56,23 @@ export async function GET(req: NextRequest) {
         take: limit,
         skip: offset,
         include: {
-          seller: { select: { id: true, name: true, region: true, phone: true } },
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              region: true,
+              phone: true,
+              storeName: true,
+              marketName: true,
+              marketRow: true,
+              shopNumber: true,
+              marketAddress: true,
+              locationUrl: true,
+              latitude: true,
+              longitude: true,
+              isVerified: true,
+            },
+          },
           compatibleModels: {
             include: {
               carModel: {
@@ -50,26 +85,65 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const listings = items.map((item) => ({
-      id: item.id,
-      title: item.title,
-      normalizedTitle: item.normalizedTitle,
-      oemNumber: item.oemNumber,
-      category: item.category,
-      condition: item.condition,
-      priceUsd: Number(item.priceUsd),
-      priceUzs: Number(item.priceUzs),
-      currency: item.currency,
-      images: item.images,
-      status: item.status,
-      region: item.seller.region,
-      sellerId: item.sellerId,
-      sellerName: item.seller.name,
-      contactClicks: item.contactClicks,
-      carBrands: Array.from(new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))),
-      carModels: item.compatibleModels.map((cm) => cm.carModel.name),
-      createdAt: item.createdAt.toISOString(),
-    }));
+    const listings = items.map((item) => {
+      let lat = item.seller.latitude ? Number(item.seller.latitude) : null;
+      let lng = item.seller.longitude ? Number(item.seller.longitude) : null;
+
+      if ((lat === null || lng === null) && (item.seller.marketAddress || item.seller.region)) {
+        const parsed = parseCoordinatesFromInput(
+          item.seller.locationUrl,
+          item.seller.marketAddress || item.seller.region
+        );
+        if (parsed) {
+          lat = parsed.lat;
+          lng = parsed.lng;
+        }
+      }
+
+      let distanceKm: number | null = null;
+      if (userCoords && lat !== null && lng !== null) {
+        distanceKm = calculateDistanceKm(userCoords.lat, userCoords.lng, lat, lng);
+      }
+
+      return {
+        id: item.id,
+        title: item.title,
+        normalizedTitle: item.normalizedTitle,
+        oemNumber: item.oemNumber,
+        category: item.category,
+        condition: item.condition,
+        priceUsd: Number(item.priceUsd),
+        priceUzs: Number(item.priceUzs),
+        currency: item.currency,
+        images: item.images,
+        status: item.status,
+        region: item.seller.region,
+        sellerId: item.sellerId,
+        sellerName: item.seller.name,
+        storeName: item.seller.storeName,
+        marketAddress: item.seller.marketAddress,
+        marketName: item.seller.marketName,
+        marketRow: item.seller.marketRow,
+        shopNumber: item.seller.shopNumber,
+        locationUrl: item.seller.locationUrl,
+        latitude: lat,
+        longitude: lng,
+        distanceKm,
+        isVerified: item.seller.isVerified,
+        contactClicks: item.contactClicks,
+        carBrands: Array.from(new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))),
+        carModels: item.compatibleModels.map((cm) => cm.carModel.name),
+        createdAt: item.createdAt.toISOString(),
+      };
+    });
+
+    if (userCoords) {
+      listings.sort((a, b) => {
+        const distA = a.distanceKm ?? 999999;
+        const distB = b.distanceKm ?? 999999;
+        return distA - distB;
+      });
+    }
 
     return NextResponse.json({ listings, total });
   } catch (error) {

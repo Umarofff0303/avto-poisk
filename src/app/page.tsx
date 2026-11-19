@@ -3,16 +3,41 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, ChevronDown, Cuboid, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ChevronDown,
+  Cuboid,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+  MapPin,
+  LocateFixed,
+  Map as MapIcon,
+  LayoutGrid,
+} from 'lucide-react';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCatalog } from '@/context/CatalogContext';
 import { CarSelector } from '@/components/search/CarSelector';
 import { CatalogSearch } from '@/components/search/CatalogSearch';
 import { CategoryIcon } from '@/components/search/CategoryIcon';
 import { ListingCard, type ListingItem } from '@/components/listings/ListingCard';
+import { CatalogMapView } from '@/components/map/CatalogMapView';
 import { PartRequestForm } from '@/components/requests/PartRequestForm';
 import { CATALOG_CATEGORIES, LISTING_CONDITIONS, REGIONS, type CatalogCategory } from '@/lib/catalog';
 import { PART_ZONES, parsePartZone, type PartZoneId } from '@/lib/part-zones';
+import { findNearestMarket } from '@/lib/geo-map';
+
+const POPULAR_REGIONS = [
+  { label: 'Barcha hududlar', value: '' },
+  { label: 'Andijon', value: 'Andijon' },
+  { label: 'Toshkent sh.', value: 'Toshkent shahar' },
+  { label: 'Samarqand', value: 'Samarqand' },
+  { label: 'Farg‘ona', value: 'Farg‘ona' },
+  { label: 'Namangan', value: 'Namangan' },
+  { label: 'Buxoro', value: 'Buxoro' },
+  { label: 'Qashqadaryo', value: 'Qashqadaryo' },
+];
 
 function CatalogZoneSync({ onZoneChange }: { onZoneChange: (zone: PartZoneId) => void }) {
   const params = useSearchParams();
@@ -28,6 +53,10 @@ export default function BuyerHomePage() {
   const [category, setCategory] = useState<CatalogCategory>('all');
   const [condition, setCondition] = useState<keyof typeof LISTING_CONDITIONS | ''>('');
   const [region, setRegion] = useState('');
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [delivery, setDelivery] = useState(false);
@@ -40,6 +69,35 @@ export default function BuyerHomePage() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [pagination, setPagination] = useState({ key: '', page: 0 });
+
+  const handleGetLocation = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      alert('Qurilmangiz geolokatsiyani qo‘llab-quvvatlamaydi');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserCoords(coords);
+        setSort('nearest');
+        const nearest = findNearestMarket(coords.lat, coords.lng);
+        if (nearest) {
+          setLocationLabel(`${nearest.market.name} (~${nearest.distanceKm} km)`);
+        } else {
+          setLocationLabel('Mening lokatsiyam');
+        }
+        setLocating(false);
+      },
+      (err) => {
+        console.warn('Geolokatsiya olinmadi:', err);
+        setLocating(false);
+        alert('Geolokatsiyani aniqlab bo‘lmadi. Iltimos, brauzerda joylashuv ruxsatini bering.');
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
   useEffect(() => {
     const revealVehicle = () => {
       if (window.location.hash === '#vehicle-selector') setShowFilters(true);
@@ -62,11 +120,15 @@ export default function BuyerHomePage() {
     if (category !== 'all') params.set('zone', category);
     if (condition) params.set('condition', condition);
     if (region) params.set('region', region);
+    if (userCoords) {
+      params.set('lat', String(userCoords.lat));
+      params.set('lng', String(userCoords.lng));
+    }
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
     if (delivery) params.set('delivery', 'true');
     return params.toString();
-  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, currency, sort, category, condition, region, minPrice, maxPrice, delivery]);
+  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, currency, sort, category, condition, region, userCoords, minPrice, maxPrice, delivery]);
   const page = pagination.key === searchKey ? pagination.page : 0;
   useEffect(() => {
     setLoading(true); setError('');
@@ -91,7 +153,7 @@ export default function BuyerHomePage() {
     const url = new URL(window.location.href);
     if (zone === 'all') url.searchParams.delete('zone');
     else url.searchParams.set('zone', zone);
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   };
   const chips: { id: string; label: ReactNode; remove: () => void; description: string }[] = [];
   if (query.trim()) chips.push({ id: 'query', label: <span className="font-mono tabular-nums">{query.trim()}</span>, description: 'Qidiruvni olib tashlash', remove: () => setQuery('') });
@@ -102,13 +164,21 @@ export default function BuyerHomePage() {
   if (category !== 'all') chips.push({ id: 'category', label: categoryLabel, description: 'Toifa filtrini olib tashlash', remove: () => selectCategory('all') });
   if (condition) chips.push({ id: 'condition', label: LISTING_CONDITIONS[condition].label, description: 'Holat filtrini olib tashlash', remove: () => setCondition('') });
   if (region) chips.push({ id: 'region', label: region, description: 'Hudud filtrini olib tashlash', remove: () => setRegion('') });
+  if (userCoords) {
+    chips.push({
+      id: 'gps',
+      label: <span className="flex items-center gap-1 font-bold text-[#EA580C]"><LocateFixed size={12} />{locationLabel || 'Yaqin do‘konlar'}</span>,
+      description: 'Lokatsiyani tozalash',
+      remove: () => { setUserCoords(null); setLocationLabel(null); if (sort === 'nearest') setSort('newest'); },
+    });
+  }
   if (minPrice || maxPrice) chips.push({
     id: 'price', description: 'Narx filtrini olib tashlash', remove: () => { setMinPrice(''); setMaxPrice(''); },
     label: <span className="font-mono tabular-nums">{minPrice && maxPrice ? `${minPrice} – ${maxPrice}` : minPrice ? `${minPrice} dan` : `${maxPrice} gacha`} {currency}</span>,
   });
   if (delivery) chips.push({ id: 'delivery', label: 'Yetkazib berish', description: 'Yetkazib berish filtrini olib tashlash', remove: () => setDelivery(false) });
   const clearFilters = () => {
-    setQuery(''); selectCar(null); selectCategory('all'); setCondition(''); setRegion(''); setMinPrice(''); setMaxPrice(''); setDelivery(false);
+    setQuery(''); selectCar(null); selectCategory('all'); setCondition(''); setRegion(''); setMinPrice(''); setMaxPrice(''); setDelivery(false); setUserCoords(null); setLocationLabel(null);
   };
   const closeFilters = () => { setShowFilters(false); filterButton.current?.focus(); };
   const listingGrid = 'grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3';
@@ -178,6 +248,51 @@ export default function BuyerHomePage() {
           <Link href="/garage" prefetch={false} className="inline-flex h-9 items-center gap-2 rounded border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:border-blue-300 hover:bg-blue-100"><Cuboid size={16} aria-hidden="true" />3D garaj</Link>
         </div>
         <CatalogSearch />
+
+        {/* Quick Region & Proximity Location Bar */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full scrollbar-thin">
+            <span className="text-[11px] font-bold text-muted uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
+              <MapPin size={13} className="text-[#EA580C]" />Hudud:
+            </span>
+            {POPULAR_REGIONS.map((reg) => {
+              const active = region === reg.value;
+              return (
+                <button
+                  key={reg.label}
+                  type="button"
+                  onClick={() => {
+                    setRegion(reg.value);
+                  }}
+                  className={`shrink-0 rounded px-2.5 py-1 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-[#EA580C] text-white shadow-xs'
+                      : 'border border-slate-200 bg-slate-50 text-muted hover:border-[#CBD5E1] hover:bg-slate-100'
+                  }`}
+                >
+                  {reg.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* GPS Locate Button */}
+          <button
+            type="button"
+            onClick={handleGetLocation}
+            disabled={locating}
+            title="Mening turgan joyimga eng yaqin do‘konlar va zapchastlarni ko‘rsatish"
+            className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 text-xs font-bold transition-all ${
+              userCoords
+                ? 'border-[#EA580C] bg-orange-50 text-[#EA580C]'
+                : 'border-slate-200 bg-white text-muted hover:border-[#CBD5E1] hover:bg-slate-50'
+            }`}
+          >
+            <LocateFixed size={13} className={locating ? 'animate-spin text-[#EA580C]' : 'text-[#EA580C]'} />
+            <span>{locating ? 'Aniqlanmoqda…' : userCoords ? 'Yaqindagi do‘konlar faol' : 'Mening yaqinimda (GPS)'}</span>
+          </button>
+        </div>
+
         {chips.length > 0 && <div aria-label="Tanlangan filtrlar" className="mt-4 flex flex-wrap gap-2">
           {chips.map(chip => <button key={chip.id} type="button" onClick={chip.remove}
             className="inline-flex max-w-full items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-xs text-muted hover:border-[#CBD5E1] hover:bg-slate-100">
@@ -192,10 +307,49 @@ export default function BuyerHomePage() {
             <h2 className="break-words text-base font-bold">{category === 'all' ? 'Barcha ehtiyot qismlar' : categoryLabel}</h2>
             <span role="status" className="font-mono text-xs tabular-nums text-muted">{loading ? 'Qidirilmoqda…' : error ? '' : `${total.toLocaleString('uz-UZ')} ta e’lon topildi`}</span>
           </div>
-          <select aria-label="Saralash" value={sort} onChange={event => setSort(event.target.value)} className="h-9 max-w-full rounded border border-slate-200 bg-white px-2 text-xs text-muted"><option value="newest">Eng yangi</option><option value="price_asc">Avval arzonlari</option><option value="price_desc">Avval qimmatlari</option></select>
+
+          <div className="flex items-center gap-2">
+            {/* macOS Segmented Control: Ro'yxat | Xarita */}
+            <div className="flex items-center rounded-full border border-[#D1D1D6] bg-[#E5E5EA]/60 p-0.5 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                  viewMode === 'grid'
+                    ? 'bg-white text-[#1D1D1F] shadow-xs'
+                    : 'text-[#8E8E93] hover:text-[#1D1D1F]'
+                }`}
+                title="Ro‘yxat ko‘rinishi"
+              >
+                <LayoutGrid size={13} />
+                <span>Ro‘yxat</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('map')}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                  viewMode === 'map'
+                    ? 'bg-[#007AFF] text-white shadow-xs'
+                    : 'text-[#8E8E93] hover:text-[#1D1D1F]'
+                }`}
+                title="Xarita Split-View ko‘rinishi"
+              >
+                <MapIcon size={13} />
+                <span>Xarita</span>
+              </button>
+            </div>
+
+            <select aria-label="Saralash" value={sort} onChange={event => setSort(event.target.value)} className="h-9 max-w-full rounded border border-slate-200 bg-white px-2 text-xs text-muted">
+              <option value="newest">Eng yangi</option>
+              <option value="nearest">Yaqin masofadagi</option>
+              <option value="price_asc">Avval arzonlari</option>
+              <option value="price_desc">Avval qimmatlari</option>
+            </select>
+          </div>
         </div>
         {error ? <div role="alert" className="rounded-md border border-red-200 bg-white p-5"><AlertCircle size={20} className="mb-2 text-red-700" /><p className="text-sm text-muted">{error}</p><button type="button" onClick={() => setRetry(value => value + 1)} className="mt-2 text-sm font-semibold underline">Qayta urinish</button></div>
           : loading && page === 0 ? <div role="status" aria-label="E’lonlar yuklanmoqda" className={listingGrid}>{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[280px] animate-pulse rounded-md border border-slate-200 bg-white p-3"><div className="mb-3 flex gap-2"><div className="h-[76px] w-[76px] rounded bg-slate-100" /><div className="flex-1 space-y-2"><div className="h-3 bg-slate-100" /><div className="h-8 bg-slate-100" /></div></div><div className="h-5 w-2/3 bg-slate-100" /><div className="mt-3 h-12 bg-slate-50" /><div className="mt-4 h-9 bg-slate-100" /></div>)}</div>
+          : viewMode === 'map' ? <CatalogMapView listings={listings} userCoords={userCoords} selectedRegion={region} />
           : listings.length ? <div className={listingGrid}>{listings.map((listing, index) => <ListingCard key={listing.id} listing={listing} eager={index < 3} />)}</div>
           : <div className="rounded-md border border-slate-200 bg-white p-5"><h3 className="text-base font-semibold">Hozircha mos e’lon topilmadi</h3><p className="mt-1 text-sm text-muted">Filtrlarni o‘zgartiring yoki pastdagi forma orqali sotuvchilardan so‘rang.</p>{chips.length > 0 && <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold underline">Filtrni tozalash</button>}</div>}
         {!error && listings.length > 0 && listings.length < total && page < 41 && <button type="button" disabled={loading} onClick={() => setPagination({ key: searchKey, page: page + 1 })} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">{loading ? 'Yuklanmoqda…' : 'Yana e’lonlarni ko‘rish'}<ChevronDown size={16} /></button>}

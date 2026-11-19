@@ -3,6 +3,7 @@ import { EventEmitter } from 'events';
 export type RealtimeEventType =
   | 'PART_REQUEST_CREATED'
   | 'OFFER_SUBMITTED'
+  | 'OFFER_ACCEPTED'
   | 'TOPUP_STATUS_CHANGED'
   | 'NEW_NOTIFICATION';
 

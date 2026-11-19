@@ -4,8 +4,9 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, use } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Car, Clock, MapPin, Phone, Send, ShieldCheck, Tag, Star, AlertCircle, PlusCircle } from 'lucide-react';
+import { Car, Clock, MapPin, Phone, Send, ShieldCheck, Tag, Star, AlertCircle, PlusCircle, CheckCircle2, Store } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
+import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
 
 interface OfferItem {
   id: string;
@@ -14,7 +15,11 @@ interface OfferItem {
   condition: string;
   comment?: string | null;
   deliveryDays?: number;
+  isAccepted?: boolean;
   sellerName: string;
+  storeName?: string | null;
+  marketAddress?: string | null;
+  isVerified?: boolean;
   sellerPhone?: string | null;
   sellerTelegram?: string | null;
   sellerRegion?: string | null;
@@ -33,6 +38,8 @@ interface RequestDetails {
   images: string[];
   status: string;
   createdAt: string;
+  isOwner?: boolean;
+  isAdmin?: boolean;
   offers: OfferItem[];
 }
 
@@ -58,6 +65,11 @@ export default function LivePartRequestPage({
   const [offerSuccess, setOfferSuccess] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
 
+  // Accept offer states
+  const [acceptingOfferId, setAcceptingOfferId] = useState<string | null>(null);
+  const [acceptSuccess, setAcceptSuccess] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+
   // 1. Initial Load of Request & Existing Offers
   useEffect(() => {
     async function fetchRequest() {
@@ -77,7 +89,7 @@ export default function LivePartRequestPage({
     fetchRequest();
   }, [requestId]);
 
-  // 2. Real-Time SSE Listener for Live Offers
+  // 2. Real-Time SSE Listener for Live Offers & Offer Acceptance
   useEffect(() => {
     const streamUrl = `/api/requests/${requestId}/stream`;
     const eventSource = new EventSource(streamUrl);
@@ -86,18 +98,32 @@ export default function LivePartRequestPage({
       try {
         const data = JSON.parse(event.data);
         if (data.requestId === requestId && data.offer) {
-          // Play subtle notification chime
           try {
             const audio = new Audio('/sounds/notification.mp3');
             audio.play().catch(() => {});
-          } catch {
-            // Audio policy fallback
-          }
+          } catch {}
 
           setOffers((prev) => [data.offer, ...prev]);
         }
       } catch (err) {
         console.error('Error parsing SSE offer:', err);
+      }
+    });
+
+    eventSource.addEventListener('OFFER_ACCEPTED', (event: MessageEvent) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.requestId === requestId) {
+          setRequestData((prev) => (prev ? { ...prev, status: 'FULFILLED' } : null));
+          setOffers((prev) =>
+            prev.map((o) => ({
+              ...o,
+              isAccepted: o.id === data.acceptedOfferId,
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('Error parsing SSE offer accepted:', err);
       }
     });
 
@@ -115,6 +141,36 @@ export default function LivePartRequestPage({
       eventSource.close();
     };
   }, [requestId]);
+
+  const handleAcceptOffer = async (offerId: string) => {
+    if (!window.confirm('Rostdan ham ushbu narx taklifini tanlaysizmi? So‘rov yakunlanadi va sotuvchiga aloqa ma’lumotlaringiz yetkaziladi.')) {
+      return;
+    }
+    setAcceptingOfferId(offerId);
+    setAcceptError(null);
+    setAcceptSuccess(null);
+    try {
+      const res = await fetch(`/api/requests/${requestId}/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offerId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Taklifni qabul qilishda xatolik');
+      setAcceptSuccess('Taklif muvaffaqiyatli qabul qilindi! Sotuvchiga xabar yuborildi.');
+      setRequestData((prev) => (prev ? { ...prev, status: 'FULFILLED' } : null));
+      setOffers((prev) =>
+        prev.map((o) => ({
+          ...o,
+          isAccepted: o.id === offerId,
+        }))
+      );
+    } catch (err: any) {
+      setAcceptError(err.message || 'Xatolik yuz berdi');
+    } finally {
+      setAcceptingOfferId(null);
+    }
+  };
 
   const handleSubmitOffer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,15 +236,47 @@ export default function LivePartRequestPage({
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       {/* Request Details Banner */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {acceptSuccess && (
+          <div className="mb-4 flex items-center space-x-2 rounded-2xl bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            <span>{acceptSuccess}</span>
+          </div>
+        )}
+
+        {acceptError && (
+          <div className="mb-4 flex items-center space-x-2 rounded-2xl bg-rose-50 p-3.5 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+            <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />
+            <span>{acceptError}</span>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div className="flex items-center space-x-2">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider dark:text-emerald-400">
-              Jonli so‘rov faol
-            </span>
+            {requestData.status === 'FULFILLED' ? (
+              <>
+                <span className="flex h-3 w-3 rounded-full bg-emerald-500" />
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider dark:text-emerald-400">
+                  Ehtiyot qism topildi (Yopilgan)
+                </span>
+              </>
+            ) : requestData.status === 'CLOSED' ? (
+              <>
+                <span className="flex h-3 w-3 rounded-full bg-slate-400" />
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  So‘rov yopilgan
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="relative flex h-3 w-3">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
+                </span>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider dark:text-emerald-400">
+                  Jonli so‘rov faol
+                </span>
+              </>
+            )}
           </div>
 
           <span className="text-xs text-slate-400">
@@ -347,9 +435,20 @@ export default function LivePartRequestPage({
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-teal-300 dark:border-slate-800 dark:bg-slate-900"
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 ${
+                  offer.isAccepted
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/10 dark:border-emerald-500'
+                    : 'border-slate-200 hover:border-teal-300 dark:border-slate-800'
+                }`}
               >
                 <div>
+                  {offer.isAccepted && (
+                    <div className="mb-3 inline-flex items-center space-x-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                      <span>Tanlangan narx taklifi</span>
+                    </div>
+                  )}
+
                   {/* Price */}
                   <div className="flex items-center justify-between">
                     <PriceDisplay
@@ -372,45 +471,78 @@ export default function LivePartRequestPage({
                     </p>
                   )}
 
-                  {/* Seller Info */}
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <div className="font-semibold text-slate-800 dark:text-slate-200">
-                      {offer.sellerName}
+                  {/* Seller & Market Address Info */}
+                  <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-1 font-semibold text-slate-800 dark:text-slate-200">
+                        <span>{offer.storeName || offer.sellerName}</span>
+                        {offer.isVerified && (
+                          <span title="Tasdiqlangan do‘kon">
+                            <ShieldCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                          </span>
+                        )}
+                      </div>
+                      <div>{offer.sellerRegion || "O'zbekiston"}</div>
                     </div>
-                    <div>{offer.sellerRegion || "O'zbekiston"}</div>
+
+                    {offer.marketAddress && (
+                      <div className="pt-0.5">
+                        <StoreLocationBadge
+                          storeName={offer.storeName || offer.sellerName}
+                          marketAddress={offer.marketAddress}
+                          region={offer.sellerRegion}
+                          variant="inline"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Contact buttons */}
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  {offer.sellerPhone && (
-                    <a
-                      href={`tel:${offer.sellerPhone}`}
-                      className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-slate-100 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      <Phone className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>{offer.sellerPhone}</span>
-                    </a>
-                  )}
-
-                  {offer.sellerTelegram ? (
-                    <a
-                      href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-teal-50 py-2 text-xs font-semibold text-teal-500 transition-colors hover:bg-teal-50 dark:bg-teal-950/60 dark:text-teal-200"
-                    >
-                      <Send className="h-3.5 w-3.5 text-teal-400" />
-                      <span>Telegram</span>
-                    </a>
-                  ) : (
+                <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  {/* Accept offer button (available only to request owner when open) */}
+                  {(requestData.isOwner || requestData.isAdmin) && requestData.status === 'OPEN' && !offer.isAccepted && (
                     <button
-                      disabled
-                      className="rounded-xl bg-slate-50 py-2 text-xs text-slate-400 dark:bg-slate-800/40"
+                      type="button"
+                      onClick={() => handleAcceptOffer(offer.id)}
+                      disabled={acceptingOfferId === offer.id}
+                      className="flex w-full items-center justify-center space-x-1.5 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
                     >
-                      Telegram yo‘q
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>{acceptingOfferId === offer.id ? 'Qabul qilinmoqda...' : 'Ushbu taklifni tanlash'}</span>
                     </button>
                   )}
+
+                  {/* Contact buttons */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {offer.sellerPhone && (
+                      <a
+                        href={`tel:${offer.sellerPhone}`}
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-slate-100 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>{offer.sellerPhone}</span>
+                      </a>
+                    )}
+
+                    {offer.sellerTelegram ? (
+                      <a
+                        href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-teal-50 py-2 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-200"
+                      >
+                        <Send className="h-3.5 w-3.5 text-teal-500" />
+                        <span>Telegram</span>
+                      </a>
+                    ) : (
+                      <button
+                        disabled
+                        className="rounded-xl bg-slate-50 py-2 text-xs text-slate-400 dark:bg-slate-800/40"
+                      >
+                        Telegram yo‘q
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
