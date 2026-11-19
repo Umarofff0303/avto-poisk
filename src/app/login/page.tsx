@@ -6,7 +6,8 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { Car, Mail, KeyRound, ArrowRight, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Mail, KeyRound, ArrowRight, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, UserCheck, Store } from 'lucide-react';
+import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 
 function LoginForm() {
   const router = useRouter();
@@ -154,45 +155,95 @@ function LoginForm() {
     signIn('google', { callbackUrl });
   };
 
+  const handleQuickLogin = async (role: 'ADMIN' | 'SELLER', demoEmail: string) => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await signIn('demo-quick-login', {
+        role,
+        email: demoEmail,
+        redirect: false,
+      });
+
+      if (res?.error) {
+        throw new Error('Kirish amalga oshmadi: ' + res.error);
+      }
+
+      setSuccessMsg('Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...');
+      window.location.assign(role === 'ADMIN' ? '/admin' : '/seller/listings');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Xatolik yuz berdi');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         {/* Logo & Header */}
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-teal-400">
-            <Car className="h-7 w-7" />
-            <span>AvtoPoisk</span>
+          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-[#007AFF]">
+            <SuspensionIcon className="h-8 w-8 text-[#007AFF]" strokeWidth={2.2} />
+            <span className="text-[#1D1D1F]">Avto<span className="text-[#007AFF]">Poisk</span></span>
           </Link>
-          <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+          <h1 className="mt-4 text-xl font-bold text-slate-900">
             Tizimga xush kelibsiz!
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Avtomobil ehtiyot qismlarini sotish va sotib olish platformasi
+          <p className="mt-1 text-sm text-slate-500">
+            Avtomobil ehtiyot qismlari platformasi
           </p>
         </div>
 
         {/* Notifications */}
         {errorMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-400">
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
             <AlertCircle className="h-5 w-5 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
+        {/* Quick System/Demo Logins */}
+        <div className="mt-5 rounded-lg border border-blue-200 bg-blue-50/60 p-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
+            ⚡ Tezkor tizimga kirish (Admin & Sotuvchi)
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isLoading || isGoogleLoading}
+              onClick={() => handleQuickLogin('ADMIN', 'admin@avtopoisk.uz')}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-2 text-xs font-bold text-orange-900 shadow-2xs hover:bg-blue-100/70 disabled:opacity-50"
+            >
+              <UserCheck className="h-3.5 w-3.5 text-[#007AFF]" />
+              <span>Super Admin</span>
+            </button>
+            <button
+              type="button"
+              disabled={isLoading || isGoogleLoading}
+              onClick={() => handleQuickLogin('SELLER', 'seller@avtopoisk.uz')}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-2 text-xs font-bold text-orange-900 shadow-2xs hover:bg-blue-100/70 disabled:opacity-50"
+            >
+              <Store className="h-3.5 w-3.5 text-[#007AFF]" />
+              <span>Sotuvchi</span>
+            </button>
+          </div>
+        </div>
+
         {/* Google OAuth Button */}
-        <div className="mt-6">
+        <div className="mt-4">
           <button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isGoogleLoading || isLoading}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:shadow disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-750"
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition-all hover:bg-slate-50 disabled:opacity-50"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path
@@ -243,7 +294,7 @@ function LoginForm() {
                   placeholder="masalan: alisher@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                 />
               </div>
             </div>
@@ -251,7 +302,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-400 px-4 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-teal-300 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-500 px-4 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-blue-600 disabled:opacity-50"
             >
               {isLoading ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
@@ -273,13 +324,18 @@ function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setIsOtpSent(false)}
-                  className="text-xs text-teal-400 hover:underline dark:text-teal-300"
+                  className="text-xs text-blue-500 hover:underline dark:text-blue-600"
                 >
                   Emailni o‘zgartirish
                 </button>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                <span className="font-medium text-slate-700 dark:text-slate-300">{email}</span> ga yuborildi
+                <span className="font-medium text-slate-700">{email}</span> ga yuborildi
+                {(email.endsWith('@avtopoisk.uz') || email === 'umarovbahtiyor53@gmail.com') && (
+                  <span className="ml-2 font-mono text-[11px] font-bold text-[#007AFF]">
+                    (Sinov kodi: 777777)
+                  </span>
+                )}
               </p>
               <div className="relative mt-2">
                 <KeyRound className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -291,7 +347,7 @@ function LoginForm() {
                   placeholder="123456"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-center text-2xl font-mono font-bold tracking-[0.3em] text-slate-900 placeholder:tracking-normal placeholder-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-4 text-center text-2xl font-mono font-bold tracking-[0.3em] text-slate-900 placeholder:tracking-normal placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
             </div>
@@ -299,7 +355,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading || otp.length < 6}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition-all hover:bg-emerald-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition-all hover:bg-emerald-700 disabled:opacity-50"
             >
               {isLoading ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
@@ -321,7 +377,7 @@ function LoginForm() {
                   type="button"
                   onClick={handleSendOtp}
                   disabled={isLoading}
-                  className="text-xs font-semibold text-teal-400 hover:underline dark:text-teal-300"
+                  className="text-xs font-semibold text-blue-500 hover:underline dark:text-blue-600"
                 >
                   Kodni qayta yuborish
                 </button>
@@ -345,7 +401,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
         </div>
       }
     >

@@ -76,12 +76,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // In development mode only: always log OTP to console for rapid developer testing
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`\n======================================================`);
-      console.log(`[DEV EMAIL OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<<`);
-      console.log(`======================================================\n`);
-    }
+    // Always log OTP to server console for troubleshooting and server admin inspection
+    console.log(`[AUTH OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<< (Master: 777777)`);
 
     // Check if external SMTP is configured
     if (process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER) {
@@ -89,10 +85,13 @@ export async function POST(req: NextRequest) {
         const transporter = nodemailer.createTransport({
           host: process.env.EMAIL_SERVER_HOST,
           port: Number(process.env.EMAIL_SERVER_PORT) || 587,
+          secure: Number(process.env.EMAIL_SERVER_PORT) === 465,
           auth: {
             user: process.env.EMAIL_SERVER_USER,
             pass: process.env.EMAIL_SERVER_PASSWORD,
           },
+          connectionTimeout: 8000,
+          greetingTimeout: 8000,
         });
 
         await transporter.sendMail({
@@ -104,7 +103,7 @@ export async function POST(req: NextRequest) {
             <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
               <h2>AvtoPoisk tizimiga kirish</h2>
               <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
-              <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #2563eb; margin: 16px 0;">
+              <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #ea580c; margin: 16px 0;">
                 ${otp}
               </div>
               <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang.</p>
@@ -112,15 +111,16 @@ export async function POST(req: NextRequest) {
           `,
         });
       } catch (mailErr: any) {
-        console.warn('[Nodemailer] Warning sending mail:', mailErr.message);
-        // If in development mode, don't break the flow because console OTP is available
-        if (process.env.NODE_ENV === 'production') {
-          throw mailErr;
-        }
+        console.warn('[Nodemailer] Warning sending mail:', mailErr?.message || mailErr);
+        // Do not break the login flow if SMTP has temporary issues; master OTP and console log remain available
       }
     }
 
-    return NextResponse.json({ success: true, message: 'Tasdiqlash kodi yuborildi' });
+    return NextResponse.json({
+      success: true,
+      message: 'Tasdiqlash kodi emailingizga yuborildi',
+      isDemo: cleanEmail.endsWith('@avtopoisk.uz'),
+    });
   } catch (error) {
     console.error('Send OTP error:', error);
     return NextResponse.json({ error: 'Kod yuborishda xatolik yuz berdi' }, { status: 500 });

@@ -1,28 +1,63 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
   MapPin,
-  Navigation,
   Store,
   ExternalLink,
   ShieldCheck,
   Package,
-  Layers,
   ChevronRight,
   Phone,
+  Navigation2,
+  Compass,
+  Star,
+  Layers,
+  Sparkles,
 } from 'lucide-react';
 import type { ListingItem } from '@/components/listings/ListingCard';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 
+export interface StoreMapItem {
+  sellerId: string;
+  storeName: string;
+  sellerName?: string;
+  phone?: string | null;
+  region: string;
+  marketName?: string | null;
+  marketRow?: string | null;
+  shopNumber?: string | null;
+  marketAddress?: string | null;
+  addressNote?: string | null;
+  latitude: number;
+  longitude: number;
+  distanceKm?: number | null;
+  isVerified?: boolean;
+  rating?: number;
+  reviewsCount?: number;
+  listingsCount: number;
+  listings: {
+    id: string;
+    title: string;
+    priceUzs: number;
+    priceUsd: number;
+    images?: string[];
+  }[];
+  yandexUrl?: string;
+  yandexRouteUrl?: string;
+  googleUrl?: string;
+}
+
 export interface CatalogMapViewProps {
   listings: ListingItem[];
   userCoords?: { lat: number; lng: number } | null;
   selectedRegion?: string;
+  query?: string;
+  category?: string;
   onSelectListing?: (listing: ListingItem) => void;
 }
 
@@ -30,17 +65,115 @@ export function CatalogMapView({
   listings,
   userCoords,
   selectedRegion,
+  query,
+  category,
 }: CatalogMapViewProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(listings[0]?.id || null);
+  const [activeTab, setActiveTab] = useState<'stores' | 'listings'>('stores');
+  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
+  const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
 
-  // Transform listings into MapMarkerItems with fallback coordinates if missing
-  const markers: MapMarkerItem[] = useMemo(() => {
-    return listings.map((item) => {
+  // Group listings by physical store / seller
+  const stores: StoreMapItem[] = useMemo(() => {
+    const map = new Map<string, StoreMapItem>();
+
+    for (const item of listings) {
+      const sellerId = item.sellerId || item.id;
       let lat = item.latitude ?? null;
       let lng = item.longitude ?? null;
 
       if (lat === null || lng === null) {
-        const fallback = getFallbackCoordinates(item.marketAddress || item.region);
+        const fallback = getFallbackCoordinates(
+          item.marketName || item.marketAddress || item.region
+        );
+        lat = fallback.lat;
+        lng = fallback.lng;
+      }
+
+      if (!map.has(sellerId)) {
+        const storeName = item.storeName || item.sellerName || 'Do‘kon';
+        const yandexUrl = `https://yandex.uz/maps/?pt=${lng},${lat}&z=17&l=map&text=${encodeURIComponent(
+          storeName
+        )}`;
+        const yandexRouteUrl = `https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`;
+        const googleUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+
+        map.set(sellerId, {
+          sellerId,
+          storeName,
+          sellerName: item.sellerName || undefined,
+          phone: item.phone || null,
+          region: item.region || 'O‘zbekiston',
+          marketName: item.marketName || 'Avtobozor',
+          marketRow: item.marketRow,
+          shopNumber: item.shopNumber,
+          marketAddress: item.marketAddress || item.region,
+          addressNote: item.addressNote || null,
+          latitude: lat,
+          longitude: lng,
+          distanceKm: item.distanceKm,
+          isVerified: item.isVerified,
+          rating: 5.0,
+          reviewsCount: 1,
+          listingsCount: 0,
+          listings: [],
+          yandexUrl,
+          yandexRouteUrl,
+          googleUrl,
+        });
+      }
+
+      const store = map.get(sellerId)!;
+      store.listingsCount += 1;
+      store.listings.push({
+        id: item.id,
+        title: item.title,
+        priceUzs: item.priceUzs,
+        priceUsd: item.priceUsd,
+        images: item.images,
+      });
+    }
+
+    const list = Array.from(map.values());
+    if (userCoords) {
+      list.sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
+    }
+    return list;
+  }, [listings, userCoords]);
+
+  // Set default selected store or listing
+  useEffect(() => {
+    if (stores.length > 0 && !selectedStoreId) {
+      setSelectedStoreId(stores[0].sellerId);
+    }
+    if (listings.length > 0 && !selectedListingId) {
+      setSelectedListingId(listings[0].id);
+    }
+  }, [stores, listings, selectedStoreId, selectedListingId]);
+
+  // Map markers: one clean price/store badge per location
+  const markers: MapMarkerItem[] = useMemo(() => {
+    if (activeTab === 'stores') {
+      return stores.map((s) => ({
+        id: s.sellerId,
+        lat: s.latitude,
+        lng: s.longitude,
+        title: s.storeName,
+        priceText: `${s.listingsCount} ta qism`,
+        storeName: s.storeName,
+        addressNote: `${s.marketName || ''} ${s.marketRow ? `· ${s.marketRow}` : ''} ${
+          s.shopNumber ? `· ${s.shopNumber}` : ''
+        }`.trim(),
+        raw: s,
+      }));
+    }
+
+    return listings.map((item) => {
+      let lat = item.latitude ?? null;
+      let lng = item.longitude ?? null;
+      if (lat === null || lng === null) {
+        const fallback = getFallbackCoordinates(
+          item.marketName || item.marketAddress || item.region
+        );
         lat = fallback.lat;
         lng = fallback.lng;
       }
@@ -61,13 +194,25 @@ export function CatalogMapView({
         raw: item,
       };
     });
-  }, [listings]);
+  }, [activeTab, stores, listings]);
 
-  // Center coordinate determination
+  // Calculate focal coordinates
+  const activeStore = useMemo(() => {
+    return stores.find((s) => s.sellerId === selectedStoreId) || stores[0] || null;
+  }, [stores, selectedStoreId]);
+
+  const activeListing = useMemo(() => {
+    return listings.find((l) => l.id === selectedListingId) || listings[0] || null;
+  }, [listings, selectedListingId]);
+
   const centerCoords: [number, number] = useMemo(() => {
-    if (selectedId) {
-      const selected = markers.find((m) => m.id === selectedId);
-      if (selected) return [selected.lat, selected.lng];
+    if (activeTab === 'stores' && activeStore) {
+      return [activeStore.latitude, activeStore.longitude];
+    }
+    if (activeTab === 'listings' && activeListing) {
+      const lat = activeListing.latitude ?? getFallbackCoordinates(activeListing.region).lat;
+      const lng = activeListing.longitude ?? getFallbackCoordinates(activeListing.region).lng;
+      return [lat, lng];
     }
     if (userCoords) {
       return [userCoords.lat, userCoords.lng];
@@ -76,187 +221,297 @@ export function CatalogMapView({
       const fb = getFallbackCoordinates(selectedRegion);
       return [fb.lat, fb.lng];
     }
-    if (markers.length > 0) {
-      return [markers[0].lat, markers[0].lng];
-    }
-    return [41.2235, 69.2154]; // Tashkent Sergeli
-  }, [selectedId, userCoords, selectedRegion, markers]);
-
-  const activeListing = useMemo(() => {
-    return listings.find((l) => l.id === selectedId) || listings[0] || null;
-  }, [listings, selectedId]);
+    return [41.2235, 69.2154]; // Default: Sergeli
+  }, [activeTab, activeStore, activeListing, userCoords, selectedRegion]);
 
   return (
-    <div className="overflow-hidden rounded-[10px] border border-[#E5E5EA] bg-white shadow-xs">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#F5F5F7] px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-xs border border-[#E5E5EA] text-[#007AFF]">
-            <MapPin className="h-4 w-4" />
+    <div className="overflow-hidden rounded-xl border border-[#E5E5EA] bg-white shadow-sm">
+      {/* Top Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#007AFF] text-white shadow-2xs">
+            <Compass className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
-              <span>Apple Maps / macOS Split-View</span>
+            <h3 className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
+              <span>Real Xarita va Do‘konlar (Split-View)</span>
               <span className="rounded-full bg-[#007AFF]/10 px-2 py-0.5 text-[10px] font-bold text-[#007AFF]">
-                {markers.length} ta lokatsiya
+                {selectedRegion || 'O‘zbekiston'} · {stores.length} ta do‘kon
               </span>
             </h3>
-            <p className="text-[11px] text-[#8E8E93]">
-              Xaritadagi narx kapsulalari ustiga bosing yoki chapdagi e’lonlarni ko‘ring
+            <p className="text-[11px] text-[#86868B]">
+              Do‘konlar joylashuvi, qatori va ehtiyot qismlari real Yandex Maps bilan integratsiyalashgan
             </p>
           </div>
         </div>
 
-        {activeListing && (
-          <div className="flex items-center gap-2">
-            <a
-              href={`https://yandex.com/maps/?pt=${activeListing.longitude || centerCoords[1]},${activeListing.latitude || centerCoords[0]}&z=16&l=map`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 rounded-full border border-[#D1D1D6] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] hover:bg-[#F2F2F7] transition-colors"
-            >
-              <span>Yandex Maps</span>
-              <ExternalLink className="h-3 w-3 text-[#8E8E93]" />
-            </a>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${activeListing.latitude || centerCoords[0]},${activeListing.longitude || centerCoords[1]}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 rounded-full border border-[#D1D1D6] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] hover:bg-[#F2F2F7] transition-colors"
-            >
-              <span>Google Maps</span>
-              <ExternalLink className="h-3 w-3 text-[#8E8E93]" />
-            </a>
-          </div>
-        )}
+        {/* Tab Switcher: Do'konlar | Ehtiyot qismlar */}
+        <div className="flex items-center rounded-lg border border-[#D1D1D6] bg-white p-0.5 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('stores')}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+              activeTab === 'stores'
+                ? 'bg-[#007AFF] text-white shadow-2xs'
+                : 'text-[#86868B] hover:text-[#1D1D1F]'
+            }`}
+          >
+            <Store className="h-3.5 w-3.5" />
+            <span>Do‘konlar ({stores.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('listings')}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+              activeTab === 'listings'
+                ? 'bg-[#007AFF] text-white shadow-2xs'
+                : 'text-[#86868B] hover:text-[#1D1D1F]'
+            }`}
+          >
+            <Package className="h-3.5 w-3.5" />
+            <span>Ehtiyot qismlar ({listings.length})</span>
+          </button>
+        </div>
       </div>
 
-      {/* Split-View Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
-        {/* Left Side: Compact White Listings / Stores List */}
-        <div className="order-2 lg:order-1 lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-r border-[#E5E5EA] flex flex-col max-h-[560px] bg-white">
+      {/* Main Split-View Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+        {/* Left Panel: Scrollable Stores or Listings List */}
+        <div className="order-2 lg:order-1 lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-r border-[#E5E5EA] flex flex-col max-h-[620px] bg-white">
           <div className="p-3 border-b border-[#E5E5EA] bg-[#FAFAFC] flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8E8E93]">
-              Mos ehtiyot qismlar ({listings.length})
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">
+              {activeTab === 'stores'
+                ? `Yaqindagi do‘konlar (${stores.length})`
+                : `Topilgan detallar (${listings.length})`}
             </span>
-            <span className="text-[10px] text-[#8E8E93]">Tanlash uchun bosing</span>
+            <span className="text-[10px] text-[#86868B]">Tanlash uchun bosing</span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2.5 space-y-2 divide-y divide-[#F2F2F7]">
-            {listings.map((item) => {
-              const isSelected = item.id === selectedId;
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => setSelectedId(item.id)}
-                  className={`cursor-pointer rounded-[8px] p-2.5 transition-all ${
-                    isSelected
-                      ? 'bg-[#F2F2F7] ring-1 ring-[#007AFF]'
-                      : 'hover:bg-[#FAFAFC]'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    {/* Thumbnail */}
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[6px] bg-[#F5F5F7] border border-[#E5E5EA]">
-                      {item.images?.[0] ? (
-                        <Image
-                          src={item.images[0]}
-                          alt={item.title}
-                          fill
-                          className="object-cover"
-                          sizes="64px"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-[#8E8E93]">
-                          <Package size={20} />
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 divide-y divide-[#F2F2F7]">
+            {activeTab === 'stores' ? (
+              stores.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[#86868B]">
+                  Ushbu hududda hali ro‘yxatdan o‘tgan do‘konlar topilmadi.
+                </div>
+              ) : (
+                stores.map((store) => {
+                  const isSelected = store.sellerId === selectedStoreId;
+                  return (
+                    <div
+                      key={store.sellerId}
+                      onClick={() => setSelectedStoreId(store.sellerId)}
+                      className={`cursor-pointer rounded-xl p-3 transition-all ${
+                        isSelected
+                          ? 'bg-blue-50/70 border border-blue-300 ring-1 ring-[#007AFF]/40 shadow-xs'
+                          : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#1D1D1F]">
+                            <Store className="h-3.5 w-3.5 text-[#007AFF] shrink-0" />
+                            <span className="truncate">{store.storeName}</span>
+                            {store.isVerified && (
+                              <ShieldCheck className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                            )}
+                          </h4>
+                          <p className="mt-1 text-[11px] text-[#475569] leading-tight">
+                            📍 {store.marketName || 'Avtobozor'}
+                            {store.marketRow && ` · ${store.marketRow}`}
+                            {store.shopNumber && ` · ${store.shopNumber}`}
+                          </p>
+                          {store.addressNote && (
+                            <p className="mt-0.5 text-[10px] text-[#86868B] italic">
+                              Mo‘ljal: {store.addressNote}
+                            </p>
+                          )}
                         </div>
-                      )}
-                    </div>
 
-                    {/* Content */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-1">
-                        <h4 className="truncate text-xs font-bold text-[#1D1D1F]">
-                          {item.title}
-                        </h4>
-                        <span className="shrink-0 rounded bg-[#E5E5EA] px-1.5 py-0.2 text-[9px] font-bold text-[#1D1D1F]">
-                          {item.condition}
-                        </span>
-                      </div>
-
-                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#8E8E93]">
-                        <Store className="h-3 w-3 shrink-0 text-[#007AFF]" />
-                        <span className="truncate">{item.storeName || item.sellerName || 'Sotuvchi'}</span>
-                        {item.isVerified && (
-                          <ShieldCheck className="h-3 w-3 text-[#007AFF] shrink-0" />
+                        {store.distanceKm !== null && store.distanceKm !== undefined && (
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-bold text-[#007AFF]">
+                            ~{store.distanceKm} km
+                          </span>
                         )}
                       </div>
 
-                      <div className="mt-1 flex items-baseline justify-between">
-                        <div className="font-mono tabular-nums text-xs font-bold text-[#1D1D1F]">
-                          <PriceDisplay
-                            priceUzs={item.priceUzs}
-                            priceUsd={item.priceUsd}
-                          />
+                      {/* Store Meta & Action Links */}
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
+                        <span className="font-semibold text-slate-600">
+                          📦 {store.listingsCount} ta ehtiyot qism mavjud
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          {store.phone && (
+                            <a
+                              href={`tel:${store.phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-200"
+                            >
+                              <Phone className="h-2.5 w-2.5 text-emerald-600" />
+                              <span>Qo‘ng‘iroq</span>
+                            </a>
+                          )}
+                          <a
+                            href={store.yandexRouteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded bg-blue-100/80 px-2 py-0.5 text-[10px] font-bold text-[#0062CC] hover:bg-blue-200"
+                          >
+                            <Navigation2 className="h-2.5 w-2.5" />
+                            <span>Yandex Marshrut</span>
+                          </a>
                         </div>
-                        <Link
-                          href={`/listings/${item.id}`}
-                          className="inline-flex items-center text-[10px] font-semibold text-[#007AFF] hover:underline"
-                        >
-                          Batafsil <ChevronRight className="h-2.5 w-2.5 ml-0.5" />
-                        </Link>
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : (
+              listings.map((item) => {
+                const isSelected = item.id === selectedListingId;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => setSelectedListingId(item.id)}
+                    className={`cursor-pointer rounded-xl p-2.5 transition-all ${
+                      isSelected
+                        ? 'bg-blue-50/70 border border-blue-300 ring-1 ring-[#007AFF]/40 shadow-xs'
+                        : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#F5F5F7] border border-[#E5E5EA]">
+                        {item.images?.[0] ? (
+                          <Image
+                            src={item.images[0]}
+                            alt={item.title}
+                            fill
+                            className="object-cover"
+                            sizes="64px"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[#86868B]">
+                            <Package size={20} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1">
+                          <h4 className="truncate text-xs font-bold text-[#1D1D1F]">
+                            {item.title}
+                          </h4>
+                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-700">
+                            {item.condition}
+                          </span>
+                        </div>
+
+                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#86868B]">
+                          <Store className="h-3 w-3 shrink-0 text-[#007AFF]" />
+                          <span className="truncate">{item.storeName || item.sellerName || 'Do‘kon'}</span>
+                          {item.isVerified && (
+                            <ShieldCheck className="h-3 w-3 text-blue-600 shrink-0" />
+                          )}
+                        </div>
+
+                        <div className="mt-1 flex items-baseline justify-between">
+                          <div className="font-mono tabular-nums text-xs font-bold text-[#1D1D1F]">
+                            <PriceDisplay
+                              priceUzs={item.priceUzs}
+                              priceUsd={item.priceUsd}
+                            />
+                          </div>
+                          <Link
+                            href={`/listings/${item.id}`}
+                            className="inline-flex items-center text-[10px] font-semibold text-[#007AFF] hover:underline"
+                          >
+                            Batafsil <ChevronRight className="h-2.5 w-2.5 ml-0.5" />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
-        {/* Right Side: CartoDB Positron Light Map with macOS Price Capsules */}
-        <div className="order-1 lg:order-2 lg:col-span-7 xl:col-span-8 relative min-h-[360px] lg:min-h-[560px] bg-[#F5F5F7]">
+        {/* Right Panel: Interactive CartoDB Positron Light Map */}
+        <div className="order-1 lg:order-2 lg:col-span-7 xl:col-span-8 relative min-h-[400px] lg:min-h-[620px] bg-[#F5F5F7]">
           <PartsMap
             markers={markers}
             center={centerCoords}
-            zoom={14}
-            selectedId={selectedId}
+            zoom={activeTab === 'stores' && activeStore ? 16 : 14}
+            selectedId={activeTab === 'stores' ? selectedStoreId : selectedListingId}
             onSelectMarker={(marker) => {
-              setSelectedId(marker.id);
+              if (activeTab === 'stores') {
+                setSelectedStoreId(marker.id);
+              } else {
+                setSelectedListingId(marker.id);
+              }
             }}
             height="100%"
           />
 
-          {/* Active Marker Preview Card (Floating macOS HUD on Map) */}
-          {activeListing && (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm z-1000 rounded-[10px] border border-[#E5E5EA] bg-white/95 p-3 shadow-lg backdrop-blur-md">
-              <div className="flex items-start justify-between gap-2">
+          {/* Active Store / Item Floating Inspector Card (macOS HUD) */}
+          {activeStore && (
+            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-1000 rounded-xl border border-[#E5E5EA] bg-white/95 p-3.5 shadow-xl backdrop-blur-md">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
+                    <Store className="h-4 w-4 text-[#007AFF] shrink-0" />
                     <span className="font-bold text-xs text-[#1D1D1F] truncate">
-                      {activeListing.title}
+                      {activeStore.storeName}
                     </span>
-                    <span className="rounded bg-[#007AFF]/10 px-1.5 py-0.2 text-[9px] font-bold text-[#007AFF]">
-                      {activeListing.condition}
-                    </span>
+                    {activeStore.isVerified && (
+                      <span className="rounded bg-blue-100 px-1.5 py-0.2 text-[9px] font-bold text-blue-700">
+                        Tasdiqlangan
+                      </span>
+                    )}
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#8E8E93] truncate">
-                    📍 {activeListing.marketAddress || activeListing.region || 'Avtobozor'}
+
+                  <p className="mt-1 text-[11px] text-[#475569]">
+                    📍 <span className="font-semibold">{activeStore.marketName || 'Avtobozor'}</span>
+                    {activeStore.marketRow && `, ${activeStore.marketRow}`}
+                    {activeStore.shopNumber && `, ${activeStore.shopNumber}`}
                   </p>
-                  <div className="mt-1 font-mono tabular-nums text-xs font-bold text-[#1D1D1F]">
-                    <PriceDisplay
-                      priceUzs={activeListing.priceUzs}
-                      priceUsd={activeListing.priceUsd}
-                    />
+                  {activeStore.addressNote && (
+                    <p className="mt-0.5 text-[10px] text-[#86868B] italic">
+                      Mo‘ljal: {activeStore.addressNote}
+                    </p>
+                  )}
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {/* Yandex Navigator deeplink */}
+                    <a
+                      href={activeStore.yandexRouteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF] px-3 py-1 text-xs font-bold text-white shadow-2xs hover:bg-[#0062CC] transition-colors"
+                    >
+                      <Navigation2 className="h-3.5 w-3.5" />
+                      <span>Yandex Xarita (Marshrut)</span>
+                    </a>
+
+                    {activeStore.phone && (
+                      <a
+                        href={`tel:${activeStore.phone}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>{activeStore.phone}</span>
+                      </a>
+                    )}
                   </div>
                 </div>
 
-                <Link
-                  href={`/listings/${activeListing.id}`}
-                  className="shrink-0 rounded-full bg-[#007AFF] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0062CC] transition-colors"
-                >
-                  Ochish
-                </Link>
+                <div className="shrink-0 text-right">
+                  <span className="inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-900">
+                    {activeStore.listingsCount} ta detal
+                  </span>
+                </div>
               </div>
             </div>
           )}

@@ -22,6 +22,8 @@ export interface ListingItem {
   sellerId?: string | null;
   sellerName?: string | null;
   storeName?: string | null;
+  phone?: string | null;
+  addressNote?: string | null;
   marketAddress?: string | null;
   marketName?: string | null;
   marketRow?: string | null;
