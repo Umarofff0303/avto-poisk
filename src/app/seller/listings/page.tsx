@@ -396,7 +396,7 @@ export default function SellerListingsPage() {
           </Link>
           <Link
             href="/seller/listings/new"
-            className="flex h-9 items-center gap-1.5 rounded bg-[#ea580c] px-3 text-xs font-semibold text-white"
+            className="flex h-9 items-center gap-1.5 rounded bg-[#007AFF] px-3 text-xs font-semibold text-white"
           >
             <Plus size={14} />
             E’lon qo‘shish

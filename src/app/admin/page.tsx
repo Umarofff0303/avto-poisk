@@ -470,19 +470,19 @@ export default function SuperAdminPage() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 dark:bg-slate-950">
+    <div className="min-h-screen bg-slate-50 pb-20 dark:bg-[#F5F5F7]">
       {/* Admin Top Navbar */}
-      <div className="border-b border-slate-200 bg-white px-6 py-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="border-b border-slate-200 bg-white px-6 py-4 shadow-xs dark:border-[#E5E5EA] dark:bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="rounded-xl bg-teal-400 p-2 text-zinc-950">
+            <div className="rounded-md bg-[#007AFF] p-2 text-zinc-950">
               <Settings className="h-5 w-5" />
             </div>
             <div>
               <h1 className="text-lg font-black text-slate-900 dark:text-white">
                 AvtoPoisk Super Admin
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#86868B]">
                 Monetizatsiya, Humo/Uzcard to‘lovlari va katalog boshqaruvi
               </p>
             </div>
@@ -491,7 +491,7 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={loadAdminData}
-            className="inline-flex items-center space-x-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            className="inline-flex items-center space-x-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-slate-100 dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-[#86868B]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Yangilash</span>
@@ -501,14 +501,14 @@ export default function SuperAdminPage() {
 
       <div className="mx-auto max-w-7xl px-4 py-6">
         {/* Navigation Tabs */}
-        <div className="mb-6 flex space-x-2 border-b border-slate-200 pb-2 dark:border-slate-800">
+        <div className="mb-6 flex space-x-2 border-b border-slate-200 pb-2 dark:border-[#E5E5EA]">
           <button
             type="button"
             onClick={() => setActiveTab('MONETIZATION')}
-            className={`inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'MONETIZATION'
-                ? 'bg-teal-400 text-zinc-950'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#007AFF] text-white'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <Coins className="h-4 w-4" />
@@ -518,10 +518,10 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('TOPUPS')}
-            className={`relative inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`relative inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'TOPUPS'
-                ? 'bg-teal-400 text-zinc-950'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#007AFF] text-white'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <Receipt className="h-4 w-4" />
@@ -536,10 +536,10 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('APPLICATIONS')}
-            className={`relative inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`relative inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'APPLICATIONS'
                 ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <Building2 className="h-4 w-4" />
@@ -549,7 +549,7 @@ export default function SuperAdminPage() {
                 {pendingApplicationsCount} ta yangi
               </span>
             ) : (
-              <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+              <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
                 {applications.length}
               </span>
             )}
@@ -558,15 +558,15 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('SELLERS')}
-            className={`inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'SELLERS'
-                ? 'bg-teal-400 text-zinc-950'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#007AFF] text-white'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <Users className="h-4 w-4" />
             <span>Sotuvchilar & Shartnomalar</span>
-            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
               {sellers.filter((s) => s.role === 'SELLER').length}
             </span>
           </button>
@@ -574,10 +574,10 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('CATALOG')}
-            className={`inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'CATALOG'
-                ? 'bg-teal-400 text-zinc-950'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#007AFF] text-white'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <Car className="h-4 w-4" />
@@ -587,15 +587,15 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('ANALYTICS')}
-            className={`inline-flex items-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
+            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === 'ANALYTICS'
-                ? 'bg-teal-400 text-zinc-950'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#007AFF] text-white'
+                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
             }`}
           >
             <BarChart3 className="h-4 w-4" />
             <span>Bozor Talabi (Top Qidiruvlar)</span>
-            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
               {unmatchedQueries.length}
             </span>
           </button>
@@ -605,14 +605,14 @@ export default function SuperAdminPage() {
         {activeTab === 'MONETIZATION' && (
           <form
             onSubmit={handleSaveConfig}
-            className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-[#E5E5EA]">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   Dinamik Monetizatsiya & CBU Valyuta Kursi
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#86868B]">
                   Ushbu sozlamalar saqlangandan so‘ng darhol butun platformada (Web, TMA, Bot) kuchga kiradi.
                 </p>
               </div>
@@ -620,7 +620,7 @@ export default function SuperAdminPage() {
               <button
                 type="submit"
                 disabled={configSaving}
-                className="inline-flex items-center space-x-1.5 rounded-xl bg-teal-400 px-5 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center space-x-1.5 rounded-md bg-[#007AFF] px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#0062CC] active:scale-95 disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 <span>{configSaving ? 'Saqlanmoqda...' : 'Saqlash'}</span>
@@ -628,7 +628,7 @@ export default function SuperAdminPage() {
             </div>
 
             {configSaved && (
-              <div className="flex items-center space-x-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="flex items-center space-x-2 rounded-md bg-emerald-50 p-3 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 <span>Yangi monetizatsiya qoidalari muvaffaqiyatli saqlandi va qo‘llanildi!</span>
               </div>
@@ -637,13 +637,13 @@ export default function SuperAdminPage() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {/* Charge Mode */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   To‘lov tartibi (chargeMode)
                 </label>
                 <select
                   value={config.chargeMode}
                   onChange={(e) => setConfig({ ...config, chargeMode: e.target.value as any })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 >
                   <option value="FREE">FREE (Barcha e'lonlar bepul)</option>
                   <option value="FIXED_FEE">FIXED_FEE (Har bir e'lon uchun belgilangan so'm)</option>
@@ -653,33 +653,33 @@ export default function SuperAdminPage() {
 
               {/* Free Listing Limit */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Bepul e‘lonlar soni (freeListingLimit)
                 </label>
                 <input
                   type="number"
                   value={config.freeListingLimit}
                   onChange={(e) => setConfig({ ...config, freeListingLimit: parseInt(e.target.value, 10) || 0 })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               {/* Fixed Fee Amount */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Belgilangan to‘lov summasi (UZS)
                 </label>
                 <input
                   type="number"
                   value={config.fixedFeeAmount}
                   onChange={(e) => setConfig({ ...config, fixedFeeAmount: parseFloat(e.target.value) || 0 })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               {/* Percentage Rate */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Foiz miqdori (%)
                 </label>
                 <input
@@ -687,13 +687,13 @@ export default function SuperAdminPage() {
                   step="0.1"
                   value={config.percentageRate}
                   onChange={(e) => setConfig({ ...config, percentageRate: parseFloat(e.target.value) || 0 })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               {/* USD to UZS Rate */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   USD / UZS Kursi
                 </label>
                 <input
@@ -701,13 +701,13 @@ export default function SuperAdminPage() {
                   step="0.01"
                   value={config.usdToUzsRate}
                   onChange={(e) => setConfig({ ...config, usdToUzsRate: parseFloat(e.target.value) || 0 })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               {/* Manual Override Switch */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   CBU Avtomatik yangilashni o‘chirish
                 </label>
                 <div className="flex items-center space-x-2 pt-2">
@@ -716,9 +716,9 @@ export default function SuperAdminPage() {
                     id="manualOverride"
                     checked={config.manualOverride}
                     onChange={(e) => setConfig({ ...config, manualOverride: e.target.checked })}
-                    className="h-4 w-4 rounded-md border-slate-300 text-teal-400 focus:ring-teal-400"
+                    className="h-4 w-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-600"
                   />
-                  <label htmlFor="manualOverride" className="text-xs text-slate-600 dark:text-slate-400">
+                  <label htmlFor="manualOverride" className="text-xs text-[#1D1D1F] dark:text-[#86868B]">
                     Qo‘lda kiritilgan kursni saqlash (CBU API sinxronini chetlab o‘tish)
                   </label>
                 </div>
@@ -726,27 +726,27 @@ export default function SuperAdminPage() {
 
               {/* Admin Humo/Uzcard Card */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Admin Humo/Uzcard karta raqami
                 </label>
                 <input
                   type="text"
                   value={config.adminCardNumber}
                   onChange={(e) => setConfig({ ...config, adminCardNumber: e.target.value })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               {/* Admin Card Name */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Karta egasi ismi
                 </label>
                 <input
                   type="text"
                   value={config.adminCardName}
                   onChange={(e) => setConfig({ ...config, adminCardName: e.target.value })}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
             </div>
@@ -755,12 +755,12 @@ export default function SuperAdminPage() {
 
         {/* 2. MANUAL TOP-UP APPROVAL QUEUE TAB */}
         {activeTab === 'TOPUPS' && (
-          <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
+            <div className="border-b border-slate-100 pb-3 dark:border-[#E5E5EA]">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Kutilayotgan to‘lov cheklari navbati ({pendingTopUps.length} ta)
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#86868B]">
                 Chekni tekshiring va tasdiqlang. "Tasdiqlash" tugmasi sotuvchi balansiga mablag‘ni zudlik bilan qo‘shadi va unga Telegram orqali xabar yuboradi.
               </p>
             </div>
@@ -769,7 +769,7 @@ export default function SuperAdminPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-800">
+                    <tr className="border-b border-slate-100 text-[#86868B] dark:border-[#E5E5EA]">
                       <th className="pb-3 font-semibold">Sana</th>
                       <th className="pb-3 font-semibold">Sotuvchi</th>
                       <th className="pb-3 font-semibold">Telefon</th>
@@ -780,7 +780,7 @@ export default function SuperAdminPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {pendingTopUps.map((item) => (
-                      <tr key={item.id} className="text-slate-700 dark:text-slate-300">
+                      <tr key={item.id} className="text-[#1D1D1F] dark:text-[#86868B]">
                         <td className="py-3.5">
                           {new Date(item.createdAt).toLocaleDateString('uz-UZ', {
                             day: '2-digit',
@@ -800,7 +800,7 @@ export default function SuperAdminPage() {
                           <button
                             type="button"
                             onClick={() => setPreviewImage(item.receiptImage)}
-                            className="inline-flex items-center space-x-1 rounded-lg bg-teal-50 px-2 py-1 font-semibold text-teal-500 hover:bg-teal-50 dark:bg-teal-950/60 dark:text-teal-200"
+                            className="inline-flex items-center space-x-1 rounded-lg bg-blue-50 px-2 py-1 font-semibold text-blue-600 hover:bg-blue-50 dark:bg-blue-950/60 dark:text-blue-200"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>Chekni ko‘rish</span>
@@ -812,7 +812,7 @@ export default function SuperAdminPage() {
                               type="button"
                               disabled={topUpActionLoading === item.id}
                               onClick={() => handleTopUpDecision(item.id, 'APPROVE')}
-                              className="inline-flex items-center space-x-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
+                              className="inline-flex items-center space-x-1 rounded-md bg-emerald-600 px-3 py-1.5 font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>Tasdiqlash</span>
@@ -825,7 +825,7 @@ export default function SuperAdminPage() {
                                 const reason = prompt('Rad etish sababini kiriting:') || '';
                                 handleTopUpDecision(item.id, 'REJECT', reason);
                               }}
-                              className="inline-flex items-center space-x-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 transition-all hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                              className="inline-flex items-center space-x-1 rounded-md bg-rose-50 px-3 py-1.5 font-bold text-rose-700 transition-all hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
                             >
                               <XCircle className="h-3.5 w-3.5" />
                               <span>Rad etish</span>
@@ -838,7 +838,7 @@ export default function SuperAdminPage() {
                 </table>
               </div>
             ) : (
-              <div className="py-12 text-center text-xs text-slate-400">
+              <div className="py-12 text-center text-xs text-[#86868B]">
                 Kutilayotgan to‘lov so‘rovlari mavjud emas. Barcha to‘lovlar tasdiqlangan!
               </div>
             )}
@@ -848,38 +848,38 @@ export default function SuperAdminPage() {
         {/* 3. STORE APPLICATIONS (LEADS) TAB */}
         {activeTab === 'APPLICATIONS' && (
           <div className="space-y-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Building2 className="h-5 w-5 text-amber-500" />
                   Do‘kon Ochish Arizalari & Leads ({applications.length} ta)
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#86868B] mt-1">
                   Foydalanuvchilar platformada sotuvchi bo‘lish uchun topshirgan arizalari. Tekshirib, shartnoma raqamini biriktirib tasdiqlang yoki rad eting.
                 </p>
               </div>
 
               <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
                 <input
                   type="text"
                   value={applicationSearch}
                   onChange={(e) => setApplicationSearch(e.target.value)}
                   placeholder="Do‘kon, telefon, STIR, manzil..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-9 pr-4 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-4 py-2 text-xs font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
             </div>
 
             {sellerSuccess && (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{sellerSuccess}</span>
               </div>
             )}
 
             {sellerError && (
-              <div className="flex items-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
+              <div className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{sellerError}</span>
               </div>
@@ -890,10 +890,10 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setApplicationFilter('ALL')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   applicationFilter === 'ALL'
-                    ? 'bg-zinc-800 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                    ? 'bg-slate-100 text-white'
+                    : 'bg-slate-100 text-[#1D1D1F] hover:bg-slate-200 dark:bg-slate-100 dark:text-[#86868B]'
                 }`}
               >
                 Barchasi ({applications.length})
@@ -901,7 +901,7 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setApplicationFilter('PENDING')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   applicationFilter === 'PENDING'
                     ? 'bg-amber-500 text-zinc-950 font-black'
                     : 'bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
@@ -913,7 +913,7 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setApplicationFilter('APPROVED')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   applicationFilter === 'APPROVED'
                     ? 'bg-emerald-600 text-white'
                     : 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
@@ -925,7 +925,7 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setApplicationFilter('REJECTED')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   applicationFilter === 'REJECTED'
                     ? 'bg-rose-600 text-white'
                     : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20'
@@ -937,10 +937,10 @@ export default function SuperAdminPage() {
             </div>
 
             {/* Applications Table */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[#E5E5EA] dark:bg-white">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+                  <thead className="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-[#86868B] dark:border-[#E5E5EA] dark:bg-[#F5F5F7] dark:text-[#86868B]">
                     <tr>
                       <th className="px-6 py-4">Do‘kon / Ariza Beruvchi</th>
                       <th className="px-6 py-4">STIR (INN) / JSHSHIR</th>
@@ -953,41 +953,41 @@ export default function SuperAdminPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredApplications.map((app) => (
-                      <tr key={app.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                      <tr key={app.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-100">
                         <td className="px-6 py-4">
                           <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <Store className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                             <span>{app.storeName}</span>
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#86868B]">
+                            <span className="font-semibold text-[#1D1D1F] dark:text-[#86868B]">
                               {app.user.name || 'Nomsiz user'}
                             </span>
                             <span>•</span>
                             <span>{app.user.email || 'Email yo‘q'}</span>
                           </div>
                           {app.notes && (
-                            <div className="mt-1.5 max-w-xs text-[11px] italic text-slate-500 dark:text-slate-400">
+                            <div className="mt-1.5 max-w-xs text-[11px] italic text-[#86868B] dark:text-[#86868B]">
                               "{app.notes}"
                             </div>
                           )}
                         </td>
                         <td className="px-6 py-4">
                           {app.innOrTaxId ? (
-                            <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            <span className="inline-block rounded-lg bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-[#1D1D1F] dark:bg-slate-100 dark:text-[#1D1D1F]">
                               {app.innOrTaxId}
                             </span>
                           ) : (
-                            <span className="text-slate-400">Kiritilmagan</span>
+                            <span className="text-[#86868B]">Kiritilmagan</span>
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200">
-                            <Phone className="h-3 w-3 text-slate-400" />
+                          <div className="flex items-center gap-1 font-bold text-slate-800 dark:text-[#1D1D1F]">
+                            <Phone className="h-3 w-3 text-[#86868B]" />
                             <span>{app.phone}</span>
                           </div>
-                          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
-                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#86868B]">
+                            <MapPin className="h-3 w-3 text-[#86868B] shrink-0" />
                             <span className="truncate max-w-[200px]" title={`${app.region}, ${app.address}`}>
                               {app.region}, {app.address}
                             </span>
@@ -1000,11 +1000,11 @@ export default function SuperAdminPage() {
                               <span>@{app.user.telegramUsername}</span>
                             </div>
                           ) : app.user.telegramId ? (
-                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                            <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-mono text-[#1D1D1F] dark:bg-slate-100 dark:text-[#86868B]">
                               ID: {app.user.telegramId}
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-normal">Ulanmagan</span>
+                            <span className="text-[#86868B] font-normal">Ulanmagan</span>
                           )}
                         </td>
                         <td className="px-6 py-4">
@@ -1012,7 +1012,7 @@ export default function SuperAdminPage() {
                             {app.specializationBrands.map((b) => (
                               <span
                                 key={b}
-                                className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#1D1D1F] dark:bg-slate-100 dark:text-[#86868B]"
                               >
                                 {b}
                               </span>
@@ -1020,7 +1020,7 @@ export default function SuperAdminPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="text-[11px] text-slate-400 mb-1">
+                          <div className="text-[11px] text-[#86868B] mb-1">
                             {new Date(app.createdAt).toLocaleDateString('uz-UZ', {
                               day: '2-digit',
                               month: 'short',
@@ -1059,7 +1059,7 @@ export default function SuperAdminPage() {
                               <button
                                 type="button"
                                 onClick={() => openApproveModal(app)}
-                                className="inline-flex items-center space-x-1 rounded-xl bg-emerald-600 px-3 py-1.5 font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-95"
+                                className="inline-flex items-center space-x-1 rounded-md bg-emerald-600 px-3 py-1.5 font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-95"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 <span>Tasdiqlash</span>
@@ -1067,14 +1067,14 @@ export default function SuperAdminPage() {
                               <button
                                 type="button"
                                 onClick={() => openRejectModal(app)}
-                                className="inline-flex items-center space-x-1 rounded-xl bg-rose-50 px-3 py-1.5 font-bold text-rose-700 transition-all hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                                className="inline-flex items-center space-x-1 rounded-md bg-rose-50 px-3 py-1.5 font-bold text-rose-700 transition-all hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
                               >
                                 <XCircle className="h-3.5 w-3.5" />
                                 <span>Rad etish</span>
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-[#86868B]">
                               {app.status === 'APPROVED' ? 'Sotuvchi faol' : 'Ko‘rib chiqilgan'}
                             </span>
                           )}
@@ -1086,7 +1086,7 @@ export default function SuperAdminPage() {
               </div>
 
               {filteredApplications.length === 0 && (
-                <div className="py-12 text-center text-xs text-slate-400">
+                <div className="py-12 text-center text-xs text-[#86868B]">
                   {applications.length === 0
                     ? 'Hozircha yangi do‘kon ochish arizalari mavjud emas.'
                     : 'Filtr bo‘yicha mos arizalar topilmadi.'}
@@ -1100,9 +1100,9 @@ export default function SuperAdminPage() {
         {activeTab === 'SELLERS' && (
           <div className="space-y-6">
             {pendingApplicationsCount > 0 && (
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-5 text-xs font-semibold text-amber-400 shadow-sm">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-5 text-xs font-semibold text-amber-400 shadow-sm">
                 <div className="flex items-center gap-3">
-                  <div className="rounded-2xl bg-amber-500/20 p-2.5 text-amber-400 shrink-0">
+                  <div className="rounded-lg bg-amber-500/20 p-2.5 text-amber-400 shrink-0">
                     <Building2 className="h-6 w-6" />
                   </div>
                   <div>
@@ -1117,20 +1117,20 @@ export default function SuperAdminPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('APPLICATIONS')}
-                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 transition-all hover:bg-amber-300 active:scale-95 shrink-0"
+                  className="rounded-md bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 transition-all hover:bg-amber-300 active:scale-95 shrink-0"
                 >
                   Arizalarni ko‘rish ({pendingApplicationsCount})
                 </button>
               </div>
             )}
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Users className="h-5 w-5 text-teal-500" />
+                  <Users className="h-5 w-5 text-blue-600" />
                   Sotuvchilar & Shartnomalar Boshqaruvi
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[#86868B] mt-1">
                   Sotuvchilar rasmiy shartnoma asosida ro‘yxatdan o‘tkaziladi. Xaridorlar (Buyer) esa tizimga erkin kiradi.
                 </p>
               </div>
@@ -1138,7 +1138,7 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setSellerModalOpen(true)}
-                className="inline-flex items-center space-x-2 rounded-2xl bg-teal-400 px-4 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 shadow-sm"
+                className="inline-flex items-center space-x-2 rounded-lg bg-[#007AFF] px-4 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-[#0062CC] active:scale-98 shadow-sm"
               >
                 <Plus className="h-4 w-4" />
                 <span>Yangi Sotuvchi Qo‘shish (Shartnoma)</span>
@@ -1146,14 +1146,14 @@ export default function SuperAdminPage() {
             </div>
 
             {sellerSuccess && (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{sellerSuccess}</span>
               </div>
             )}
 
             {sellerError && (
-              <div className="flex items-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
+              <div className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{sellerError}</span>
               </div>
@@ -1164,10 +1164,10 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setSellerRoleFilter('ALL')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   sellerRoleFilter === 'ALL'
-                    ? 'bg-zinc-800 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                    ? 'bg-slate-100 text-white'
+                    : 'bg-slate-100 text-[#1D1D1F] hover:bg-slate-200 dark:bg-slate-100 dark:text-[#86868B]'
                 }`}
               >
                 Barchasi ({sellers.length})
@@ -1175,10 +1175,10 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setSellerRoleFilter('SELLER')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   sellerRoleFilter === 'SELLER'
-                    ? 'bg-teal-500 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-slate-100 text-[#1D1D1F] hover:bg-slate-200 dark:bg-slate-100 dark:text-[#86868B]'
                 }`}
               >
                 Faqat Sotuvchilar ({sellers.filter((s) => s.role === 'SELLER').length})
@@ -1186,10 +1186,10 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setSellerRoleFilter('BUYER')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                className={`rounded-md px-3 py-1.5 text-xs font-bold transition-all ${
                   sellerRoleFilter === 'BUYER'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-slate-100 text-[#1D1D1F] hover:bg-slate-200 dark:bg-slate-100 dark:text-[#86868B]'
                 }`}
               >
                 Xaridorlar ({sellers.filter((s) => s.role === 'BUYER').length})
@@ -1197,10 +1197,10 @@ export default function SuperAdminPage() {
             </div>
 
             {/* Sellers List Table */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[#E5E5EA] dark:bg-white">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+                  <thead className="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-[#86868B] dark:border-[#E5E5EA] dark:bg-[#F5F5F7] dark:text-[#86868B]">
                     <tr>
                       <th className="px-6 py-4">Sotuvchi / Do‘kon</th>
                       <th className="px-6 py-4">Shartnoma #</th>
@@ -1216,19 +1216,19 @@ export default function SuperAdminPage() {
                     {sellers
                       .filter((s) => (sellerRoleFilter === 'ALL' ? true : s.role === sellerRoleFilter))
                       .map((seller) => (
-                        <tr key={seller.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                        <tr key={seller.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-100">
                           <td className="px-6 py-4">
                             <div className="font-bold text-slate-900 dark:text-white">
                               {seller.name || 'Nomsiz'}
                             </div>
-                            <div className="text-[11px] text-slate-400">{seller.email || seller.phone || '—'}</div>
+                            <div className="text-[11px] text-[#86868B]">{seller.email || seller.phone || '—'}</div>
                           </td>
                           <td className="px-6 py-4 font-mono font-bold text-amber-500">
-                            {seller.contractNumber || <span className="text-slate-400 font-normal">Mavjud emas</span>}
+                            {seller.contractNumber || <span className="text-[#86868B] font-normal">Mavjud emas</span>}
                           </td>
                           <td className="px-6 py-4">
-                            <div className="font-semibold text-slate-800 dark:text-slate-200">{seller.phone || '—'}</div>
-                            <div className="text-[11px] text-slate-400">{seller.region || 'Toshkent'}</div>
+                            <div className="font-semibold text-slate-800 dark:text-[#1D1D1F]">{seller.phone || '—'}</div>
+                            <div className="text-[11px] text-[#86868B]">{seller.region || 'Toshkent'}</div>
                           </td>
                           <td className="px-6 py-4">
                             {seller.telegramId ? (
@@ -1242,26 +1242,26 @@ export default function SuperAdminPage() {
                                 <span>@{seller.telegramUsername} (Kutilmoqda)</span>
                               </div>
                             ) : (
-                              <span className="text-slate-400 font-normal">Ulanmagan</span>
+                              <span className="text-[#86868B] font-normal">Ulanmagan</span>
                             )}
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex flex-wrap gap-1 max-w-[200px]">
                               {seller.specializationBrands && seller.specializationBrands.length > 0 ? (
                                 seller.specializationBrands.map((b) => (
-                                  <span key={b} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                  <span key={b} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#1D1D1F] dark:bg-slate-100 dark:text-[#86868B]">
                                     {b}
                                   </span>
                                 ))
                               ) : (
-                                <span className="text-slate-400">Barchasi</span>
+                                <span className="text-[#86868B]">Barchasi</span>
                               )}
                             </div>
                           </td>
                           <td className="px-6 py-4 font-semibold">
                             {seller._count?.listings || 0} ta e'lon
                           </td>
-                          <td className="px-6 py-4 font-mono font-bold text-teal-500">
+                          <td className="px-6 py-4 font-mono font-bold text-blue-600">
                             {seller.walletBalance.toLocaleString()} UZS
                           </td>
                           <td className="px-6 py-4">
@@ -1269,10 +1269,10 @@ export default function SuperAdminPage() {
                               <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                   seller.role === 'SELLER'
-                                    ? 'bg-teal-500/10 text-teal-400 border border-teal-500/30'
+                                    ? 'bg-[#007AFF]/10 text-blue-600 border border-blue-600/30'
                                     : seller.role === 'ADMIN'
                                     ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                    : 'bg-slate-100 text-[#1D1D1F] dark:bg-slate-100 dark:text-[#86868B]'
                                 }`}
                               >
                                 {seller.role}
@@ -1285,8 +1285,8 @@ export default function SuperAdminPage() {
                                   onClick={() => handleToggleRole(seller.id, seller.role)}
                                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
                                     seller.role === 'SELLER'
-                                      ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                                      : 'bg-teal-500 text-zinc-950 hover:bg-teal-400'
+                                      ? 'bg-slate-100 text-[#1D1D1F] hover:bg-slate-200 dark:bg-slate-100 dark:text-[#86868B]'
+                                      : 'bg-[#007AFF] text-white hover:bg-[#007AFF]'
                                   }`}
                                 >
                                   {sellerActionLoading === seller.id
@@ -1305,7 +1305,7 @@ export default function SuperAdminPage() {
               </div>
 
               {sellers.length === 0 && (
-                <div className="py-12 text-center text-xs text-slate-400">
+                <div className="py-12 text-center text-xs text-[#86868B]">
                   Ro‘yxatda sotuvchilar mavjud emas. Yangi sotuvchi qo‘shish tugmasi orqali shartnoma bilan qo‘shing.
                 </div>
               )}
@@ -1313,17 +1313,17 @@ export default function SuperAdminPage() {
 
             {/* Create Seller Modal */}
             {sellerModalOpen && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs">
-                <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-white p-4 backdrop-blur-xs">
+                <div className="relative w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-[#E5E5EA]">
                     <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-teal-400" />
+                      <FileText className="h-5 w-5 text-blue-600" />
                       Yangi Sotuvchi Qo‘shish (Shartnoma)
                     </h3>
                     <button
                       type="button"
                       onClick={() => setSellerModalOpen(false)}
-                      className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="rounded-md p-1 text-[#86868B] hover:bg-slate-100 dark:hover:bg-slate-100"
                     >
                       <XCircle className="h-5 w-5" />
                     </button>
@@ -1331,7 +1331,7 @@ export default function SuperAdminPage() {
 
                   <form onSubmit={handleCreateSeller} className="mt-4 space-y-4 text-xs">
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                      <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                         Do‘kon / Sotuvchi nomi *
                       </label>
                       <input
@@ -1339,14 +1339,14 @@ export default function SuperAdminPage() {
                         value={newSeller.name}
                         onChange={(e) => setNewSeller({ ...newSeller, name: e.target.value })}
                         placeholder="Masalan: GM Original Ehtiyot Qismlari"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                         required
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                        <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                           Shartnoma raqami *
                         </label>
                         <input
@@ -1354,13 +1354,13 @@ export default function SuperAdminPage() {
                           value={newSeller.contractNumber}
                           onChange={(e) => setNewSeller({ ...newSeller, contractNumber: e.target.value })}
                           placeholder="Masalan: SH-2026/042"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                           required
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                        <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                           Telefon raqami *
                         </label>
                         <input
@@ -1368,7 +1368,7 @@ export default function SuperAdminPage() {
                           value={newSeller.phone}
                           onChange={(e) => setNewSeller({ ...newSeller, phone: e.target.value })}
                           placeholder="+998901234567"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                           required
                         />
                       </div>
@@ -1376,7 +1376,7 @@ export default function SuperAdminPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                        <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                           Telegram @username
                         </label>
                         <input
@@ -1384,15 +1384,15 @@ export default function SuperAdminPage() {
                           value={newSeller.telegramUsername}
                           onChange={(e) => setNewSeller({ ...newSeller, telegramUsername: e.target.value })}
                           placeholder="Masalan: avto_dilshod"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                         />
-                        <p className="mt-1 text-[10px] text-slate-400">
+                        <p className="mt-1 text-[10px] text-[#86868B]">
                           Sotuvchi botni ochishi bilanoq akkaunti avtomatik ulanadi
                         </p>
                       </div>
 
                       <div>
-                        <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                        <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                           Hudud / Bozor
                         </label>
                         <input
@@ -1400,13 +1400,13 @@ export default function SuperAdminPage() {
                           value={newSeller.region}
                           onChange={(e) => setNewSeller({ ...newSeller, region: e.target.value })}
                           placeholder="Toshkent shahar, Sergeli bozori"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                      <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                         Ixtisoslashgan avto brendlari (vergul bilan ajrating)
                       </label>
                       <input
@@ -1414,12 +1414,12 @@ export default function SuperAdminPage() {
                         value={newSeller.specializationBrands}
                         onChange={(e) => setNewSeller({ ...newSeller, specializationBrands: e.target.value })}
                         placeholder="Chevrolet, Daewoo, Hyundai, Kia, BYD"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                      <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                         Boshlang‘ich hamyon balansi (UZS)
                       </label>
                       <input
@@ -1427,7 +1427,7 @@ export default function SuperAdminPage() {
                         value={newSeller.walletBalance}
                         onChange={(e) => setNewSeller({ ...newSeller, walletBalance: Number(e.target.value) || 0 })}
                         placeholder="0"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                       />
                     </div>
 
@@ -1435,14 +1435,14 @@ export default function SuperAdminPage() {
                       <button
                         type="button"
                         onClick={() => setSellerModalOpen(false)}
-                        className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 py-3 font-bold text-slate-700 transition-all hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-3 font-bold text-[#1D1D1F] transition-all hover:bg-slate-100 dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-[#86868B]"
                       >
                         Bekor qilish
                       </button>
                       <button
                         type="submit"
                         disabled={sellerSaving}
-                        className="flex-1 rounded-2xl bg-teal-400 py-3 font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
+                        className="flex-1 rounded-lg bg-[#007AFF] py-3 font-bold text-white transition-all hover:bg-[#0062CC] active:scale-98 disabled:opacity-50"
                       >
                         {sellerSaving ? 'Saqlanmoqda...' : 'Sotuvchi qilib saqlash'}
                       </button>
@@ -1460,20 +1460,20 @@ export default function SuperAdminPage() {
             {/* Add Car Model Form */}
             <form
               onSubmit={handleAddCarModel}
-              className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white"
             >
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Yangi Avtomobil Modeli Qo‘shish
               </h2>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Brend
                 </label>
                 <select
                   value={newModelBrand}
                   onChange={(e) => setNewModelBrand(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                   required
                 >
                   <option value="">Brendni tanlang</option>
@@ -1486,7 +1486,7 @@ export default function SuperAdminPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Model nomi
                 </label>
                 <input
@@ -1494,13 +1494,13 @@ export default function SuperAdminPage() {
                   value={newModelName}
                   onChange={(e) => setNewModelName(e.target.value)}
                   placeholder="Masalan: Monza, Equinox, Song Plus"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   VIN Prefikslari (vergul bilan ajratilgan)
                 </label>
                 <input
@@ -1508,21 +1508,21 @@ export default function SuperAdminPage() {
                   value={newModelVinPrefixes}
                   onChange={(e) => setNewModelVinPrefixes(e.target.value)}
                   placeholder="Masalan: XWB4, KL1S"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs uppercase dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={catalogSaving}
-                className="w-full rounded-2xl bg-teal-400 py-3 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
+                className="w-full rounded-lg bg-[#007AFF] py-3 text-xs font-bold text-zinc-950 transition-all hover:bg-[#0062CC] active:scale-98 disabled:opacity-50"
               >
                 {catalogSaving ? 'Qo‘shilmoqda...' : 'Katalogga qo‘shish'}
               </button>
             </form>
 
             {/* Listings Moderation List */}
-            <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 E'lonlar moderatsiyasi
               </h2>
@@ -1531,13 +1531,13 @@ export default function SuperAdminPage() {
                 {pendingListings.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between rounded-2xl border border-slate-100 p-3 text-xs dark:border-slate-800"
+                    className="flex items-center justify-between rounded-lg border border-slate-100 p-3 text-xs dark:border-[#E5E5EA]"
                   >
                     <div>
                       <div className="font-bold text-slate-900 dark:text-white">
                         {item.title}
                       </div>
-                      <div className="text-slate-400">
+                      <div className="text-[#86868B]">
                         {item.sellerName} • {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so'm
                       </div>
                     </div>
@@ -1568,22 +1568,22 @@ export default function SuperAdminPage() {
         {/* 6. DEMAND ANALYTICS TAB */}
         {activeTab === 'ANALYTICS' && (
           <div className="space-y-6">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#E5E5EA]">
                 <div>
                   <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-teal-500" />
+                    <TrendingUp className="h-5 w-5 text-blue-600" />
                     <span>Bozor Talabi Tahlili (Top Topilmagan Qidiruvlar)</span>
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[#86868B]">
                     Xaridorlar platformada eng ko‘p qidirgan, lekin natija topolmagan ehtiyot qismlari ro‘yxati.
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <div className="rounded-2xl bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-teal-800 dark:bg-teal-950/60 dark:text-teal-200">
+                  <div className="rounded-lg bg-blue-50 px-3.5 py-1.5 text-xs font-bold text-blue-800 dark:bg-blue-950/60 dark:text-blue-200">
                     Jami qidiruvlar: {totalUnmatchedCount} ta
                   </div>
-                  <div className="rounded-2xl bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <div className="rounded-lg bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-[#1D1D1F] dark:bg-slate-100 dark:text-[#86868B]">
                     Noyob detallar: {unmatchedQueries.length} ta
                   </div>
                 </div>
@@ -1593,7 +1593,7 @@ export default function SuperAdminPage() {
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-800">
+                      <tr className="border-b border-slate-100 text-[#86868B] dark:border-[#E5E5EA]">
                         <th className="pb-3 font-semibold">#</th>
                         <th className="pb-3 font-semibold">Qidirilgan ehtiyot qismi</th>
                         <th className="pb-3 font-semibold text-center">Talab soni</th>
@@ -1603,8 +1603,8 @@ export default function SuperAdminPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {unmatchedQueries.map((item, idx) => (
-                        <tr key={item.query} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-3 font-bold text-slate-400">{idx + 1}</td>
+                        <tr key={item.query} className="hover:bg-slate-50 dark:hover:bg-slate-100">
+                          <td className="py-3 font-bold text-[#86868B]">{idx + 1}</td>
                           <td className="py-3">
                             <span className="font-bold text-slate-900 capitalize dark:text-white">
                               {item.query}
@@ -1615,7 +1615,7 @@ export default function SuperAdminPage() {
                               {item.count} marta
                             </span>
                           </td>
-                          <td className="py-3 text-slate-500">
+                          <td className="py-3 text-[#86868B]">
                             {new Date(item.lastSearched).toLocaleDateString('uz-UZ', {
                               day: '2-digit',
                               month: 'short',
@@ -1624,7 +1624,7 @@ export default function SuperAdminPage() {
                             })}
                           </td>
                           <td className="py-3 text-right">
-                            <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400">
+                            <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-600">
                               Bozor sotuvchilariga e'lon berishni tavsiya qilish
                             </span>
                           </td>
@@ -1634,7 +1634,7 @@ export default function SuperAdminPage() {
                   </table>
                 </div>
               ) : (
-                <div className="mt-6 rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 dark:border-slate-800">
+                <div className="mt-6 rounded-lg border border-dashed border-slate-200 p-8 text-center text-xs text-[#86868B] dark:border-[#E5E5EA]">
                   Hozircha natijasiz qidiruvlar qayd etilmagan. Barcha qidiruvlar bo‘yicha e'lonlar topilmoqda!
                 </div>
               )}
@@ -1647,13 +1647,13 @@ export default function SuperAdminPage() {
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-white p-4 backdrop-blur-xs"
         >
-          <div className="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-2xl bg-white p-2 dark:bg-slate-900">
+          <div className="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-lg bg-white p-2 dark:bg-white">
             <img
               src={previewImage}
               alt="To'lov cheki skrinshoti"
-              className="max-h-[85vh] w-auto rounded-xl object-contain"
+              className="max-h-[85vh] w-auto rounded-md object-contain"
             />
           </div>
         </div>
@@ -1661,9 +1661,9 @@ export default function SuperAdminPage() {
 
       {/* Approve Application Modal */}
       {approveModalApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs">
-          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-[#E5E5EA]">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                 Do‘kon arizasini tasdiqlash
@@ -1671,44 +1671,44 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setApproveModalApp(null)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="rounded-md p-1 text-[#86868B] hover:bg-slate-100 dark:hover:bg-slate-100"
               >
                 <XCircle className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleApproveApplication} className="mt-4 space-y-4 text-xs">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-800/50">
+              <div className="rounded-lg border border-slate-100 bg-slate-50 p-4 space-y-2 dark:border-[#E5E5EA] dark:bg-slate-100">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Do‘kon nomi:</span>
+                  <span className="text-[#86868B]">Do‘kon nomi:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{approveModalApp.storeName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Ariza beruvchi:</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-[#86868B]">Ariza beruvchi:</span>
+                  <span className="font-semibold text-[#1D1D1F] dark:text-[#86868B]">
                     {approveModalApp.user.name || 'Nomsiz'} ({approveModalApp.user.email || 'Email yo‘q'})
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Telefon:</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">{approveModalApp.phone}</span>
+                  <span className="text-[#86868B]">Telefon:</span>
+                  <span className="font-semibold text-[#1D1D1F] dark:text-[#86868B]">{approveModalApp.phone}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">STIR (INN) / JSHSHIR:</span>
-                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-[#86868B]">STIR (INN) / JSHSHIR:</span>
+                  <span className="font-mono font-semibold text-[#1D1D1F] dark:text-[#86868B]">
                     {approveModalApp.innOrTaxId || 'Kiritilmagan'}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Manzil:</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-[#86868B]">Manzil:</span>
+                  <span className="font-semibold text-[#1D1D1F] dark:text-[#86868B]">
                     {approveModalApp.region}, {approveModalApp.address}
                   </span>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Rasmiy shartnoma raqami *
                 </label>
                 <input
@@ -1716,10 +1716,10 @@ export default function SuperAdminPage() {
                   value={approvalContractNumber}
                   onChange={(e) => setApprovalContractNumber(e.target.value)}
                   placeholder="Masalan: SH-2026/042"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-bold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                   required
                 />
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-[#86868B]">
                   Ushbu shartnoma raqami sotuvchi profiliga biriktiriladi va foydalanuvchi avtomatik ravishda <strong>SELLER</strong> roliga o‘tkaziladi.
                 </p>
               </div>
@@ -1728,14 +1728,14 @@ export default function SuperAdminPage() {
                 <button
                   type="button"
                   onClick={() => setApproveModalApp(null)}
-                  className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 py-3 font-bold text-slate-700 transition-all hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-3 font-bold text-[#1D1D1F] transition-all hover:bg-slate-100 dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-[#86868B]"
                 >
                   Bekor qilish
                 </button>
                 <button
                   type="submit"
                   disabled={approveLoading}
-                  className="flex-1 rounded-2xl bg-emerald-600 py-3 font-bold text-white transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-emerald-600 py-3 font-bold text-white transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
                 >
                   {approveLoading ? 'Tasdiqlanmoqda...' : 'Tasdiqlash & Shartnoma berish'}
                 </button>
@@ -1747,9 +1747,9 @@ export default function SuperAdminPage() {
 
       {/* Reject Application Modal */}
       {rejectModalApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-xs">
-          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-[#E5E5EA] dark:bg-white">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-[#E5E5EA]">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <XCircle className="h-5 w-5 text-rose-500" />
                 Arizani rad etish
@@ -1757,24 +1757,24 @@ export default function SuperAdminPage() {
               <button
                 type="button"
                 onClick={() => setRejectModalApp(null)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="rounded-md p-1 text-[#86868B] hover:bg-slate-100 dark:hover:bg-slate-100"
               >
                 <XCircle className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleRejectApplication} className="mt-4 space-y-4 text-xs">
-              <div className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 space-y-1.5 dark:border-rose-900/40 dark:bg-rose-950/20">
+              <div className="rounded-lg border border-rose-100 bg-rose-50/50 p-4 space-y-1.5 dark:border-rose-900/40 dark:bg-rose-950/20">
                 <div className="font-bold text-slate-900 dark:text-white">
                   {rejectModalApp.storeName} ({rejectModalApp.phone})
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-[#86868B]">
                   Foydalanuvchi: {rejectModalApp.user.email || rejectModalApp.user.name}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block font-bold text-[#1D1D1F] dark:text-[#86868B]">
                   Rad etish sababi *
                 </label>
                 <textarea
@@ -1782,10 +1782,10 @@ export default function SuperAdminPage() {
                   onChange={(e) => setRejectionReasonText(e.target.value)}
                   placeholder="Sababini yozing (masalan: Bozor manzilini aniqroq ko'rsating)..."
                   rows={3}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-semibold dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-white"
                   required
                 />
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-[#86868B]">
                   Ushbu sabab foydalanuvchining sahifasida ko‘rinadi va u kamchiliklarni to‘g‘rilab qayta ariza topshira oladi.
                 </p>
               </div>
@@ -1794,14 +1794,14 @@ export default function SuperAdminPage() {
                 <button
                   type="button"
                   onClick={() => setRejectModalApp(null)}
-                  className="flex-1 rounded-2xl border border-slate-200 bg-slate-50 py-3 font-bold text-slate-700 transition-all hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-3 font-bold text-[#1D1D1F] transition-all hover:bg-slate-100 dark:border-[#E5E5EA] dark:bg-slate-100 dark:text-[#86868B]"
                 >
                   Bekor qilish
                 </button>
                 <button
                   type="submit"
                   disabled={rejectLoading}
-                  className="flex-1 rounded-2xl bg-rose-600 py-3 font-bold text-white transition-all hover:bg-rose-700 active:scale-98 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-rose-600 py-3 font-bold text-white transition-all hover:bg-rose-700 active:scale-98 disabled:opacity-50"
                 >
                   {rejectLoading ? 'Rad etilmoqda...' : 'Rad etish'}
                 </button>

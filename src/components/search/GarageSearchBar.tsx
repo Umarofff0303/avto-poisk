@@ -17,7 +17,7 @@ export function GarageSearchBar() {
     setEditing(false);
   }
 
-  return <section aria-label="Avtomobil va detal qidiruvi" className="border-b border-slate-700 bg-[#0F172A] text-white">
+  return <section aria-label="Avtomobil va detal qidiruvi" className="border-b border-slate-700 bg-[#1D1D1F] text-white">
     <div className="catalog-width grid items-start gap-4 py-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-6 lg:py-5">
       <div className="min-w-0 lg:border-r lg:border-slate-700 lg:pr-6">
         {selectedCar?.modelId && !editing ? <>

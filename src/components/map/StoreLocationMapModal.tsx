@@ -151,27 +151,27 @@ export function StoreLocationMapModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative my-auto w-full max-w-2xl overflow-hidden rounded-md border border-[#E2E8F0] bg-white shadow-lg max-h-[92vh] flex flex-col"
+        className="relative my-auto w-full max-w-2xl overflow-hidden rounded-md border border-[#E5E5EA] bg-white shadow-lg max-h-[92vh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 bg-[#F4F5F7]">
+        <div className="flex items-center justify-between border-b border-[#E5E5EA] px-4 py-3 bg-[#F4F5F7]">
           <div className="flex items-center gap-2.5">
-            <div className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#EA580C]">
+            <div className="rounded border border-[#E5E5EA] bg-white p-1.5 text-[#007AFF]">
               <Store className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="text-sm font-bold text-[#0F172A] truncate max-w-[260px] sm:max-w-md">
+                <h3 className="text-sm font-bold text-[#1D1D1F] truncate max-w-[260px] sm:max-w-md">
                   {storeName}
                 </h3>
                 <span title="Tasdiqlangan do‘kon">
                   <ShieldCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />
                 </span>
               </div>
-              <p className="text-[11px] text-[#475569]">
+              <p className="text-[11px] text-[#86868B]">
                 Yandex Xaritalar bo‘yicha aniq joylashuv
                 {distanceKm !== undefined && distanceKm !== null && (
-                  <span className="ml-1 font-bold text-[#EA580C]">
+                  <span className="ml-1 font-bold text-[#007AFF]">
                     • {distanceKm} km yaqiningizda
                   </span>
                 )}
@@ -183,7 +183,7 @@ export function StoreLocationMapModal({
             type="button"
             onClick={onClose}
             aria-label="Yopish"
-            className="rounded p-1 text-[#475569] hover:bg-slate-200 hover:text-[#0F172A] transition-colors"
+            className="rounded p-1 text-[#86868B] hover:bg-slate-200 hover:text-[#1D1D1F] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -192,7 +192,7 @@ export function StoreLocationMapModal({
         {/* Scrollable Body */}
         <div className="overflow-y-auto flex-1">
           {/* Yandex Map View */}
-          <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100 border-b border-[#E2E8F0]">
+          <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100 border-b border-[#E5E5EA]">
             {hasCoordinates && navUrls?.yandexWidgetUrl ? (
               <iframe
                 title={`Yandex Xaritada: ${storeName}`}
@@ -203,21 +203,21 @@ export function StoreLocationMapModal({
               />
             ) : (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="rounded-full bg-slate-200 p-3 text-[#EA580C]">
+                <div className="rounded-full bg-slate-200 p-3 text-[#007AFF]">
                   <MapPin className="h-7 w-7" />
                 </div>
-                <h4 className="mt-2 text-sm font-bold text-[#0F172A]">
+                <h4 className="mt-2 text-sm font-bold text-[#1D1D1F]">
                   {marketName || 'Avtomobil bozori'}
                 </h4>
-                <p className="mt-1 text-xs text-[#475569] max-w-sm">
+                <p className="mt-1 text-xs text-[#86868B] max-w-sm">
                   {fullAddress || 'Do‘konning manzili belgilangan'}
                 </p>
               </div>
             )}
 
             {/* Yandex Brand Overlay */}
-            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded bg-white/95 px-2 py-1 text-[11px] font-semibold text-[#0F172A] shadow-xs border border-[#E2E8F0]">
-              <Layers className="h-3 w-3 text-[#EA580C]" />
+            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded bg-white/95 px-2 py-1 text-[11px] font-semibold text-[#1D1D1F] shadow-xs border border-[#E5E5EA]">
+              <Layers className="h-3 w-3 text-[#007AFF]" />
               <span>Yandex Xaritalar 1:1</span>
             </div>
 
@@ -228,7 +228,7 @@ export function StoreLocationMapModal({
                   type="button"
                   onClick={() => handleZoom(1)}
                   title="Yaqinlashtirish (Do‘kon / Bino darajasi)"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xs hover:bg-slate-50 font-bold"
+                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white text-[#1D1D1F] shadow-xs hover:bg-slate-50 font-bold"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
                 </button>
@@ -236,7 +236,7 @@ export function StoreLocationMapModal({
                   type="button"
                   onClick={() => handleZoom(-1)}
                   title="Uzoqlashtirish (Bozor / Hudud darajasi)"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xs hover:bg-slate-50 font-bold"
+                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white text-[#1D1D1F] shadow-xs hover:bg-slate-50 font-bold"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
@@ -245,7 +245,7 @@ export function StoreLocationMapModal({
                   target="_blank"
                   rel="noopener noreferrer"
                   title="To‘liq ekranda Yandex Maps’da ochish"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xs hover:bg-slate-50"
+                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white text-[#1D1D1F] shadow-xs hover:bg-slate-50"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </a>
@@ -254,7 +254,7 @@ export function StoreLocationMapModal({
 
             {/* Zoom Indicator */}
             {hasCoordinates && (
-              <div className="absolute bottom-2 left-2.5 rounded bg-white/90 px-2 py-0.5 text-[10px] font-mono font-medium text-[#475569] border border-[#E2E8F0]">
+              <div className="absolute bottom-2 left-2.5 rounded bg-white/90 px-2 py-0.5 text-[10px] font-mono font-medium text-[#86868B] border border-[#E5E5EA]">
                 Masshtab: {zoomLevel === 19 ? 'Do‘kon (19x)' : zoomLevel === 17 ? 'Qator/Bozor (17x)' : `${zoomLevel}x`}
               </div>
             )}
@@ -263,17 +263,17 @@ export function StoreLocationMapModal({
           {/* Details & Location Info */}
           <div className="p-4 space-y-4">
             {/* Address Banner */}
-            <div className="rounded border border-[#E2E8F0] bg-[#F4F5F7] p-3">
+            <div className="rounded border border-[#E5E5EA] bg-[#F4F5F7] p-3">
               <div className="flex items-start gap-2.5">
-                <MapPin className="h-4 w-4 text-[#EA580C] shrink-0 mt-0.5" />
+                <MapPin className="h-4 w-4 text-[#007AFF] shrink-0 mt-0.5" />
                 <div className="text-xs space-y-1">
-                  <div className="font-bold text-[#0F172A]">
+                  <div className="font-bold text-[#1D1D1F]">
                     {fullAddress || 'Manzil ko‘rsatilmagan'}
                   </div>
                   {(marketRow || shopNumber) && (
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {marketRow && (
-                        <span className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F172A]">
+                        <span className="rounded border border-[#D1D1D6] bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#1D1D1F]">
                           Qator: {marketRow}
                         </span>
                       )}
@@ -290,7 +290,7 @@ export function StoreLocationMapModal({
 
             {/* Quick 1-Click Navigation Actions */}
             <div className="space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">
                 Marshrut chizish va borish:
               </span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -301,7 +301,7 @@ export function StoreLocationMapModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded bg-[#EA580C] py-2.5 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#C2410C] active:scale-98"
+                  className="flex items-center justify-center gap-2 rounded bg-[#007AFF] py-2.5 px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0062CC] active:scale-98"
                 >
                   <Navigation className="h-4 w-4" />
                   <span>Yandex Go / Navigator</span>
@@ -317,9 +317,9 @@ export function StoreLocationMapModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded border border-[#E2E8F0] bg-white py-2.5 px-4 text-xs font-semibold text-[#0F172A] hover:border-[#CBD5E1] hover:bg-slate-50 transition-colors"
+                  className="flex items-center justify-center gap-2 rounded border border-[#E5E5EA] bg-white py-2.5 px-4 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50 transition-colors"
                 >
-                  <Compass className="h-4 w-4 text-[#475569]" />
+                  <Compass className="h-4 w-4 text-[#86868B]" />
                   <span>Google Xaritalar</span>
                   <ExternalLink className="h-3 w-3 opacity-60" />
                 </a>
@@ -328,17 +328,17 @@ export function StoreLocationMapModal({
 
             {/* "Nimalar ilinadi" - Available Parts in This Store */}
             {storeListings.length > 0 && (
-              <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
+              <div className="border-t border-[#E5E5EA] pt-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                    <Package className="h-3.5 w-3.5 text-[#EA580C]" />
+                  <span className="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                    <Package className="h-3.5 w-3.5 text-[#007AFF]" />
                     Ushbu do‘konda mavjud zapchastlar ({storeListings.length})
                   </span>
                   {sellerId && (
                     <Link
                       href={`/?sellerId=${encodeURIComponent(sellerId)}`}
                       onClick={onClose}
-                      className="text-[11px] font-semibold text-[#EA580C] hover:underline"
+                      className="text-[11px] font-semibold text-[#007AFF] hover:underline"
                     >
                       Barchasini ko‘rish →
                     </Link>
@@ -351,7 +351,7 @@ export function StoreLocationMapModal({
                       key={part.id}
                       href={`/listings/${part.id}`}
                       onClick={onClose}
-                      className="group rounded border border-[#E2E8F0] bg-white p-2 hover:border-[#CBD5E1] hover:shadow-xs transition-all flex flex-col"
+                      className="group rounded border border-[#E5E5EA] bg-white p-2 hover:border-[#D1D1D6] hover:shadow-xs transition-all flex flex-col"
                     >
                       <div className="relative aspect-4/3 w-full overflow-hidden rounded bg-slate-100">
                         {part.images?.[0] ? (
@@ -367,21 +367,21 @@ export function StoreLocationMapModal({
                             <Package size={20} />
                           </div>
                         )}
-                        <span className="absolute top-1 left-1 rounded bg-[#0F172A]/80 px-1 py-0.2 text-[9px] font-bold text-white">
+                        <span className="absolute top-1 left-1 rounded bg-[#1D1D1F]/80 px-1 py-0.2 text-[9px] font-bold text-white">
                           {part.condition}
                         </span>
                       </div>
 
                       <div className="mt-1.5 flex flex-col justify-between flex-1">
-                        <div className="text-[11px] font-semibold text-[#0F172A] line-clamp-1 group-hover:text-[#EA580C]">
+                        <div className="text-[11px] font-semibold text-[#1D1D1F] line-clamp-1 group-hover:text-[#007AFF]">
                           {part.title}
                         </div>
                         {part.oemNumber && (
-                          <div className="font-mono text-[9px] text-[#475569] truncate">
+                          <div className="font-mono text-[9px] text-[#86868B] truncate">
                             OEM: {part.oemNumber}
                           </div>
                         )}
-                        <div className="mt-1 font-mono tabular-nums text-xs font-bold text-[#0F172A]">
+                        <div className="mt-1 font-mono tabular-nums text-xs font-bold text-[#1D1D1F]">
                           <PriceDisplay
                             priceUzs={part.priceUzs}
                             priceUsd={part.priceUsd}
@@ -396,14 +396,14 @@ export function StoreLocationMapModal({
 
             {/* Coordinates & Copy */}
             {hasCoordinates && (
-              <div className="flex items-center justify-between border-t border-[#E2E8F0] pt-2.5 text-xs text-[#475569]">
+              <div className="flex items-center justify-between border-t border-[#E5E5EA] pt-2.5 text-xs text-[#86868B]">
                 <span className="font-mono tabular-nums text-[11px]">
                   GPS: {lat?.toFixed(5)}, {lng?.toFixed(5)}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyCoordinates}
-                  className="inline-flex items-center gap-1 font-semibold text-[#EA580C] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#007AFF] hover:underline"
                 >
                   {copiedCoords ? (
                     <>

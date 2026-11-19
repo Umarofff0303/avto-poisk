@@ -76,7 +76,7 @@ export function ImageUploader({ onUploadComplete, initialImages = [], maxImages 
   return <div className={className}>
     <input ref={input} type="file" accept="image/*" multiple={maxImages > 1} className="hidden" onChange={e => void upload(Array.from(e.target.files || []))} />
     <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => void upload(Array.from(e.target.files || []))} />
-    {items.length < maxImages && <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={e => { e.preventDefault(); setDragging(false); void upload(Array.from(e.dataTransfer.files)); }} className={`rounded border border-dashed ${dragging ? 'border-orange-500 bg-orange-50' : 'border-gray-300 bg-white'} ${compact ? 'flex h-10' : 'p-4'}`}>
+    {items.length < maxImages && <div onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={e => { e.preventDefault(); setDragging(false); void upload(Array.from(e.dataTransfer.files)); }} className={`rounded border border-dashed ${dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-white'} ${compact ? 'flex h-10' : 'p-4'}`}>
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`flex flex-1 items-center justify-center gap-2 text-sm font-medium text-gray-700 disabled:opacity-50 ${compact ? 'px-3' : 'min-h-24 w-full flex-col'}`}>
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
         {busy ? 'Yuklanmoqda…' : compact ? 'Rasm yuklash' : 'Rasmni tashlang yoki fayl tanlang'}

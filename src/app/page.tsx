@@ -167,7 +167,7 @@ export default function BuyerHomePage() {
   if (userCoords) {
     chips.push({
       id: 'gps',
-      label: <span className="flex items-center gap-1 font-bold text-[#EA580C]"><LocateFixed size={12} />{locationLabel || 'Yaqin do‘konlar'}</span>,
+      label: <span className="flex items-center gap-1 font-bold text-[#007AFF]"><LocateFixed size={12} />{locationLabel || 'Yaqin do‘konlar'}</span>,
       description: 'Lokatsiyani tozalash',
       remove: () => { setUserCoords(null); setLocationLabel(null); if (sort === 'nearest') setSort('newest'); },
     });
@@ -185,20 +185,20 @@ export default function BuyerHomePage() {
 
   return <>
     <Suspense fallback={null}><CatalogZoneSync onZoneChange={setCategory} /></Suspense>
-    <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-start gap-6 px-4 py-6 pb-20 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <div className={`mx-auto max-w-[1536px] px-4 py-6 pb-20 ${viewMode === 'grid' ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]' : 'flex flex-col gap-5'}`}>
     <button ref={filterButton} type="button" onClick={() => setShowFilters(value => !value)}
       aria-expanded={showFilters} aria-controls="catalog-filters"
-      className="flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold hover:border-[#CBD5E1] lg:hidden">
+      className={`flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold hover:border-[#D1D1D6] ${viewMode === 'grid' ? 'lg:hidden' : 'self-start'}`}>
       <SlidersHorizontal size={17} aria-hidden="true" />Filtrlar{chips.length > 0 && <span className="font-mono tabular-nums">({chips.length})</span>}
       <ChevronDown size={16} aria-hidden="true" className={showFilters ? 'rotate-180' : ''} />
     </button>
 
     <aside id="catalog-filters" aria-label="E’lon filtrlari"
-      onKeyDown={event => { if (event.key === 'Escape' && window.innerWidth < 1024) { event.preventDefault(); closeFilters(); } }}
-      className={`w-full shrink-0 rounded-md border border-slate-200 bg-white p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:w-[280px] lg:overflow-y-auto ${showFilters ? '' : 'hidden lg:block'}`}>
+      onKeyDown={event => { if (event.key === 'Escape' && (viewMode === 'map' || window.innerWidth < 1024)) { event.preventDefault(); closeFilters(); } }}
+      className={`w-full shrink-0 rounded-md border border-slate-200 bg-white p-4 ${viewMode === 'grid' ? 'lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:w-[280px] lg:overflow-y-auto' : 'fixed inset-x-4 top-24 z-50 max-w-md shadow-2xl mx-auto max-h-[80vh] overflow-y-auto'} ${showFilters ? 'block' : viewMode === 'grid' ? 'hidden lg:block' : 'hidden'}`}>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-bold"><SlidersHorizontal size={16} aria-hidden="true" />Filtrlar</h2>
-        <button type="button" onClick={closeFilters} aria-label="Filtrlarni yopish" className="rounded p-1 text-muted hover:bg-slate-100 lg:hidden"><X size={18} /></button>
+        <button type="button" onClick={closeFilters} aria-label="Filtrlarni yopish" className="rounded p-1 text-muted hover:bg-slate-100"><X size={18} /></button>
       </div>
       <section id="vehicle-selector" tabIndex={-1} aria-label="Avtomobil tanlash" className="scroll-mt-24">
         <CarSelector garage layout="sidebar" initialCar={selectedCar} onSelectCar={selectCar} />
@@ -209,7 +209,7 @@ export default function BuyerHomePage() {
         <ul className="space-y-1">
           {CATALOG_CATEGORIES.map(item => <li key={item.id}>
             <button type="button" aria-pressed={category === item.id} aria-controls="catalog-results" onClick={() => selectCategory(item.id)}
-              className={`flex min-h-10 w-full items-center gap-2.5 rounded px-2 py-2 text-left text-xs font-semibold transition-colors ${category === item.id ? 'bg-orange-50 text-[#C2410C]' : 'text-muted hover:bg-slate-50 hover:text-foreground'}`}>
+              className={`flex min-h-10 w-full items-center gap-2.5 rounded px-2 py-2 text-left text-xs font-semibold transition-colors ${category === item.id ? 'bg-blue-50 text-[#0062CC]' : 'text-muted hover:bg-slate-50 hover:text-foreground'}`}>
               <CategoryIcon category={item.id} className="h-6 w-6 shrink-0" /><span>{item.label}</span>
             </button>
           </li>)}
@@ -237,8 +237,8 @@ export default function BuyerHomePage() {
         </fieldset>
         <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={delivery} onChange={event => setDelivery(event.target.checked)} className="mt-1 accent-primary" />Viloyatlarga yetkazib berish bor</label>
       </section>
-      <button type="button" onClick={clearFilters} className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded border border-slate-200 text-xs font-semibold text-muted hover:border-[#CBD5E1] hover:bg-slate-50"><RotateCcw size={14} aria-hidden="true" />Filtrni tozalash</button>
-      <button type="button" onClick={() => { setShowFilters(false); document.getElementById('catalog-results')?.focus(); }} className="mt-2 h-11 w-full rounded bg-primary text-sm font-bold text-white hover:bg-[#C2410C] lg:hidden">Natijalarni ko‘rish</button>
+      <button type="button" onClick={clearFilters} className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded border border-slate-200 text-xs font-semibold text-muted hover:border-[#D1D1D6] hover:bg-slate-50"><RotateCcw size={14} aria-hidden="true" />Filtrni tozalash</button>
+      <button type="button" onClick={() => { setShowFilters(false); document.getElementById('catalog-results')?.focus(); }} className="mt-2 h-11 w-full rounded bg-primary text-sm font-bold text-white hover:bg-[#0062CC] lg:hidden">Natijalarni ko‘rish</button>
     </aside>
 
     <div className="min-w-0">
@@ -253,7 +253,7 @@ export default function BuyerHomePage() {
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full scrollbar-thin">
             <span className="text-[11px] font-bold text-muted uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
-              <MapPin size={13} className="text-[#EA580C]" />Hudud:
+              <MapPin size={13} className="text-[#007AFF]" />Hudud:
             </span>
             {POPULAR_REGIONS.map((reg) => {
               const active = region === reg.value;
@@ -266,8 +266,8 @@ export default function BuyerHomePage() {
                   }}
                   className={`shrink-0 rounded px-2.5 py-1 text-xs font-semibold transition-all ${
                     active
-                      ? 'bg-[#EA580C] text-white shadow-xs'
-                      : 'border border-slate-200 bg-slate-50 text-muted hover:border-[#CBD5E1] hover:bg-slate-100'
+                      ? 'bg-[#007AFF] text-white shadow-xs'
+                      : 'border border-slate-200 bg-slate-50 text-muted hover:border-[#D1D1D6] hover:bg-slate-100'
                   }`}
                 >
                   {reg.label}
@@ -284,18 +284,18 @@ export default function BuyerHomePage() {
             title="Mening turgan joyimga eng yaqin do‘konlar va zapchastlarni ko‘rsatish"
             className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 text-xs font-bold transition-all ${
               userCoords
-                ? 'border-[#EA580C] bg-orange-50 text-[#EA580C]'
-                : 'border-slate-200 bg-white text-muted hover:border-[#CBD5E1] hover:bg-slate-50'
+                ? 'border-[#007AFF] bg-blue-50 text-[#007AFF]'
+                : 'border-slate-200 bg-white text-muted hover:border-[#D1D1D6] hover:bg-slate-50'
             }`}
           >
-            <LocateFixed size={13} className={locating ? 'animate-spin text-[#EA580C]' : 'text-[#EA580C]'} />
+            <LocateFixed size={13} className={locating ? 'animate-spin text-[#007AFF]' : 'text-[#007AFF]'} />
             <span>{locating ? 'Aniqlanmoqda…' : userCoords ? 'Yaqindagi do‘konlar faol' : 'Mening yaqinimda (GPS)'}</span>
           </button>
         </div>
 
         {chips.length > 0 && <div aria-label="Tanlangan filtrlar" className="mt-4 flex flex-wrap gap-2">
           {chips.map(chip => <button key={chip.id} type="button" onClick={chip.remove}
-            className="inline-flex max-w-full items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-xs text-muted hover:border-[#CBD5E1] hover:bg-slate-100">
+            className="inline-flex max-w-full items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-xs text-muted hover:border-[#D1D1D6] hover:bg-slate-100">
             <span className="sr-only">{chip.description}: </span><span className="min-w-0 break-words">{chip.label}</span><X size={13} aria-hidden="true" className="shrink-0" />
           </button>)}
         </div>}
@@ -349,13 +349,13 @@ export default function BuyerHomePage() {
         </div>
         {error ? <div role="alert" className="rounded-md border border-red-200 bg-white p-5"><AlertCircle size={20} className="mb-2 text-red-700" /><p className="text-sm text-muted">{error}</p><button type="button" onClick={() => setRetry(value => value + 1)} className="mt-2 text-sm font-semibold underline">Qayta urinish</button></div>
           : loading && page === 0 ? <div role="status" aria-label="E’lonlar yuklanmoqda" className={listingGrid}>{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[280px] animate-pulse rounded-md border border-slate-200 bg-white p-3"><div className="mb-3 flex gap-2"><div className="h-[76px] w-[76px] rounded bg-slate-100" /><div className="flex-1 space-y-2"><div className="h-3 bg-slate-100" /><div className="h-8 bg-slate-100" /></div></div><div className="h-5 w-2/3 bg-slate-100" /><div className="mt-3 h-12 bg-slate-50" /><div className="mt-4 h-9 bg-slate-100" /></div>)}</div>
-          : viewMode === 'map' ? <CatalogMapView listings={listings} userCoords={userCoords} selectedRegion={region} />
+          : viewMode === 'map' ? <CatalogMapView listings={listings} userCoords={userCoords} selectedRegion={region} query={query} category={category} />
           : listings.length ? <div className={listingGrid}>{listings.map((listing, index) => <ListingCard key={listing.id} listing={listing} eager={index < 3} />)}</div>
           : <div className="rounded-md border border-slate-200 bg-white p-5"><h3 className="text-base font-semibold">Hozircha mos e’lon topilmadi</h3><p className="mt-1 text-sm text-muted">Filtrlarni o‘zgartiring yoki pastdagi forma orqali sotuvchilardan so‘rang.</p>{chips.length > 0 && <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold underline">Filtrni tozalash</button>}</div>}
         {!error && listings.length > 0 && listings.length < total && page < 41 && <button type="button" disabled={loading} onClick={() => setPagination({ key: searchKey, page: page + 1 })} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded border border-slate-200 bg-white text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">{loading ? 'Yuklanmoqda…' : 'Yana e’lonlarni ko‘rish'}<ChevronDown size={16} /></button>}
       </section>
 
-      <section className="mt-6 rounded-md border border-slate-800 bg-[#0F172A] p-4 text-white sm:p-5" aria-labelledby="part-request-banner-title">
+      <section className="mt-6 rounded-md border border-slate-800 bg-[#1D1D1F] p-4 text-white sm:p-5" aria-labelledby="part-request-banner-title">
         <h2 id="part-request-banner-title" className="text-lg font-semibold">Kerakli detal topilmadimi?</h2>
         <p className="mb-4 mt-1 text-sm text-slate-300">Sotuvchilarga so‘rov qoldiring — mos sotuvchilarga bir vaqtda yuboramiz.</p>
         <PartRequestForm key={`${selectedCar?.modelId || ''}:${selectedCar?.year || ''}:${debouncedQuery}`} compact initialQuery={debouncedQuery} initialCar={selectedCar} />

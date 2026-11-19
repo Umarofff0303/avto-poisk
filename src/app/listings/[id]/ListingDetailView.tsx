@@ -127,7 +127,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
   if (isLoading) {
     return (
       <div className="flex min-h-[500px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
       </div>
     );
   }
@@ -144,7 +144,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
         </p>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-teal-300 transition-colors"
+          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-blue-600 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Bosh sahifaga qaytish</span>
@@ -174,7 +174,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
       </div>
 
       {listing.status === 'SOLD' && (
-        <div className="mb-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-xs font-bold text-amber-500 flex items-center gap-2">
+        <div className="mb-6 rounded-lg bg-amber-500/10 border border-amber-500/30 p-4 text-xs font-bold text-amber-500 flex items-center gap-2">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>Ushbu ehtiyot qismi sotilgan va hozirda omborda mavjud emas.</span>
         </div>
@@ -183,7 +183,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Gallery Column (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-4/3 w-full overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+          <div className="relative aspect-4/3 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
             {primaryImage ? (
               <Image
                 src={primaryImage}
@@ -205,7 +205,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 type="button"
                 onClick={() => setIsLightboxOpen(true)}
                 aria-label="Rasmni to‘liq hajmda ochish"
-                className="absolute bottom-3 right-3 rounded-xl bg-slate-900/60 p-2 text-white backdrop-blur-xs hover:bg-slate-900/80 transition-colors"
+                className="absolute bottom-3 right-3 rounded-lg bg-slate-900/60 p-2 text-white backdrop-blur-xs hover:bg-slate-900/80 transition-colors"
               >
                 <Maximize2 className="h-4 w-4" />
               </button>
@@ -219,9 +219,9 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 <button
                   key={idx}
                   onClick={() => setSelectedImageIndex(idx)}
-                  className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                  className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
                     selectedImageIndex === idx
-                      ? 'border-teal-400 ring-2 ring-teal-400/20'
+                      ? 'border-blue-500 ring-2 ring-blue-500/20'
                       : 'border-slate-200 opacity-60 hover:opacity-100 dark:border-slate-800'
                   }`}
                 >
@@ -238,10 +238,10 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
           )}
 
           {/* Compatible cars */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <Car className="h-4 w-4 text-teal-400" />
+                <Car className="h-4 w-4 text-blue-500" />
                 <span>Mos keluvchi avtomobillar</span>
               </h3>
               {listing.compatibleModels && listing.compatibleModels.length > 0 ? (
@@ -255,9 +255,9 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 listing.compatibleModels.map((cm) => (
                   <span
                     key={cm.id}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1 text-xs font-semibold text-teal-300"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600/20 bg-blue-600/5 px-2.5 py-1 text-xs font-semibold text-blue-600"
                   >
-                    <Check className="h-3 w-3 text-teal-400" />
+                    <Check className="h-3 w-3 text-blue-500" />
                     <span>{cm.brandName} {cm.name}</span>
                   </span>
                 ))
@@ -269,7 +269,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
 
           {/* Description */}
           {listing.description && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Tavsif
               </h3>
@@ -282,7 +282,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
 
         {/* Info & Seller Column (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
             {/* Category */}
             {listing.category && (
               <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -341,15 +341,15 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 <PriceDisplay
                   priceUzs={listing.priceUzs}
                   priceUsd={listing.priceUsd}
-                  className="text-2xl font-black text-teal-400 dark:text-teal-300"
+                  className="text-2xl font-black text-blue-500 dark:text-blue-600"
                 />
               </div>
             </div>
 
             {/* Seller Info & Physical Store Location */}
-            <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="mt-6 rounded-lg border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-50 font-bold text-teal-500 dark:bg-teal-800 dark:text-teal-200">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 font-bold text-blue-600 dark:bg-blue-800 dark:text-blue-200">
                   {(listing.seller.storeName || listing.seller.name)[0]?.toUpperCase()}
                 </div>
                 <div>
@@ -453,7 +453,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 {listing.seller.phone ? (
                   <button
                     onClick={() => handleContactClick('phone')}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
                   >
                     <Phone className="h-3.5 w-3.5" />
                     <span>Qo‘ng‘iroq</span>
@@ -461,7 +461,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 ) : (
                   <button
                     disabled
-                    className="flex items-center justify-center gap-2 rounded-xl bg-slate-200 py-2.5 text-xs font-semibold text-slate-400 dark:bg-slate-800"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-slate-200 py-2.5 text-xs font-semibold text-slate-400 dark:bg-slate-800"
                   >
                     <Phone className="h-3.5 w-3.5" />
                     <span>Tel yo‘q</span>
@@ -471,7 +471,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 {listing.seller.telegramUsername ? (
                   <button
                     onClick={() => handleContactClick('telegram')}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-600 transition-colors"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-600 transition-colors"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>Telegram</span>
@@ -479,7 +479,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 ) : (
                   <button
                     disabled
-                    className="flex items-center justify-center gap-2 rounded-xl bg-slate-200 py-2.5 text-xs font-semibold text-slate-400 dark:bg-slate-800"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-slate-200 py-2.5 text-xs font-semibold text-slate-400 dark:bg-slate-800"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>TG yo‘q</span>
@@ -489,7 +489,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
             </div>
 
             {/* Request part link */}
-            <div className="mt-4 rounded-xl border border-teal-50 bg-teal-50/50 p-4 text-center dark:border-teal-800/40 dark:bg-teal-950/20">
+            <div className="mt-4 rounded-lg border border-blue-50 bg-blue-50/50 p-4 text-center dark:border-blue-800/40 dark:bg-blue-950/20">
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Boshqa qism kerakmi?
               </p>
@@ -498,7 +498,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
               </p>
               <Link
                 href="/?requestModal=true"
-                className="mt-2.5 inline-block text-xs font-bold text-teal-600 hover:underline dark:text-teal-400"
+                className="mt-2.5 inline-block text-xs font-bold text-blue-700 hover:underline dark:text-blue-500"
               >
                 Qism bo‘yicha so‘rov qoldirish →
               </Link>

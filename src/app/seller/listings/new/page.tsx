@@ -221,12 +221,12 @@ export default function NewListingPage() {
       {/* Dynamic Billing & Quota Warning Banner */}
       {billing && (
         <div
-          className={`mb-6 rounded-2xl border p-4 text-xs ${
+          className={`mb-6 rounded-lg border p-4 text-xs ${
             calculatedFeeUzs === 0
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-300'
               : hasInsufficientBalance
-              ? 'border-teal-100 bg-teal-50 text-teal-800 dark:border-teal-800/40 dark:bg-teal-950/30 dark:text-teal-200'
-              : 'border-teal-100 bg-teal-50 text-teal-800 dark:border-teal-800/40 dark:bg-teal-950/30 dark:text-teal-200'
+              ? 'border-blue-100 bg-blue-50 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-200'
+              : 'border-blue-100 bg-blue-50 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-200'
           }`}
         >
           <div className="flex items-start space-x-2">
@@ -256,7 +256,7 @@ export default function NewListingPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <form onSubmit={handleSubmit} className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {/* Title */}
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -267,7 +267,7 @@ export default function NewListingPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Masalan: Old tormoz kolodkasi (Brake pads)"
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             required
           />
         </div>
@@ -283,7 +283,7 @@ export default function NewListingPage() {
                 type="button"
                 disabled={isAutofilling || (!oemNumber.trim() && !title.trim())}
                 onClick={handleAiAutofill}
-                className="inline-flex items-center gap-1 rounded-md bg-teal-500/10 px-2 py-0.5 text-[11px] font-semibold text-teal-400 hover:bg-teal-500/20 disabled:opacity-40 transition-colors"
+                className="inline-flex items-center gap-1 rounded-md bg-blue-600/10 px-2 py-0.5 text-[11px] font-semibold text-blue-500 hover:bg-[#0062CC]/20 disabled:opacity-40 transition-colors"
               >
                 <Sparkles className="h-3 w-3" />
                 <span>{isAutofilling ? 'AI to‘ldirmoqda…' : 'AI bilan to‘ldirish'}</span>
@@ -294,7 +294,7 @@ export default function NewListingPage() {
               value={oemNumber}
               onChange={(e) => setOemNumber(e.target.value)}
               placeholder="Masalan: 96473229"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm uppercase text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm uppercase text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
@@ -307,7 +307,7 @@ export default function NewListingPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Masalan: Tormoz tizimi, Xodovoy, Motor"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function NewListingPage() {
             <select
               value={condition}
               onChange={(e) => setCondition(e.target.value as any)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <option value="NEW">Yangi</option>
               <option value="USED">Ishlatilgan (B/U)</option>
@@ -337,7 +337,7 @@ export default function NewListingPage() {
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as any)}
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <option value="UZS">UZS (So'm)</option>
               <option value="USD">USD (Dollar $)</option>
@@ -356,7 +356,7 @@ export default function NewListingPage() {
                 setPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
               }}
               placeholder="Masalan: 120 000"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               required
             />
           </div>
@@ -370,7 +370,7 @@ export default function NewListingPage() {
           <p className="mb-2 text-[11px] text-slate-500">
             Bir nechta modelni tanlashingiz mumkin (masalan, ehtiyot qism ham Cobalt, ham Gentraga to'g'ri kelsa):
           </p>
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
             {catalog.map((brand) => (
               <div key={brand.id} className="space-y-1.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -384,9 +384,9 @@ export default function NewListingPage() {
                         key={model.id}
                         type="button"
                         onClick={() => toggleModelSelection(model.id)}
-                        className={`inline-flex items-center space-x-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                        className={`inline-flex items-center space-x-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                           isSelected
-                            ? 'bg-teal-400 text-zinc-950'
+                            ? 'bg-[#007AFF] text-white'
                             : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
                         }`}
                       >
@@ -427,12 +427,12 @@ export default function NewListingPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Qismning holati, ishlab chiqaruvchi mamlakat, kafolat muddati haqida ma'lumot..."
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-teal-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
         </div>
 
         {errorMsg && (
-          <div className="flex items-center space-x-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+          <div className="flex items-center space-x-2 rounded-md bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>{errorMsg}</span>
           </div>
@@ -442,7 +442,7 @@ export default function NewListingPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-2xl bg-teal-400 py-4 text-sm font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
+          className="w-full rounded-lg bg-[#007AFF] py-4 text-sm font-bold text-zinc-950 transition-all hover:bg-[#0062CC] active:scale-98 disabled:opacity-50"
         >
           {isSubmitting ? 'Joylashtirilmoqda...' : 'E‘lonni joylashtirish'}
         </button>

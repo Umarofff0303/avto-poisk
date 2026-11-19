@@ -71,21 +71,21 @@ export function PartRequestBanner({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-sky-500/20 bg-[#0F172A] p-5 shadow-2xl sm:p-7 ${className}`}
+      className={`relative overflow-hidden rounded-lg border border-sky-500/20 bg-[#1D1D1F] p-5 shadow-2xl sm:p-7 ${className}`}
     >
       {/* Decorative gradient overlay */}
-      <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-teal-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl" />
 
       <div className="relative z-10">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-400/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-teal-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-blue-600">
               <Sparkles className="h-3 w-3" />
               <span>AvtoPoisk Radar</span>
             </div>
             <h3 className="mt-2 text-lg font-black tracking-tight text-white sm:text-xl md:text-2xl">
-              Kerakli detal topilmadimi? <span className="text-teal-400">120+ sotuvchiga</span> bir vaqtda so‘rov yuboring!
+              Kerakli detal topilmadimi? <span className="text-blue-500">120+ sotuvchiga</span> bir vaqtda so‘rov yuboring!
             </h3>
             <p className="mt-1 max-w-2xl text-xs text-slate-300 sm:text-sm">
               Qism nomini yoki ustaning tashlagan rasmini qoldiring. Toshkent, Sergeli va butun O‘zbekiston do‘konlari o‘zlari sizga narx va yetkazib berish shartlarini yuboradi.
@@ -94,7 +94,7 @@ export function PartRequestBanner({
         </div>
 
         {errorMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-950/40 p-3 text-xs text-red-300">
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-950/40 p-3 text-xs text-red-300">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
             <span>{errorMsg}</span>
           </div>
@@ -110,7 +110,7 @@ export function PartRequestBanner({
                 value={partName}
                 onChange={(e) => setPartName(e.target.value)}
                 placeholder="Masalan: Cobalt old bamper, oq rang..."
-                className="h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs text-white placeholder-slate-400 focus:border-teal-400 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
+                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 text-xs text-white placeholder-slate-400 focus:border-blue-500 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -122,7 +122,7 @@ export function PartRequestBanner({
                 value={buyerPhone}
                 onChange={(e) => setBuyerPhone(e.target.value)}
                 placeholder="+998901234567"
-                className="h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 font-mono text-xs text-white placeholder-slate-400 focus:border-teal-400 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
+                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 font-mono text-xs text-white placeholder-slate-400 focus:border-blue-500 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -131,7 +131,7 @@ export function PartRequestBanner({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-400 px-4 text-xs font-black text-zinc-950 shadow-lg shadow-teal-500/25 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50 sm:text-sm"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-500 px-4 text-xs font-black text-zinc-950 shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-600 active:scale-98 disabled:opacity-50 sm:text-sm"
               >
                 <Send className="h-4 w-4" />
                 <span>{isSubmitting ? 'Yuborilmoqda...' : 'Narx so‘rash'}</span>
@@ -144,12 +144,12 @@ export function PartRequestBanner({
             <button
               type="button"
               onClick={() => setShowImageUpload(!showImageUpload)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-teal-200 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-200 transition-colors"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{showImageUpload ? 'Rasm oynasini yopish' : '+ Ustaning rasmini yuklash (ixtiyoriy)'}</span>
               {images.length > 0 && (
-                <span className="rounded-full bg-teal-500/20 px-1.5 py-0.5 text-[10px] text-teal-300">
+                <span className="rounded-full bg-blue-600/20 px-1.5 py-0.5 text-[10px] text-blue-600">
                   {images.length} ta rasm
                 </span>
               )}
@@ -161,7 +161,7 @@ export function PartRequestBanner({
           </div>
 
           {showImageUpload && (
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3 mt-2">
+            <div className="rounded-lg border border-white/10 bg-black/30 p-3 mt-2">
               <ImageUploader
                 onUploadComplete={(urls) => setImages(urls)}
                 initialImages={images}

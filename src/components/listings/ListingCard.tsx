@@ -128,7 +128,7 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
 
   return (
     <article
-      className={`group flex min-w-0 flex-col justify-between rounded border border-border bg-white p-3 transition-colors duration-150 hover:border-[#CBD5E1] ${
+      className={`group flex min-w-0 flex-col justify-between rounded border border-border bg-white p-3 transition-colors duration-150 hover:border-[#D1D1D6] ${
         featured ? 'md:col-span-2' : ''
       }`}
     >
@@ -170,7 +170,7 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
 
           <div className="min-w-0 flex-1">
             <Link href={`/listings/${listing.id}`} className="group/title block">
-              <h3 className="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground group-hover/title:text-[#c2410c]">
+              <h3 className="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground group-hover/title:text-[#0062CC]">
                 {listing.title}
               </h3>
             </Link>
@@ -265,7 +265,7 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
           type="button"
           onClick={handlePhoneCall}
           disabled={isLoadingContact}
-          className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded border border-[#ea580c] bg-[#ea580c] px-1 text-[11px] font-bold text-white hover:bg-[#c2410c] disabled:opacity-50"
+          className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded border border-[#007AFF] bg-[#007AFF] px-1 text-[11px] font-bold text-white hover:bg-[#0062CC] disabled:opacity-50"
         >
           <Phone className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{revealedPhone ? revealedPhone : 'Qo‘ng‘iroq qilish'}</span>

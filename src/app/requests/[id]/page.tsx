@@ -213,7 +213,7 @@ export default function LivePartRequestPage({
   if (isLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-400 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
       </div>
     );
   }
@@ -235,16 +235,16 @@ export default function LivePartRequestPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       {/* Request Details Banner */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {acceptSuccess && (
-          <div className="mb-4 flex items-center space-x-2 rounded-2xl bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <div className="mb-4 flex items-center space-x-2 rounded-lg bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
             <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
             <span>{acceptSuccess}</span>
           </div>
         )}
 
         {acceptError && (
-          <div className="mb-4 flex items-center space-x-2 rounded-2xl bg-rose-50 p-3.5 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+          <div className="mb-4 flex items-center space-x-2 rounded-lg bg-rose-50 p-3.5 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
             <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />
             <span>{acceptError}</span>
           </div>
@@ -295,7 +295,7 @@ export default function LivePartRequestPage({
           </h1>
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <div className="inline-flex items-center space-x-1 rounded-lg bg-teal-50 px-2.5 py-1 text-teal-500 dark:bg-teal-950/60 dark:text-teal-200">
+            <div className="inline-flex items-center space-x-1 rounded-lg bg-blue-50 px-2.5 py-1 text-blue-600 dark:bg-blue-950/60 dark:text-blue-200">
               <Car className="h-3.5 w-3.5" />
               <span>
                 {requestData.carBrand} {requestData.carModel}{' '}
@@ -325,7 +325,7 @@ export default function LivePartRequestPage({
 
       {/* Seller Offer Submission Box (for sellers opening via Bot / Mini App) */}
       {isOfferAction && (
-        <div className="rounded-3xl border border-teal-100 bg-teal-50/50 p-6 shadow-sm dark:border-teal-800/50 dark:bg-teal-950/30">
+        <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-6 shadow-sm dark:border-blue-800/50 dark:bg-blue-950/30">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             💰 Xaridorga narx taklif qilish
           </h2>
@@ -342,7 +342,7 @@ export default function LivePartRequestPage({
                 <select
                   value={offerCurrency}
                   onChange={(e) => setOfferCurrency(e.target.value as any)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="UZS">UZS (So'm)</option>
                   <option value="USD">USD ($)</option>
@@ -361,7 +361,7 @@ export default function LivePartRequestPage({
                     setOfferPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
                   }}
                   placeholder="Masalan: 85 000"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   required
                 />
               </div>
@@ -373,7 +373,7 @@ export default function LivePartRequestPage({
                 <select
                   value={offerCondition}
                   onChange={(e) => setOfferCondition(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   <option value="NEW">Yangi</option>
                   <option value="ORIGINAL">Original GM/OEM</option>
@@ -392,18 +392,18 @@ export default function LivePartRequestPage({
                 value={offerComment}
                 onChange={(e) => setOfferComment(e.target.value)}
                 placeholder="Masalan: Koreya mahsuloti, 6 oy kafolat, do‘konda bor..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
             {offerError && (
-              <div className="rounded-xl bg-rose-50 p-2.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+              <div className="rounded-lg bg-rose-50 p-2.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
                 {offerError}
               </div>
             )}
 
             {offerSuccess && (
-              <div className="rounded-xl bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="rounded-lg bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 Taklifingiz muvaffaqiyatli yuborildi!
               </div>
             )}
@@ -411,7 +411,7 @@ export default function LivePartRequestPage({
             <button
               type="submit"
               disabled={isSubmittingOffer}
-              className="w-full rounded-xl bg-teal-400 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
+              className="w-full rounded-lg bg-blue-500 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-blue-600 active:scale-98 disabled:opacity-50"
             >
               {isSubmittingOffer ? 'Yuborilmoqda...' : 'Taklifni yuborish'}
             </button>
@@ -435,10 +435,10 @@ export default function LivePartRequestPage({
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 ${
+                className={`flex flex-col justify-between rounded-lg border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 ${
                   offer.isAccepted
                     ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/10 dark:border-emerald-500'
-                    : 'border-slate-200 hover:border-teal-300 dark:border-slate-800'
+                    : 'border-slate-200 hover:border-blue-600 dark:border-slate-800'
                 }`}
               >
                 <div>
@@ -505,7 +505,7 @@ export default function LivePartRequestPage({
                       type="button"
                       onClick={() => handleAcceptOffer(offer.id)}
                       disabled={acceptingOfferId === offer.id}
-                      className="flex w-full items-center justify-center space-x-1.5 rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
+                      className="flex w-full items-center justify-center space-x-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>{acceptingOfferId === offer.id ? 'Qabul qilinmoqda...' : 'Ushbu taklifni tanlash'}</span>
@@ -517,7 +517,7 @@ export default function LivePartRequestPage({
                     {offer.sellerPhone && (
                       <a
                         href={`tel:${offer.sellerPhone}`}
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-slate-100 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-lg bg-slate-100 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         <Phone className="h-3.5 w-3.5 text-emerald-600" />
                         <span>{offer.sellerPhone}</span>
@@ -529,15 +529,15 @@ export default function LivePartRequestPage({
                         href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-xl bg-teal-50 py-2 text-xs font-semibold text-teal-600 transition-colors hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-200"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded-lg bg-blue-50 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-200"
                       >
-                        <Send className="h-3.5 w-3.5 text-teal-500" />
+                        <Send className="h-3.5 w-3.5 text-blue-600" />
                         <span>Telegram</span>
                       </a>
                     ) : (
                       <button
                         disabled
-                        className="rounded-xl bg-slate-50 py-2 text-xs text-slate-400 dark:bg-slate-800/40"
+                        className="rounded-lg bg-slate-50 py-2 text-xs text-slate-400 dark:bg-slate-800/40"
                       >
                         Telegram yo‘q
                       </button>
@@ -548,8 +548,8 @@ export default function LivePartRequestPage({
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-            <Clock className="mx-auto h-8 w-8 text-teal-400 animate-pulse" />
+          <div className="rounded-lg border border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+            <Clock className="mx-auto h-8 w-8 text-blue-500 animate-pulse" />
             <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
               Sotuvchilar javobi kutilmoqda...
             </h3>

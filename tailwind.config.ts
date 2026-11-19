@@ -36,7 +36,9 @@ const config: Config = {
           900: '#2C3B20',
           950: '#1B2715',
         },
-        stock: '#10B981',
+        success: 'var(--success)',
+        danger: 'var(--danger)',
+        stock: 'var(--success)',
         order: '#3B82F6',
       },
       fontFamily: {

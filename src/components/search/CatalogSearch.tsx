@@ -106,7 +106,7 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onSubmit={event => { event.preventDefault(); submit(searchTerm); }}>
     <div className="flex items-stretch gap-2">
-      <div className="flex h-11 min-w-0 flex-1 items-center rounded border border-[#E2E8F0] bg-white text-slate-900 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-400">
+      <div className="flex h-11 min-w-0 flex-1 items-center rounded border border-[#E5E5EA] bg-white text-slate-900 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-400">
         {oem ? <span className="ml-2 flex items-center gap-1 rounded bg-slate-100 px-1.5 py-1 font-mono text-[10px] font-bold text-slate-600"><ScanBarcode size={13} aria-hidden="true" />OEM</span>
           : <Search size={18} className="ml-3 shrink-0 text-slate-500" aria-hidden="true" />}
         <input ref={input} aria-label="OEM yoki detal nomi" role="combobox" aria-autocomplete="list"
@@ -146,10 +146,10 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
           {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Camera size={18} />}
         </button>
       </div>
-      <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded border border-[#EA580C] bg-[#EA580C] px-3 text-sm font-bold text-white hover:border-[#C2410C] hover:bg-[#C2410C] sm:px-5">Qidirish</button>
+      <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded border border-[#007AFF] bg-[#007AFF] px-3 text-sm font-bold text-white hover:border-[#0062CC] hover:bg-[#0062CC] sm:px-5">Qidirish</button>
     </div>
     {showOptions && <ul role="listbox" id={`${id}-options`} aria-label="Qidiruv tavsiyalari"
-      className="absolute inset-x-0 top-full z-50 mt-1 rounded border border-[#CBD5E1] bg-white p-1 text-slate-900">
+      className="absolute inset-x-0 top-full z-50 mt-1 rounded border border-[#D1D1D6] bg-white p-1 text-slate-900">
       {suggestions.map((item, index) => <li role="option" aria-selected={index === highlighted} key={item.id} id={`${id}-option-${index}`}
         onMouseDown={event => event.preventDefault()} onMouseMove={() => setHighlighted(index)} onClick={() => choose(item)}
         className={`flex cursor-pointer items-center justify-between gap-3 rounded px-3 py-2 text-sm ${index === highlighted ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>

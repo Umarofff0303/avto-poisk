@@ -168,7 +168,7 @@ export default function SellerRegisterPage() {
   if (status === 'loading' || appLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-400 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
       </div>
     );
   }
@@ -176,19 +176,19 @@ export default function SellerRegisterPage() {
   if (!session?.user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-400/30 bg-teal-400/10 text-teal-300">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg border border-blue-500/30 bg-[#007AFF]/10 text-blue-600">
           <Store className="h-7 w-7" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-zinc-100">
+        <h1 className="font-display text-2xl font-bold text-[#1D1D1F]">
           Do‘kon ochish uchun ariza berish
         </h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-[#86868B]">
           Do‘koningizni ro‘yxatdan o‘tkazish va sotuvchi bo‘lish uchun avval tizimga kiring.
         </p>
         <div className="mt-6">
           <Link
             href="/login?callbackUrl=/seller/register"
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-400 px-6 py-3 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98"
+            className="inline-flex items-center gap-2 rounded-md bg-[#007AFF] px-6 py-3 text-xs font-bold text-white transition-all hover:bg-[#0062CC] active:scale-98"
           >
             <LogIn className="h-4 w-4" />
             <span>Tizimga kirish (Google yoki Email)</span>
@@ -204,28 +204,28 @@ export default function SellerRegisterPage() {
   if (isSeller) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-400">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-700">
             <CheckCircle2 className="h-8 w-8" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-zinc-100">
+          <h1 className="font-display text-2xl font-bold text-[#1D1D1F]">
             Siz rasmiy tasdiqlangan sotuvchisiz!
           </h1>
-          <p className="mt-2 text-sm text-zinc-300">
+          <p className="mt-2 text-sm text-[#86868B]">
             Do‘koningiz muvaffaqiyatli faollashtirilgan. Siz erkin e’lon joylashingiz, CSV fayllarni ommaviy yuklashingiz va xaridorlarga narx taklif qilishingiz mumkin.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/seller/listings/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-400 px-5 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300"
+              className="inline-flex items-center gap-2 rounded-md bg-[#007AFF] px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#0062CC]"
             >
               <span>+ Yangi e’lon berish</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/seller/wallet"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-[#18181b] px-5 py-2.5 text-xs font-bold text-zinc-200 hover:bg-white/[0.06]"
+              className="inline-flex items-center gap-2 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-5 py-2.5 text-xs font-bold text-[#1D1D1F] hover:bg-white/[0.06]"
             >
               <span>Hamyonni ko‘rish</span>
             </Link>
@@ -239,41 +239,41 @@ export default function SellerRegisterPage() {
   if (existingApp && existingApp.status === 'PENDING') {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16">
-        <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-8 text-center sm:text-left">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-8 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-800">
               <Clock className="h-7 w-7 animate-pulse" />
             </div>
             <div>
-              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300 uppercase tracking-wider">
+              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 uppercase tracking-wider">
                 Moderatsiyada • Kutilmoqda
               </span>
-              <h2 className="mt-1 font-display text-xl font-bold text-zinc-100">
+              <h2 className="mt-1 font-display text-xl font-bold text-[#1D1D1F]">
                 Arizangiz moderator tomonidan ko‘rib chiqilmoqda
               </h2>
             </div>
           </div>
 
-          <p className="text-xs text-zinc-300 leading-relaxed">
+          <p className="text-xs text-[#86868B] leading-relaxed">
             Sizning <b>"{existingApp.storeName}"</b> nomli do‘kon ochish bo‘yicha arizangiz qabul qilingan. AvtoPoisk ma’muriyati ma’lumotlarni va shartnoma shartlarini tekshirib, 24 soat ichida do‘koningizni tasdiqlaydi va shartnoma raqami biriktiradi.
           </p>
 
-          <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#121215] p-4 text-xs space-y-2">
-            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-zinc-400">
+          <div className="mt-6 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] p-4 text-xs space-y-2">
+            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-[#86868B]">
               <span>Do‘kon nomi:</span>
-              <span className="font-bold text-zinc-200">{existingApp.storeName}</span>
+              <span className="font-bold text-[#1D1D1F]">{existingApp.storeName}</span>
             </div>
-            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-zinc-400">
+            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-[#86868B]">
               <span>Telefon raqami:</span>
-              <span className="font-mono text-zinc-200">{existingApp.phone}</span>
+              <span className="font-mono text-[#1D1D1F]">{existingApp.phone}</span>
             </div>
-            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-zinc-400">
+            <div className="flex justify-between border-b border-white/[0.05] pb-2 text-[#86868B]">
               <span>Manzil & Hudud:</span>
-              <span className="text-zinc-200">{existingApp.address}, {existingApp.region}</span>
+              <span className="text-[#1D1D1F]">{existingApp.address}, {existingApp.region}</span>
             </div>
-            <div className="flex justify-between text-zinc-400 pt-1">
+            <div className="flex justify-between text-[#86868B] pt-1">
               <span>Ixtisoslashgan brendlar:</span>
-              <span className="text-teal-300">{existingApp.specializationBrands.join(', ')}</span>
+              <span className="text-blue-600">{existingApp.specializationBrands.join(', ')}</span>
             </div>
           </div>
 
@@ -281,7 +281,7 @@ export default function SellerRegisterPage() {
             <button
               type="button"
               onClick={loadApplication}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-amber-800 hover:text-amber-800 transition-colors"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Holatni tekshirish (Yangilash)</span>
@@ -297,65 +297,65 @@ export default function SellerRegisterPage() {
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       {/* Header */}
       <div className="mb-8">
-        <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-400/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-300">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-[#007AFF]/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-blue-600">
           <Store className="h-3.5 w-3.5" />
           <span>Sotuvchi bo‘lish uchun ariza</span>
         </div>
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
+        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[#1D1D1F] sm:text-3xl">
           Avto ehtiyot qismlari do‘konini ochish
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+        <p className="mt-2 text-sm leading-relaxed text-[#86868B]">
           AvtoPoisk platformasida xaridorlar ishonchini ta’minlash maqsadida har bir sotuvchi va do‘kon ma’muriyat tomonidan tekshirilib, shartnoma asosida tasdiqlanadi.
         </p>
       </div>
 
       {existingApp && existingApp.status === 'REJECTED' && (
-        <div className="mb-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 text-xs text-rose-300">
+        <div className="mb-6 rounded-lg border border-rose-500/30 bg-rose-500/10 p-5 text-xs text-red-700">
           <div className="flex items-center gap-2 font-bold mb-1">
             <AlertCircle className="h-4 w-4" />
             <span>Oldingi arizangiz rad etilgan</span>
           </div>
           <p>Sababi: {existingApp.rejectionReason || 'Talablarga javob bermadi'}</p>
-          <p className="mt-2 text-[11px] text-zinc-400">Ma’lumotlarni to‘g‘rilab, yangidan ariza yuborishingiz mumkin.</p>
+          <p className="mt-2 text-[11px] text-[#86868B]">Ma’lumotlarni to‘g‘rilab, yangidan ariza yuborishingiz mumkin.</p>
         </div>
       )}
 
       {/* Sotuvchilik Talablari & Shartlari bloki */}
-      <div className="mb-8 rounded-3xl border border-white/[0.08] bg-[#121215] p-6 space-y-4">
-        <h3 className="font-display text-sm font-bold text-zinc-200 flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-teal-400" />
+      <div className="mb-8 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] p-6 space-y-4">
+        <h3 className="font-display text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-blue-500" />
           <span>Sotuvchilar uchun qo‘yilgan asosiy talablar:</span>
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-zinc-400">
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.04] bg-[#18181b] p-3">
-            <CheckCircle2 className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#86868B]">
+          <div className="flex items-start gap-2 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] p-3">
+            <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-zinc-200">Haqiqiy savdo nuqtasi:</span>
-              <p className="mt-0.5 text-[11px] text-zinc-500">Avtobozor, do‘kon yoki ombor mavjudligi.</p>
+              <span className="font-semibold text-[#1D1D1F]">Haqiqiy savdo nuqtasi:</span>
+              <p className="mt-0.5 text-[11px] text-[#86868B]">Avtobozor, do‘kon yoki ombor mavjudligi.</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.04] bg-[#18181b] p-3">
-            <CheckCircle2 className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] p-3">
+            <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-zinc-200">Narxlar haqqoniyligi:</span>
-              <p className="mt-0.5 text-[11px] text-zinc-500">E’lon va taklif qilingan narxlarning to‘g‘riligi.</p>
+              <span className="font-semibold text-[#1D1D1F]">Narxlar haqqoniyligi:</span>
+              <p className="mt-0.5 text-[11px] text-[#86868B]">E’lon va taklif qilingan narxlarning to‘g‘riligi.</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.04] bg-[#18181b] p-3">
-            <CheckCircle2 className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] p-3">
+            <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-zinc-200">Doimiy aloqa:</span>
-              <p className="mt-0.5 text-[11px] text-zinc-500">Telefon va Telegram doimiy faol bo‘lishi shart.</p>
+              <span className="font-semibold text-[#1D1D1F]">Doimiy aloqa:</span>
+              <p className="mt-0.5 text-[11px] text-[#86868B]">Telefon va Telegram doimiy faol bo‘lishi shart.</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-white/[0.04] bg-[#18181b] p-3">
-            <CheckCircle2 className="h-4 w-4 text-teal-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] p-3">
+            <CheckCircle2 className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
             <div>
-              <span className="font-semibold text-zinc-200">Rasmiy shartnoma:</span>
-              <p className="mt-0.5 text-[11px] text-zinc-500">Moderator tasdiqlaganidan so‘ng shartnoma biriktiriladi.</p>
+              <span className="font-semibold text-[#1D1D1F]">Rasmiy shartnoma:</span>
+              <p className="mt-0.5 text-[11px] text-[#86868B]">Moderator tasdiqlaganidan so‘ng shartnoma biriktiriladi.</p>
             </div>
           </div>
         </div>
@@ -364,29 +364,29 @@ export default function SellerRegisterPage() {
       {/* Application Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8 space-y-5 shadow-sm"
+        className="rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] p-6 sm:p-8 space-y-5 shadow-sm"
       >
-        <h3 className="font-display text-sm font-bold text-zinc-200 flex items-center gap-2 border-b border-white/[0.08] pb-3">
-          <FileText className="h-4 w-4 text-teal-400" />
+        <h3 className="font-display text-sm font-bold text-[#1D1D1F] flex items-center gap-2 border-b border-[#E5E5EA] pb-3">
+          <FileText className="h-4 w-4 text-blue-500" />
           <span>Do‘kon va savdo nuqtasi anketasi</span>
         </h3>
 
         {errorMsg && (
-          <div className="flex items-center gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
+          <div className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-red-700">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400">
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-700">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5">
             Do‘kon yoki Savdo nuqtasi nomi *
           </label>
           <input
@@ -394,15 +394,15 @@ export default function SellerRegisterPage() {
             value={storeName}
             onChange={(e) => setStoreName(e.target.value)}
             placeholder="Masalan: GM Sergeli Auto Parts yoki Omad Avto"
-            className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+            className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#007AFF] focus:outline-hidden"
             required
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5 flex items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5 text-zinc-500" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5 flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 text-[#86868B]" />
               <span>Telefon raqami (Doimiy faol) *</span>
             </label>
             <input
@@ -410,14 +410,14 @@ export default function SellerRegisterPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+998901234567"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+              className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3 font-mono text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#007AFF] focus:outline-hidden"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5 flex items-center gap-1.5">
-              <Building className="h-3.5 w-3.5 text-zinc-500" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5 flex items-center gap-1.5">
+              <Building className="h-3.5 w-3.5 text-[#86868B]" />
               <span>STIR (INN) yoki JSHSHIR (ixtiyoriy)</span>
             </label>
             <input
@@ -425,21 +425,21 @@ export default function SellerRegisterPage() {
               value={innOrTaxId}
               onChange={(e) => setInnOrTaxId(e.target.value)}
               placeholder="Masalan: 305123456"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+              className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3 font-mono text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#007AFF] focus:outline-hidden"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5 flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-zinc-500" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5 flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-[#86868B]" />
               <span>Viloyat / Shahar *</span>
             </label>
             <select
               value={region}
               onChange={(e) => setRegion(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 text-xs text-zinc-100 focus:border-teal-400 focus:outline-hidden"
+              className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3 text-xs text-[#1D1D1F] focus:border-[#007AFF] focus:outline-hidden"
               required
             >
               {REGIONS.map((r) => (
@@ -451,7 +451,7 @@ export default function SellerRegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5">
               Aniq manzil / Bozor joyi *
             </label>
             <input
@@ -459,13 +459,13 @@ export default function SellerRegisterPage() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Masalan: Sergeli avtobozori, 4-qator 18-do‘kon"
-              className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+              className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#007AFF] focus:outline-hidden"
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B]">
               Do‘kon geolokatsiyasi (Xaritadan tanlang)
             </label>
             <LocationPickerMap
@@ -482,10 +482,10 @@ export default function SellerRegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1">
             Ixtisoslashgan avtomobil brendlari *
           </label>
-          <p className="text-[11px] text-zinc-500 mb-2.5">
+          <p className="text-[11px] text-[#86868B] mb-2.5">
             Qaysi mashinalarning detallarini sotasiz? (Xaridor so‘rovlari aynan shunga qarab yuboriladi)
           </p>
           <div className="flex flex-wrap gap-2">
@@ -496,10 +496,10 @@ export default function SellerRegisterPage() {
                   type="button"
                   key={brand}
                   onClick={() => toggleBrand(brand)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                     isSelected
-                      ? 'border border-teal-400/50 bg-teal-400/15 text-teal-300'
-                      : 'border border-white/[0.08] bg-[#18181b] text-zinc-400 hover:text-zinc-200'
+                      ? 'border border-blue-500/50 bg-[#007AFF]/15 text-blue-600'
+                      : 'border border-[#E5E5EA] bg-[#F5F5F7] text-[#86868B] hover:text-[#1D1D1F]'
                   }`}
                 >
                   {brand}
@@ -510,7 +510,7 @@ export default function SellerRegisterPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+          <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B] mb-1.5">
             Qo‘shimcha izoh yoki do‘koningiz haqida ma’lumot (ixtiyoriy)
           </label>
           <textarea
@@ -518,20 +518,20 @@ export default function SellerRegisterPage() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Masalan: Faqat original GM detallar va yangi motor qismlari bilan ishlaymiz..."
-            className="w-full rounded-xl border border-white/[0.1] bg-[#18181b] px-4 py-2.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400 focus:outline-hidden"
+            className="w-full rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-4 py-2.5 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#007AFF] focus:outline-hidden"
           />
         </div>
 
         {/* Shartlar bilan tanishish roziligi */}
-        <div className="rounded-2xl border border-white/[0.06] bg-[#18181b] p-4 text-xs">
+        <div className="rounded-lg border border-[#E5E5EA] bg-[#F5F5F7] p-4 text-xs">
           <label className="flex items-start gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={agreedToTerms}
               onChange={(e) => setAgreedToTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded-sm border-zinc-700 bg-zinc-900 text-teal-400 focus:ring-0"
+              className="mt-0.5 h-4 w-4 rounded-sm border-zinc-700 bg-zinc-900 text-blue-500 focus:ring-0"
             />
-            <span className="text-zinc-300 leading-relaxed text-[11px]">
+            <span className="text-[#86868B] leading-relaxed text-[11px]">
               Men AvtoPoisk platformasi sotuvchilik nizomi, haqiqiy narx va sifat kafolati qoidalarini to‘liq qabul qilaman hamda ma’lumotlarim moderator tomonidan tekshirilishiga roziman.
             </span>
           </label>
@@ -540,7 +540,7 @@ export default function SellerRegisterPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-400 py-3.5 text-xs font-bold text-zinc-950 transition-all hover:bg-teal-300 active:scale-98 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-[#007AFF] py-3.5 text-xs font-bold text-white transition-all hover:bg-[#0062CC] active:scale-98 disabled:opacity-50"
         >
           {isSubmitting ? (
             <span>Ariza yuborilmoqda...</span>

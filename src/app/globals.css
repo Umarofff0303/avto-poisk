@@ -1,22 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: light;
-  --background: #f4f5f7;
+  --background: #F5F5F7;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --foreground: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --border-hover: #cbd5e1;
-  --accent: #ea580c;
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Space Grotesk", var(--font-sans);
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --foreground: #1D1D1F;
+  --muted: #86868B;
+  --border: #E5E5EA;
+  --border-hover: #D1D1D6;
+  --accent: #007AFF;
+  --success: #34C759;
+  --danger: #FF3B30;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 * {
@@ -38,7 +38,7 @@ body {
 
 ::selection {
   color: #ffffff;
-  background: #c2410c;
+  background: #0062CC;
 }
 
 input,
@@ -52,7 +52,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #ea580c;
+  outline: 2px solid #007AFF;
   outline-offset: 2px;
 }
 
@@ -94,7 +94,7 @@ textarea:focus-visible {
 }
 
 .precision-input:focus {
-  border-color: #ea580c;
+  border-color: #007AFF;
   outline: none;
 }
 
@@ -178,7 +178,7 @@ textarea:focus-visible {
   height: 40px;
   padding-inline: 12px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--foreground);
   font-size: 14px;

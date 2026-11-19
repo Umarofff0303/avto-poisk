@@ -29,7 +29,7 @@ interface CarSelectorProps {
 
 type Mode = 'model' | 'vin';
 const modes: Mode[] = ['model', 'vin'];
-const fieldClass = 'h-11 w-full min-w-0 appearance-none rounded border border-[#E2E8F0] bg-white pl-2.5 pr-6 text-sm text-slate-900 hover:border-[#CBD5E1] disabled:cursor-not-allowed disabled:bg-white disabled:text-slate-500';
+const fieldClass = 'h-11 w-full min-w-0 appearance-none rounded border border-[#E5E5EA] bg-white pl-2.5 pr-6 text-sm text-slate-900 hover:border-[#D1D1D6] disabled:cursor-not-allowed disabled:bg-white disabled:text-slate-500';
 
 function VehicleField({ label, children, showLabel = false }: { label: string; children: ReactNode; showLabel?: boolean }) {
   return <label className="min-w-0">
@@ -126,7 +126,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
     setMessage('');
   }
 
-  return <div className={`min-w-0 ${sidebar && garage ? 'rounded-md bg-[#0F172A] p-3 text-white' : ''} ${className}`}>
+  return <div className={`min-w-0 ${sidebar && garage ? 'rounded-md bg-[#1D1D1F] p-3 text-white' : ''} ${className}`}>
     <div className={`flex min-h-6 flex-wrap items-center justify-between gap-x-2 ${sidebar ? 'mb-3 gap-y-3' : 'mb-2 gap-y-1'}`}>
       {garage && <h2 className="flex items-center gap-2 text-sm font-semibold"><CarFront size={17} aria-hidden="true" />Avtomobil tanlash</h2>}
       <div role="tablist" aria-label="Avtomobilni tanlash usuli" className={`inline-flex items-center gap-0.5 rounded p-0.5 ${garage ? 'bg-slate-800' : 'bg-slate-100'}`}>
@@ -169,8 +169,8 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
           autoCapitalize="characters" autoComplete="off" spellCheck={false}
           onChange={event => { setVin(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setMessage(''); if (car) update(null); }}
           onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (!loading && !error) findVin(); } }}
-          placeholder="XWB… (17 belgi)" className={`h-11 min-w-0 rounded border border-[#E2E8F0] bg-white px-3 font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-500 ${sidebar ? 'w-full' : 'flex-1'}`} />
-        <button type="button" disabled={loading || error} onClick={findVin} className={`shrink-0 rounded px-2.5 text-xs disabled:opacity-60 ${sidebar ? 'h-10 w-full bg-primary font-bold text-white hover:bg-[#C2410C]' : 'border border-[#E2E8F0] bg-white font-semibold text-slate-900 hover:border-[#CBD5E1]'}`}>Aniqlash</button>
+          placeholder="XWB… (17 belgi)" className={`h-11 min-w-0 rounded border border-[#E5E5EA] bg-white px-3 font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-500 ${sidebar ? 'w-full' : 'flex-1'}`} />
+        <button type="button" disabled={loading || error} onClick={findVin} className={`shrink-0 rounded px-2.5 text-xs disabled:opacity-60 ${sidebar ? 'h-10 w-full bg-primary font-bold text-white hover:bg-[#0062CC]' : 'border border-[#E5E5EA] bg-white font-semibold text-slate-900 hover:border-[#D1D1D6]'}`}>Aniqlash</button>
       </div>}
       {action}
     </div>
