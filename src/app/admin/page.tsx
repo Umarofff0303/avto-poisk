@@ -124,6 +124,8 @@ export default function SuperAdminPage() {
   const authStatus = sessionResult?.status || 'loading';
 
   const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG' | 'ANALYTICS'>('MONETIZATION');
+  const [adminLoading, setAdminLoading] = useState(true);
+  const [adminLoadError, setAdminLoadError] = useState<string | null>(null);
 
   // Unmatched queries analytics state
   const [unmatchedQueries, setUnmatchedQueries] = useState<Array<{ query: string; count: number; lastSearched: string }>>([]);
@@ -187,6 +189,8 @@ export default function SuperAdminPage() {
 
   // Load Admin Data
   const loadAdminData = async () => {
+    setAdminLoading(true);
+    setAdminLoadError(null);
     try {
       const [cfgRes, topRes, listRes, sellerRes, appRes, analyticsRes] = await Promise.all([
         fetch('/api/admin/config'),
@@ -196,6 +200,9 @@ export default function SuperAdminPage() {
         fetch('/api/admin/applications'),
         fetch('/api/admin/unmatched-queries').catch(() => null),
       ]);
+
+      const failedResponse = [cfgRes, topRes, listRes, sellerRes, appRes].find((response) => !response.ok);
+      if (failedResponse) throw new Error(`Admin ma’lumotlarini yuklab bo‘lmadi (${failedResponse.status}).`);
 
       if (cfgRes.ok) {
         const cfgData = await cfgRes.json();
@@ -224,6 +231,9 @@ export default function SuperAdminPage() {
       }
     } catch (err) {
       console.error('Failed to load admin data:', err);
+      setAdminLoadError(err instanceof Error ? err.message : 'Admin ma’lumotlarini yuklashda xatolik yuz berdi.');
+    } finally {
+      setAdminLoading(false);
     }
   };
 
@@ -500,107 +510,31 @@ export default function SuperAdminPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-6">
-        {/* Navigation Tabs */}
-        <div className="mb-6 flex space-x-2 border-b border-slate-200 pb-2 dark:border-[#E5E5EA]">
-          <button
-            type="button"
-            onClick={() => setActiveTab('MONETIZATION')}
-            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'MONETIZATION'
-                ? 'bg-[#007AFF] text-white'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <Coins className="h-4 w-4" />
-            <span>Monetizatsiya & Valyuta</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('TOPUPS')}
-            className={`relative inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'TOPUPS'
-                ? 'bg-[#007AFF] text-white'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <Receipt className="h-4 w-4" />
-            <span>To‘lovlarni tasdiqlash</span>
-            {pendingTopUps.length > 0 && (
-              <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] text-white">
-                {pendingTopUps.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('APPLICATIONS')}
-            className={`relative inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'APPLICATIONS'
-                ? 'bg-amber-400 text-zinc-950 shadow-sm'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <Building2 className="h-4 w-4" />
-            <span>Do‘kon Arizalari (Leads)</span>
-            {pendingApplicationsCount > 0 ? (
-              <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-white animate-pulse">
-                {pendingApplicationsCount} ta yangi
-              </span>
-            ) : (
-              <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
-                {applications.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('SELLERS')}
-            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'SELLERS'
-                ? 'bg-[#007AFF] text-white'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            <span>Sotuvchilar & Shartnomalar</span>
-            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
-              {sellers.filter((s) => s.role === 'SELLER').length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('CATALOG')}
-            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'CATALOG'
-                ? 'bg-[#007AFF] text-white'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <Car className="h-4 w-4" />
-            <span>Avto Katalog & Moderatsiya</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('ANALYTICS')}
-            className={`inline-flex items-center space-x-2 rounded-md px-4 py-2.5 text-xs font-bold transition-all ${
-              activeTab === 'ANALYTICS'
-                ? 'bg-[#007AFF] text-white'
-                : 'text-[#1D1D1F] hover:bg-slate-100 dark:text-[#86868B] dark:hover:bg-slate-100'
-            }`}
-          >
-            <BarChart3 className="h-4 w-4" />
-            <span>Bozor Talabi (Top Qidiruvlar)</span>
-            <span className="rounded-full bg-slate-200 px-1.5 py-0.2 text-[10px] text-[#1D1D1F] dark:bg-slate-200 dark:text-[#86868B]">
-              {unmatchedQueries.length}
-            </span>
-          </button>
-        </div>
-
+        {adminLoadError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded border border-rose-200 bg-white p-4 text-sm"><span>{adminLoadError}</span><button type="button" onClick={loadAdminData} className="rounded border border-slate-200 px-3 py-2 text-xs font-semibold">Qayta yuklash</button></div>}
+        {adminLoading && <div role="status" className="mb-5 rounded border border-slate-200 bg-white p-4 text-sm text-[#86868B]">Admin ma’lumotlari yuklanmoqda…</div>}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-7">
+        <aside aria-label="Admin navigatsiyasi" className="h-fit rounded-lg border border-slate-200 bg-white p-3 dark:border-[#E5E5EA] lg:sticky lg:top-24">
+          <div className="mb-3 hidden border-b border-slate-100 px-2 pb-3 dark:border-[#E5E5EA] lg:block"><p className="text-[11px] font-semibold uppercase tracking-wide text-[#86868B]">AvtoPoisk</p><h2 className="mt-1 text-base font-bold text-slate-900">Admin boshqaruvi</h2></div>
+          <nav aria-label="Boshqaruv bo‘limlari" className="flex gap-1 overflow-x-auto lg:flex-col">
+            {([
+              ['MONETIZATION', 'SystemConfig', Settings, ''],
+              ['TOPUPS', 'To‘lovlar', Receipt, pendingTopUps.length ? String(pendingTopUps.length) : ''],
+              ['APPLICATIONS', 'Sotuvchi arizalari', Building2, pendingApplicationsCount ? String(pendingApplicationsCount) : String(applications.length)],
+              ['SELLERS', 'Sotuvchilar', Users, String(sellers.filter((s) => s.role === 'SELLER').length)],
+              ['CATALOG', 'E’lonlar moderatsiyasi', Car, String(pendingListings.length)],
+              ['ANALYTICS', 'Bozor tahlili', BarChart3, String(unmatchedQueries.length)],
+            ] as const).map(([tab, label, Icon, badge]) => <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined} onClick={() => setActiveTab(tab)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold transition-colors lg:w-full ${activeTab === tab ? 'bg-blue-50 text-[#0062CC]' : 'text-[#1D1D1F] hover:bg-slate-50'}`}><Icon className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap lg:flex-1">{label}</span>{badge && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] tabular-nums">{badge}</span>}</button>)}
+          </nav>
+        </aside>
+        <div className="min-w-0 space-y-6">
+        {activeTab === 'CATALOG' && <section aria-label="Moderatsiya ko‘rsatkichlari" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            ['Moderatsiya navbatida', pendingListings.length],
+            ['Sotuvchi arizalari', pendingApplicationsCount],
+            ['Faol sotuvchilar', sellers.filter((seller) => seller.role === 'SELLER').length],
+            ['Kutilayotgan to‘lovlar', pendingTopUps.length],
+          ].map(([label, value]) => <div key={label} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"><p className="text-xs text-[#86868B]">{label}</p><p className="mt-1 font-mono text-2xl font-bold tabular-nums">{value}</p></div>)}
+        </section>}
         {/* 1. MONETIZATION & CURRENCY TAB */}
         {activeTab === 'MONETIZATION' && (
           <form
@@ -1810,7 +1744,9 @@ export default function SuperAdminPage() {
           </div>
         </div>
       )}
-    </div>
+        </div>
+        </div>
+      </div>
   );
 }
 

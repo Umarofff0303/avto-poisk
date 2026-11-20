@@ -50,6 +50,7 @@ export interface StoreMapItem {
   yandexUrl?: string;
   yandexRouteUrl?: string;
   googleUrl?: string;
+  coordinateSource?: 'seller_pin' | 'shared_map_link' | 'market_estimate';
 }
 
 export interface CatalogMapViewProps {
@@ -71,9 +72,29 @@ export function CatalogMapView({
   const [activeTab, setActiveTab] = useState<'stores' | 'listings'>('stores');
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [mapStores, setMapStores] = useState<StoreMapItem[] | null>(null);
+  const [selectedStoreInventory, setSelectedStoreInventory] = useState<StoreMapItem['listings'] | null>(null);
 
-  // Group listings by physical store / seller
-  const stores: StoreMapItem[] = useMemo(() => {
+  // Load store pins and inventory from the same database-backed map API used by store details.
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ limit: '100' });
+    if (query?.trim()) params.set('q', query.trim());
+    if (selectedRegion) params.set('region', selectedRegion);
+    if (category && category !== 'all') params.set('category', category);
+    if (userCoords) { params.set('lat', String(userCoords.lat)); params.set('lng', String(userCoords.lng)); }
+    fetch(`/api/map?${params}`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Map data unavailable');
+        const data = await response.json();
+        if (!controller.signal.aborted) setMapStores(Array.isArray(data.stores) ? data.stores : []);
+      })
+      .catch(() => { if (!controller.signal.aborted) setMapStores(null); });
+    return () => controller.abort();
+  }, [query, selectedRegion, category, userCoords]);
+
+  // Build a local fallback while the authoritative map query loads or is unavailable.
+  const localStores: StoreMapItem[] = useMemo(() => {
     const map = new Map<string, StoreMapItem>();
 
     for (const item of listings) {
@@ -110,6 +131,7 @@ export function CatalogMapView({
           addressNote: item.addressNote || null,
           latitude: lat,
           longitude: lng,
+          coordinateSource: item.latitude != null && item.longitude != null ? 'seller_pin' : 'market_estimate',
           distanceKm: item.distanceKm,
           isVerified: item.isVerified,
           rating: 5.0,
@@ -139,10 +161,21 @@ export function CatalogMapView({
     }
     return list;
   }, [listings, userCoords]);
+  const stores = mapStores ?? localStores;
+
+  useEffect(() => {
+    if (!selectedStoreId) { setSelectedStoreInventory(null); return; }
+    const controller = new AbortController();
+    fetch(`/api/map/stores/${encodeURIComponent(selectedStoreId)}`, { signal: controller.signal })
+      .then(async response => { if (!response.ok) throw new Error('Store details unavailable'); return response.json(); })
+      .then(data => { if (!controller.signal.aborted) setSelectedStoreInventory(Array.isArray(data.listings) ? data.listings : null); })
+      .catch(() => { if (!controller.signal.aborted) setSelectedStoreInventory(null); });
+    return () => controller.abort();
+  }, [selectedStoreId]);
 
   // Set default selected store or listing
   useEffect(() => {
-    if (stores.length > 0 && !selectedStoreId) {
+    if (stores.length > 0 && (!selectedStoreId || !stores.some(store => store.sellerId === selectedStoreId))) {
       setSelectedStoreId(stores[0].sellerId);
     }
     if (listings.length > 0 && !selectedListingId) {
@@ -198,8 +231,9 @@ export function CatalogMapView({
 
   // Calculate focal coordinates
   const activeStore = useMemo(() => {
-    return stores.find((s) => s.sellerId === selectedStoreId) || stores[0] || null;
-  }, [stores, selectedStoreId]);
+    const store = stores.find((s) => s.sellerId === selectedStoreId) || stores[0] || null;
+    return store && selectedStoreInventory ? { ...store, listings: selectedStoreInventory, listingsCount: selectedStoreInventory.length } : store;
+  }, [stores, selectedStoreId, selectedStoreInventory]);
 
   const activeListing = useMemo(() => {
     return listings.find((l) => l.id === selectedListingId) || listings[0] || null;
@@ -320,6 +354,7 @@ export function CatalogMapView({
                             {store.marketRow && ` · ${store.marketRow}`}
                             {store.shopNumber && ` · ${store.shopNumber}`}
                           </p>
+                          <p className="mt-0.5 text-[10px] text-[#86868B]">{store.coordinateSource === 'market_estimate' ? 'Bozor hududi taxmini' : store.coordinateSource === 'shared_map_link' ? 'Sotuvchi xarita havolasi' : 'Sotuvchi kiritgan pin'}</p>
                           {store.addressNote && (
                             <p className="mt-0.5 text-[10px] text-[#86868B] italic">
                               Mo‘ljal: {store.addressNote}

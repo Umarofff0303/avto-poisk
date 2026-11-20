@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { meiliClient, LISTINGS_INDEX_NAME, isMeiliSearchHealthy, type ListingSearchDoc } from '@/lib/meilisearch';
 import { prisma } from '@/lib/prisma';
 import { normalizeSearchText } from '@/lib/transliteration';
+import { buildCatalogDatabaseWhere, queryCatalogDatabase } from '@/lib/catalog-search-service';
 import { getRedisClient } from '@/lib/redis';
 import { getCatalogCategoryAliases } from '@/lib/catalog';
 import { listingInclude, serializeListing } from '@/lib/listing-data';
@@ -89,23 +90,22 @@ export async function GET(req: NextRequest) {
           sort: [sort === 'newest' ? 'createdAt:desc' : `${priceField}:${sort === 'price_asc' ? 'asc' : 'desc'}`],
         });
         // Hydrate seller location, delivery and current stock/price from the authoritative record.
-        const records = await prisma.listing.findMany({ where: { ...where, id: { in: result.hits.map(hit => hit.id) } }, include: listingInclude });
+        const authoritativeWhere = buildCatalogDatabaseWhere(q, where);
+        const records = await prisma.listing.findMany({ where: { ...authoritativeWhere, id: { in: result.hits.map(hit => hit.id) } }, include: listingInclude });
         const byId = new Map(records.map(item => [item.id, serializeListing(item, userCoords)]));
         const hits = result.hits.flatMap(hit => { const current = byId.get(hit.id); return current ? [current] : []; });
         if (hits.length) return respond(hits, Math.max(hits.length, (result.estimatedTotalHits ?? hits.length) - (result.hits.length - hits.length)), 'meilisearch');
         // Empty or stale indexes must not hide real listings: continue with DB search.
       } catch { /* Any index setting or service failure falls back to Prisma. */ }
     }
-    if (q) where.OR = [
-      { title: { contains: q, mode: 'insensitive' } }, { title: { contains: query, mode: 'insensitive' } },
-      { normalizedTitle: { contains: query, mode: 'insensitive' } }, { oemNumber: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-    ];
     const orderBy: Prisma.ListingOrderByWithRelationInput[] = [sort === 'newest' ? { createdAt: 'desc' } : { [priceField]: sort === 'price_asc' ? 'asc' : 'desc' }, { id: 'asc' }];
-    const [total, items] = await Promise.all([
-      prisma.listing.count({ where }),
-      prisma.listing.findMany({ where, include: listingInclude, orderBy, take: limit, skip: offset }),
-    ]);
+    const { total, records: items } = await queryCatalogDatabase({
+      query: q,
+      filters: where,
+      orderBy,
+      take: limit,
+      skip: offset,
+    });
     if (!total && q) {
       const redis = getRedisClient();
       if (redis) { void redis.lpush('avtopoisk:unmatched_queries', JSON.stringify({ q, time: Date.now() })).catch(() => {}); void redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {}); }

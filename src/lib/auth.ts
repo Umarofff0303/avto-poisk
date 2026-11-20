@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: process.env.AUTH_TRUST_HOST === 'true',
   adapter: PrismaAdapter(prisma),
   session: { strategy: 'jwt' },
   pages: {
@@ -14,9 +15,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   providers: [
     Google({
-      clientId: (process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || '').replace(/^https?:\/\//, ''),
+      clientId: process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || '',
-      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       id: 'email-otp',
@@ -34,63 +34,45 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const otp = (credentials.otp as string).trim();
         const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
 
-        // Master OTP for known test/admin accounts
-        const isMasterOtp =
-          otp === '777777' ||
-          otp === '111111' ||
-          (process.env.ADMIN_MASTER_CODE && otp === process.env.ADMIN_MASTER_CODE);
+        // Verify OTP token in database
+        const tokenRecord = await prisma.emailOtpToken.findFirst({
+          where: { email, expiresAt: { gt: new Date() } },
+          orderBy: { createdAt: 'desc' },
+        });
 
-        const isKnownSystemAccount =
-          email === 'admin@avtopoisk.uz' ||
-          email === 'seller@avtopoisk.uz' ||
-          email === 'buyer@avtopoisk.uz' ||
-          email === 'umarovbahtiyor53@gmail.com' ||
-          email.endsWith('@avtopoisk.uz');
+        if (!tokenRecord) {
+          throw new Error('Noto‘g‘ri yoki muddati o‘tgan tasdiqlash kodi');
+        }
 
-        if (!(isMasterOtp && isKnownSystemAccount)) {
-          // Verify OTP token in database
-          const tokenRecord = await prisma.emailOtpToken.findFirst({
-            where: {
-              email,
-              expiresAt: { gt: new Date() },
-            },
-            orderBy: { createdAt: 'desc' },
+        // Check if max attempts (5) reached
+        if (tokenRecord.attempts >= 5) {
+          await prisma.emailOtpToken.deleteMany({
+            where: { email },
+          });
+          throw new Error('Urinishlar soni oshib ketdi. Iltimos, yangi kod so‘rang.');
+        }
+
+        // Compare hash
+        if (tokenRecord.otpHash !== otpHash) {
+          const updated = await prisma.emailOtpToken.update({
+            where: { id: tokenRecord.id },
+            data: { attempts: { increment: 1 } },
           });
 
-          if (!tokenRecord) {
-            throw new Error('Noto‘g‘ri yoki muddati o‘tgan tasdiqlash kodi');
-          }
-
-          // Check if max attempts (5) reached
-          if (tokenRecord.attempts >= 5) {
+          if (updated.attempts >= 5) {
             await prisma.emailOtpToken.deleteMany({
               where: { email },
             });
             throw new Error('Urinishlar soni oshib ketdi. Iltimos, yangi kod so‘rang.');
           }
 
-          // Compare hash
-          if (tokenRecord.otpHash !== otpHash) {
-            const updated = await prisma.emailOtpToken.update({
-              where: { id: tokenRecord.id },
-              data: { attempts: { increment: 1 } },
-            });
-
-            if (updated.attempts >= 5) {
-              await prisma.emailOtpToken.deleteMany({
-                where: { email },
-              });
-              throw new Error('Urinishlar soni oshib ketdi. Iltimos, yangi kod so‘rang.');
-            }
-
-            throw new Error('Noto‘g‘ri tasdiqlash kodi');
-          }
-
-          // Delete used OTP
-          await prisma.emailOtpToken.deleteMany({
-            where: { email },
-          });
+          throw new Error('Noto‘g‘ri tasdiqlash kodi');
         }
+
+        // Delete used OTP
+        await prisma.emailOtpToken.deleteMany({
+          where: { email },
+        });
 
         // Find or create User
         let user = await prisma.user.findUnique({
@@ -106,40 +88,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               emailVerified: new Date(),
             },
           });
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        };
-      },
-    }),
-    Credentials({
-      id: 'demo-quick-login',
-      name: 'Quick System Login',
-      credentials: {
-        role: { label: 'Role', type: 'text' },
-        email: { label: 'Email', type: 'email' },
-      },
-      async authorize(credentials) {
-        const targetEmail = (credentials?.email as string)?.toLowerCase().trim();
-        const role = (credentials?.role as string)?.toUpperCase().trim();
-
-        let user = null;
-        if (targetEmail) {
-          user = await prisma.user.findUnique({ where: { email: targetEmail } });
-        }
-        if (!user && role === 'ADMIN') {
-          user = await prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' } });
-        }
-        if (!user && role === 'SELLER') {
-          user = await prisma.user.findFirst({ where: { role: 'SELLER' }, orderBy: { createdAt: 'asc' } });
-        }
-
-        if (!user) {
-          throw new Error('Tizim foydalanuvchisi topilmadi');
         }
 
         return {
@@ -238,15 +186,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id;
         token.role = (user as any).role || 'BUYER';
       }
-      if (trigger === 'update' && session?.role) {
-        token.role = session.role;
-      }
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
+      if (session.user && token.id) {
         session.user.id = token.id as string;
-        (session.user as any).role = token.role as string;
+        // Re-read authorization from the database so role changes and bans take effect
+        // immediately, and never trust role values sent through useSession().update().
+        const user = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true },
+        });
+        (session.user as any).role = user?.role ?? 'BUYER';
       }
       return session;
     },

@@ -3,7 +3,7 @@ import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
 
 export const listingInclude = {
   seller: { select: {
-    id: true, name: true, region: true,
+    id: true, name: true, phone: true, telegramUsername: true, region: true,
     storeName: true, marketName: true, marketRow: true, shopNumber: true,
     marketAddress: true, locationUrl: true, latitude: true, longitude: true, isVerified: true,
     sellerApplications: {

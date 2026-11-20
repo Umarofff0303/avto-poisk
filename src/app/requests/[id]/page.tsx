@@ -55,6 +55,7 @@ export default function LivePartRequestPage({
   const [requestData, setRequestData] = useState<RequestDetails | null>(null);
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmittingOffer, setIsSubmittingOffer] = useState(false);
 
   // Seller offer form states
@@ -75,13 +76,13 @@ export default function LivePartRequestPage({
     async function fetchRequest() {
       try {
         const res = await fetch(`/api/requests/${requestId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setRequestData(data);
-          setOffers(data.offers || []);
-        }
+        if (!res.ok) throw new Error('So‘rov ma’lumotlarini yuklab bo‘lmadi.');
+        const data = await res.json();
+        setRequestData(data);
+        setOffers(data.offers || []);
       } catch (err) {
         console.error('Failed to load request:', err);
+        setLoadError(err instanceof Error ? err.message : 'So‘rovni yuklashda xatolik yuz berdi.');
       } finally {
         setIsLoading(false);
       }
@@ -216,6 +217,10 @@ export default function LivePartRequestPage({
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
       </div>
     );
+  }
+
+  if (!requestData && loadError) {
+    return <div className="mx-auto max-w-2xl px-4 py-16 text-center" role="alert"><AlertCircle className="mx-auto h-12 w-12 text-slate-400" /><h2 className="mt-3 text-lg font-bold">So‘rovni yuklab bo‘lmadi</h2><p className="mt-1 text-sm text-slate-500">{loadError}</p><button type="button" onClick={() => { setIsLoading(true); setLoadError(null); fetch(`/api/requests/${requestId}`).then(async (res) => { if (!res.ok) throw new Error('So‘rov ma’lumotlarini yuklab bo‘lmadi.'); const data = await res.json(); setRequestData(data); setOffers(data.offers || []); }).catch((err) => setLoadError(err instanceof Error ? err.message : 'Xatolik')).finally(() => setIsLoading(false)); }} className="mt-4 rounded border border-slate-300 px-4 py-2 text-sm font-semibold">Qayta urinish</button></div>;
   }
 
   if (!requestData) {
@@ -431,17 +436,17 @@ export default function LivePartRequestPage({
         </div>
 
         {offers.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-3">
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className={`flex flex-col justify-between rounded-lg border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 ${
+                className={`flex flex-col justify-between rounded-lg border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 md:flex-row md:items-center md:gap-6 ${
                   offer.isAccepted
                     ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/10 dark:border-emerald-500'
                     : 'border-slate-200 hover:border-blue-600 dark:border-slate-800'
                 }`}
               >
-                <div>
+                <div className="min-w-0 flex-1">
                   {offer.isAccepted && (
                     <div className="mb-3 inline-flex items-center space-x-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -498,7 +503,7 @@ export default function LivePartRequestPage({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-3 w-full space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800 md:mt-0 md:max-w-sm md:border-0 md:pt-0">
                   {/* Accept offer button (available only to request owner when open) */}
                   {(requestData.isOwner || requestData.isAdmin) && requestData.status === 'OPEN' && !offer.isAccepted && (
                     <button

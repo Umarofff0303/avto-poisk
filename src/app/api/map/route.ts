@@ -4,12 +4,13 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import {
   calculateDistanceKm,
+  parseCoordinatesFromInput,
   getMapNavigationUrls,
   formatStoreLocation,
   REGION_COORDINATES,
 } from '@/lib/geo-map';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
-import { normalizeSearchText } from '@/lib/transliteration';
+import { buildCatalogSearchWhere } from '@/lib/catalog-search-query';
 
 const MapQuerySchema = z.object({
   q: z.string().trim().max(200).default(''),
@@ -89,14 +90,8 @@ export async function GET(req: NextRequest) {
 
     // Keyword search
     if (q) {
-      const normalized = normalizeSearchText(q);
-      where.OR = [
-        { title: { contains: q, mode: 'insensitive' } },
-        { title: { contains: normalized, mode: 'insensitive' } },
-        { normalizedTitle: { contains: normalized, mode: 'insensitive' } },
-        { oemNumber: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
-      ];
+      const queryWhere = buildCatalogSearchWhere(q);
+      where.AND = Array.isArray(queryWhere.AND) ? queryWhere.AND : [];
     }
 
     // Regional filter
@@ -154,16 +149,24 @@ export async function GET(req: NextRequest) {
 
     for (const item of listingsRaw) {
       const seller = item.seller;
-      let lat = seller.latitude ? Number(seller.latitude) : null;
-      let lng = seller.longitude ? Number(seller.longitude) : null;
+      let lat = seller.latitude != null ? Number(seller.latitude) : null;
+      let lng = seller.longitude != null ? Number(seller.longitude) : null;
+      let coordinateSource: 'seller_pin' | 'shared_map_link' | 'market_estimate' =
+        lat !== null && lng !== null ? 'seller_pin' : 'market_estimate';
 
-      // Fallback coordinates if exact GPS is unset
+      // Respect exact coordinates embedded in a seller-provided Google/Yandex map URL.
       if (lat === null || lng === null) {
-        const fb = getFallbackCoordinates(
-          seller.marketName || seller.marketAddress || seller.region
-        );
-        lat = fb.lat;
-        lng = fb.lng;
+        const linked = parseCoordinatesFromInput(seller.locationUrl, null);
+        if (linked && ['direct', 'google_url', 'yandex_url'].includes(linked.source)) {
+          lat = linked.lat;
+          lng = linked.lng;
+          coordinateSource = 'shared_map_link';
+        } else {
+          const fb = getFallbackCoordinates(seller.marketName || seller.marketAddress || seller.region);
+          lat = fb.lat;
+          lng = fb.lng;
+          coordinateSource = 'market_estimate';
+        }
       }
 
       // Filter by bounding box if zooming/panning
@@ -215,6 +218,7 @@ export async function GET(req: NextRequest) {
         addressNote: seller.addressNote || null,
         latitude: lat,
         longitude: lng,
+        coordinateSource,
         distanceKm,
         carBrands: Array.from(
           new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))
@@ -260,6 +264,7 @@ export async function GET(req: NextRequest) {
           locationUrl: seller.locationUrl,
           latitude: lat,
           longitude: lng,
+          coordinateSource,
           distanceKm,
           isVerified: seller.isVerified,
           rating: avgRating,

@@ -2,9 +2,16 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { checkMemoryRateLimit, isScraperUserAgent } from '@/lib/bot-protection';
+import { isAllowedAuthHost } from '@/lib/auth-host';
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith('/api/auth') && process.env.AUTH_TRUST_HOST === 'true') {
+    const configuredOrigins = [process.env.AUTH_URL, process.env.APP_URL, process.env.NEXT_PUBLIC_APP_URL, process.env.NEXTAUTH_URL];
+    if (!isAllowedAuthHost(req.headers, configuredOrigins)) {
+      return NextResponse.json({ error: 'UNTRUSTED_HOST' }, { status: 400 });
+    }
+  }
   const userAgent = req.headers.get('user-agent') || '';
   const forwardedFor = req.headers.get('x-forwarded-for');
   const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';

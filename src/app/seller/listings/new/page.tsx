@@ -208,7 +208,7 @@ export default function NewListingPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
           Yangi e‘lon joylashtirish
@@ -256,7 +256,8 @@ export default function NewListingPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
+        <div className="space-y-6">
         {/* Title */}
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -400,6 +401,9 @@ export default function NewListingPage() {
             ))}
           </div>
         </div>
+        </div>
+
+        <div className="space-y-6">
 
         {/* Images with Client-Side WebP Compression */}
         <div>
@@ -446,6 +450,7 @@ export default function NewListingPage() {
         >
           {isSubmitting ? 'Joylashtirilmoqda...' : 'E‘lonni joylashtirish'}
         </button>
+        </div>
       </form>
     </div>
   );

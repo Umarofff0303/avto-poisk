@@ -247,7 +247,7 @@ export default function BuyerHomePage() {
           <h1 id="catalog-search-title" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight"><Search size={20} className="text-primary" aria-hidden="true" />Ehtiyot qismlar katalogi</h1>
           <Link href="/garage" prefetch={false} className="inline-flex h-9 items-center gap-2 rounded border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:border-blue-300 hover:bg-blue-100"><Cuboid size={16} aria-hidden="true" />3D garaj</Link>
         </div>
-        <CatalogSearch />
+        <div className="md:hidden"><CatalogSearch /></div>
 
         {/* Quick Region & Proximity Location Bar */}
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">

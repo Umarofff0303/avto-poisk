@@ -404,6 +404,15 @@ export default function SellerListingsPage() {
         </div>
       </div>
 
+      <section aria-label="E’lonlar bo‘yicha ko‘rsatkichlar" className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[
+          ['Jami e’lonlar', total],
+          ['Faol', listings.filter((item) => item.status === 'ACTIVE').length],
+          ['Qoralama', listings.filter((item) => item.status === 'DRAFT').length],
+          ['Sahifadagi natija', listings.length],
+        ].map(([label, value]) => <div key={label} className="rounded border border-gray-300 bg-white p-4"><p className="text-xs text-gray-500">{label}</p><p className="mt-1 font-mono text-2xl font-semibold tabular-nums">{value}</p></div>)}
+      </section>
+
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex h-10 min-w-52 flex-1 items-center rounded border border-gray-300 bg-white px-3">
           <Search size={16} className="text-gray-400" />

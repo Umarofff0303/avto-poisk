@@ -9,6 +9,7 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     listing: {
       findMany: vi.fn(),
+      count: vi.fn(),
     },
     user: {
       findUnique: vi.fn(),
@@ -43,6 +44,7 @@ import { prisma } from '@/lib/prisma';
 describe('Telegram Bot Interactive Search & Location Experience', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (prisma.listing.count as any).mockResolvedValue(0);
   });
 
   describe('1. Reply Keyboard & Command Capabilities', () => {

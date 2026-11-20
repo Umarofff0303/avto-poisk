@@ -1,5 +1,6 @@
 import { Bot, InlineKeyboard, Keyboard } from 'grammy';
 import { prisma } from '@/lib/prisma';
+import { queryCatalogDatabase } from '@/lib/catalog-search-service';
 import { getRedisClient } from '@/lib/redis';
 import { parseOfferPrice } from '@/lib/offer-parser';
 import { publishRealtimeEvent } from '@/lib/realtime';
@@ -19,6 +20,163 @@ export const isBotConfigured = Boolean(botToken && botToken.trim() !== '');
 export const bot = new Bot(botToken || 'DUMMY_TOKEN_WHEN_DISABLED');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avtopoisk.uz';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRODUCTION MIDDLEWARE: Duplicate-update protection + Rate limiting
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Middleware 1 — Idempotency guard: drop duplicate Telegram updates (60s TTL) */
+bot.use(async (ctx, next) => {
+  const updateId = ctx.update?.update_id;
+  if (updateId == null) return next();
+
+  const redis = getRedisClient();
+  if (!redis) return next();
+
+  try {
+    if (redis.status === 'wait') await redis.connect().catch(() => {});
+    const key = `tg:upd:${updateId}`;
+    const result = await redis.set(key, '1', 'EX', 60, 'NX');
+    if (result === null) {
+      // Already processed — silently drop
+      return;
+    }
+  } catch {
+    // Redis unavailable — allow through
+  }
+
+  return next();
+});
+
+/** Middleware 2 — Per-user rate limiter: max 15 messages per 10 seconds */
+bot.use(async (ctx, next) => {
+  const telegramId = ctx.from?.id;
+  if (!telegramId) return next();
+
+  const redis = getRedisClient();
+  if (!redis) return next();
+
+  try {
+    if (redis.status === 'wait') await redis.connect().catch(() => {});
+    const key = `tg:rl:${telegramId}`;
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.expire(key, 10);
+    }
+    if (count > 15) {
+      // Answer callback queries to clear the spinner before replying
+      if (ctx.callbackQuery) {
+        await ctx.answerCallbackQuery({ text: '⏳ Biroz kuting...' }).catch(() => null);
+      } else {
+        await ctx.reply('⏳ Biroz kuting...').catch(() => null);
+      }
+      return;
+    }
+  } catch {
+    // Redis unavailable — allow through
+  }
+
+  return next();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DIALOG STATE MACHINE HELPERS
+// State format: "idle" | "search_results:{query}:{page}:{sort}" | "awaiting_location:{query}"
+// Redis key: tg:state:{telegramId}
+// ─────────────────────────────────────────────────────────────────────────────
+
+type DialogState =
+  | { type: 'idle' }
+  | { type: 'search_results'; query: string; page: number; sort: string }
+  | { type: 'awaiting_location'; query: string };
+
+async function getDialogState(telegramId: number): Promise<DialogState> {
+  const redis = getRedisClient();
+  if (!redis) return { type: 'idle' };
+  try {
+    if (redis.status === 'wait') await redis.connect().catch(() => {});
+    const raw = await redis.get(`tg:state:${telegramId}`);
+    if (!raw || raw === 'idle') return { type: 'idle' };
+    if (raw.startsWith('search_results:')) {
+      const parts = raw.split(':');
+      // parts[0] = "search_results", parts[1] = query, parts[2] = page, parts[3] = sort
+      // Note: query might contain ':', so we join everything except last two
+      const sort = parts[parts.length - 1];
+      const page = Number(parts[parts.length - 2]);
+      const query = parts.slice(1, parts.length - 2).join(':');
+      return { type: 'search_results', query, page: isNaN(page) ? 0 : page, sort };
+    }
+    if (raw.startsWith('awaiting_location:')) {
+      const query = raw.slice('awaiting_location:'.length);
+      return { type: 'awaiting_location', query };
+    }
+  } catch {}
+  return { type: 'idle' };
+}
+
+async function setDialogState(telegramId: number, state: DialogState): Promise<void> {
+  const redis = getRedisClient();
+  if (!redis) return;
+  try {
+    if (redis.status === 'wait') await redis.connect().catch(() => {});
+    const key = `tg:state:${telegramId}`;
+    let value: string;
+    if (state.type === 'idle') {
+      value = 'idle';
+    } else if (state.type === 'search_results') {
+      value = `search_results:${state.query}:${state.page}:${state.sort}`;
+    } else {
+      value = `awaiting_location:${state.query}`;
+    }
+    await redis.set(key, value, 'EX', 3600); // 1 hour TTL
+  } catch {}
+}
+
+async function clearDialogState(telegramId: number): Promise<void> {
+  const redis = getRedisClient();
+  if (!redis) return;
+  try {
+    if (redis.status === 'wait') await redis.connect().catch(() => {});
+    await redis.del(`tg:state:${telegramId}`);
+  } catch {}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAGINATION HELPERS
+// Callback data format: pg:{base64(query)}:{page}:{sort}
+// base64 is used to avoid ':' conflicts in query strings
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PAGE_SIZE = 3;
+
+function encodePaginationQuery(query: string): string {
+  // Truncate to 30 chars before encoding, as per spec
+  const truncated = query.slice(0, 30);
+  return Buffer.from(truncated, 'utf8').toString('base64url');
+}
+
+function decodePaginationQuery(encoded: string): string {
+  try {
+    return Buffer.from(encoded, 'base64url').toString('utf8');
+  } catch {
+    return encoded;
+  }
+}
+
+function buildPaginationKeyboard(query: string, page: number, sort: string, totalFetched: number): InlineKeyboard {
+  const encoded = encodePaginationQuery(query);
+  const keyboard = new InlineKeyboard();
+  const hasNext = totalFetched === PAGE_SIZE + 1; // we fetch PAGE_SIZE+1 to detect more
+
+  if (page > 0) {
+    keyboard.text('⏮ Oldingisi', `pg:${encoded}:${page - 1}:${sort}`);
+  }
+  if (hasNext) {
+    keyboard.text('⏭ Keyingisi', `pg:${encoded}:${page + 1}:${sort}`);
+  }
+
+  return keyboard;
+}
 
 /**
  * Main persistent bottom Reply Keyboard for quick access.
@@ -80,39 +238,8 @@ export async function searchListingsForBot(params: {
   const clean = query.trim();
   if (!clean) return [];
 
-  const items = await prisma.listing.findMany({
-    where: {
-      status: 'ACTIVE',
-      OR: [
-        { title: { contains: clean, mode: 'insensitive' } },
-        { normalizedTitle: { contains: clean, mode: 'insensitive' } },
-        { oemNumber: { contains: clean, mode: 'insensitive' } },
-        { category: { contains: clean, mode: 'insensitive' } },
-        { description: { contains: clean, mode: 'insensitive' } },
-        {
-          compatibleModels: {
-            some: {
-              carModel: {
-                OR: [
-                  { name: { contains: clean, mode: 'insensitive' } },
-                  { brand: { name: { contains: clean, mode: 'insensitive' } } },
-                ],
-              },
-            },
-          },
-        },
-      ],
-    },
-    include: {
-      seller: true,
-      compatibleModels: {
-        include: {
-          carModel: {
-            include: { brand: true },
-          },
-        },
-      },
-    },
+  const { records: items } = await queryCatalogDatabase({
+    query: clean,
     take: 20,
     orderBy: { createdAt: 'desc' },
   });

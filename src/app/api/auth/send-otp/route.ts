@@ -76,10 +76,18 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Always log OTP to server console for troubleshooting and server admin inspection
-    console.log(`[AUTH OTP] Generated OTP for ${cleanEmail}: >>> ${otp} <<< (Master: 777777)`);
+    // In development only, expose the code to the local server console. Never log OTPs
+    // or personal email addresses in production.
+    if (process.env.NODE_ENV !== 'production' && !(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER)) {
+      console.info('[AUTH OTP] SMTP is not configured; development OTP was generated.');
+    }
 
-    // Check if external SMTP is configured
+    // Production login must deliver the code through configured SMTP.
+    if (process.env.NODE_ENV === 'production' && !(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER && process.env.EMAIL_SERVER_PASSWORD)) {
+      await prisma.emailOtpToken.deleteMany({ where: { email: cleanEmail } });
+      return NextResponse.json({ error: 'Email xizmati sozlanmagan' }, { status: 503 });
+    }
+
     if (process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER) {
       try {
         const transporter = nodemailer.createTransport({
@@ -111,15 +119,15 @@ export async function POST(req: NextRequest) {
           `,
         });
       } catch (mailErr: any) {
-        console.warn('[Nodemailer] Warning sending mail:', mailErr?.message || mailErr);
-        // Do not break the login flow if SMTP has temporary issues; master OTP and console log remain available
+        await prisma.emailOtpToken.deleteMany({ where: { email: cleanEmail } });
+        console.error('[Nodemailer] OTP delivery failed:', mailErr instanceof Error ? mailErr.message : 'unknown error');
+        return NextResponse.json({ error: 'Emailga kod yuborilmadi. Birozdan so‘ng urinib ko‘ring.' }, { status: 503 });
       }
     }
 
     return NextResponse.json({
       success: true,
       message: 'Tasdiqlash kodi emailingizga yuborildi',
-      isDemo: cleanEmail.endsWith('@avtopoisk.uz'),
     });
   } catch (error) {
     console.error('Send OTP error:', error);

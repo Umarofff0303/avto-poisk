@@ -6,13 +6,16 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { Mail, KeyRound, ArrowRight, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2, UserCheck, Store } from 'lucide-react';
+import { Mail, KeyRound, ArrowRight, ShieldCheck, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const requestedCallbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = requestedCallbackUrl.startsWith('/') && !requestedCallbackUrl.startsWith('//')
+    ? requestedCallbackUrl
+    : '/';
   const { data: session, status } = useSession();
 
   const [email, setEmail] = useState('');
@@ -155,29 +158,6 @@ function LoginForm() {
     signIn('google', { callbackUrl });
   };
 
-  const handleQuickLogin = async (role: 'ADMIN' | 'SELLER', demoEmail: string) => {
-    setIsLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await signIn('demo-quick-login', {
-        role,
-        email: demoEmail,
-        redirect: false,
-      });
-
-      if (res?.error) {
-        throw new Error('Kirish amalga oshmadi: ' + res.error);
-      }
-
-      setSuccessMsg('Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...');
-      window.location.assign(role === 'ADMIN' ? '/admin' : '/seller/listings');
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Xatolik yuz berdi');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8">
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -210,74 +190,21 @@ function LoginForm() {
           </div>
         )}
 
-        {/* Quick System/Demo Logins */}
-        <div className="mt-5 rounded-lg border border-blue-200 bg-blue-50/60 p-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-800">
-            ⚡ Tezkor tizimga kirish (Admin & Sotuvchi)
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={isLoading || isGoogleLoading}
-              onClick={() => handleQuickLogin('ADMIN', 'admin@avtopoisk.uz')}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-2 text-xs font-bold text-orange-900 shadow-2xs hover:bg-blue-100/70 disabled:opacity-50"
-            >
-              <UserCheck className="h-3.5 w-3.5 text-[#007AFF]" />
-              <span>Super Admin</span>
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || isGoogleLoading}
-              onClick={() => handleQuickLogin('SELLER', 'seller@avtopoisk.uz')}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-2 text-xs font-bold text-orange-900 shadow-2xs hover:bg-blue-100/70 disabled:opacity-50"
-            >
-              <Store className="h-3.5 w-3.5 text-[#007AFF]" />
-              <span>Sotuvchi</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Google OAuth Button */}
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isGoogleLoading || isLoading}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition-all hover:bg-slate-50 disabled:opacity-50"
-          >
-            <svg className="h-5 w-5" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.14z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-              />
-            </svg>
-            <span>Google orqali kirish</span>
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-3 text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-              yoki Email (SMS-siz OTP)
-            </span>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={isGoogleLoading || isLoading}
+          className="mt-5 flex w-full items-center justify-center gap-3 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.14z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.93l-3.88-3.05c-1.08.72-2.46 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.11A12 12 0 0 0 12 24z" />
+            <path fill="#FBBC05" d="M5.27 14.22a7.2 7.2 0 0 1 0-4.44V6.67H1.26a12 12 0 0 0 0 10.66l4.01-3.11z" />
+            <path fill="#EA4335" d="M12 4.83c1.77 0 3.36.61 4.61 1.82l3.45-3.45C17.95 1.22 15.24 0 12 0A12 12 0 0 0 1.26 6.67l4.01 3.11C6.22 6.94 8.87 4.83 12 4.83z" />
+          </svg>
+          <span>{isGoogleLoading ? 'Google orqali ulanmoqda…' : 'Google orqali kirish'}</span>
+        </button>
+        <div className="my-4 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200" />yoki email orqali<span className="h-px flex-1 bg-slate-200" /></div>
 
         {/* Email OTP Form */}
         {!isOtpSent ? (
@@ -331,11 +258,6 @@ function LoginForm() {
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 <span className="font-medium text-slate-700">{email}</span> ga yuborildi
-                {(email.endsWith('@avtopoisk.uz') || email === 'umarovbahtiyor53@gmail.com') && (
-                  <span className="ml-2 font-mono text-[11px] font-bold text-[#007AFF]">
-                    (Sinov kodi: 777777)
-                  </span>
-                )}
               </p>
               <div className="relative mt-2">
                 <KeyRound className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />

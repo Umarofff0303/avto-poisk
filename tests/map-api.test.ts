@@ -143,6 +143,37 @@ describe('Map API & Store Zoom Deep-Integration', () => {
     expect(data.stores[0].sellerId).toBe('seller_sergeli');
   });
 
+
+  it('labels persisted seller coordinates separately from market estimates', async () => {
+    (prisma.listing.findMany as any).mockResolvedValue([
+      mockListings[0],
+      { ...mockListings[1], seller: { ...mockListings[1].seller, latitude: null, longitude: null } },
+    ]);
+
+    const res = await getMap(new NextRequest('http://localhost/api/map'));
+    const data = await res.json();
+    expect(data.stores.find((store: any) => store.sellerId === 'seller_andijan').coordinateSource).toBe('seller_pin');
+    expect(data.stores.find((store: any) => store.sellerId === 'seller_sergeli').coordinateSource).toBe('market_estimate');
+  });
+
+
+  it('uses exact coordinates in a seller map link before an estimated market center', async () => {
+    (prisma.listing.findMany as any).mockResolvedValue([{
+      ...mockListings[0],
+      seller: {
+        ...mockListings[0].seller,
+        latitude: null,
+        longitude: null,
+        locationUrl: 'https://yandex.uz/maps/?ll=72.1234%2C40.1234',
+      },
+    }]);
+    const res = await getMap(new NextRequest('http://localhost/api/map'));
+    const data = await res.json();
+    expect(data.stores[0].coordinateSource).toBe('shared_map_link');
+    expect(data.stores[0].latitude).toBeCloseTo(40.1234, 4);
+    expect(data.stores[0].longitude).toBeCloseTo(72.1234, 4);
+  });
+
   it('returns full store details and inventory on GET /api/map/stores/[id]', async () => {
     (prisma.user.findUnique as any).mockResolvedValue({
       id: 'seller_andijan',

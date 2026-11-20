@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ClipboardList, Plus, Search, Send, Store, User } from 'lucide-react';
+import { ClipboardList, Plus, Search, Send, Store, User, LayoutDashboard, PackagePlus, Upload, Wallet, Settings2 } from 'lucide-react';
 import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 import { telegramWebApp, useIsTelegram } from '@/context/TelegramContext';
 import { useCatalog } from '@/context/CatalogContext';
@@ -12,6 +12,7 @@ import { AiChatWidget } from '@/components/ai/AiChatWidget';
 import { CurrencyToggle } from './CurrencyToggle';
 import { UserNav } from './UserNav';
 import { Button } from './Button';
+import { CatalogSearch } from '@/components/search/CatalogSearch';
 
 export function MarketplaceShell({ children, telegramHref }: { children: React.ReactNode; telegramHref: string | null }) {
   const isTma = useIsTelegram();
@@ -20,6 +21,14 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
   const pathname = usePathname();
   const role = (session?.user as { role?: string } | undefined)?.role;
   const sellerAccess = role === 'SELLER' || role === 'ADMIN';
+  const sellerWorkspace = sellerAccess && pathname.startsWith('/seller/') && pathname !== '/seller/register';
+  const sellerLinks = [
+    { href: '/seller/listings', label: 'E’lonlarim', Icon: LayoutDashboard },
+    { href: '/seller/listings/new', label: 'Yangi e’lon', Icon: PackagePlus },
+    { href: '/seller/import', label: 'Excel import', Icon: Upload },
+    { href: '/seller/wallet', label: 'Hamyon va limit', Icon: Wallet },
+    { href: '/seller/profile', label: 'Do‘kon profili', Icon: Settings2 },
+  ];
   const links = [
     { href: '/', label: 'Qidiruv', Icon: Search, active: pathname === '/' || pathname.startsWith('/listings/') },
     { href: '/requests', label: 'So‘rovlarim', Icon: ClipboardList, active: pathname.startsWith('/requests') },
@@ -34,6 +43,7 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
           <SuspensionIcon aria-hidden="true" strokeWidth={2.2} className="size-5 text-[#007AFF] sm:size-7" />
           <span>Avto<span className="text-[#007AFF]">Poisk</span></span>
         </Link>
+        {pathname === '/' && <div className="hidden min-w-0 flex-1 md:block"><CatalogSearch className="mx-auto max-w-2xl" /></div>}
         {pathname !== '/' && <Link href="/" className="ml-3 hidden h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-[#86868B] hover:bg-slate-100 md:inline-flex"><Search size={16} />Katalog</Link>}
         <nav aria-label="Katalog amallari" className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
           <CurrencyToggle />
@@ -44,7 +54,17 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
         </nav>
       </div>
     </header>
-    <main className="flex-1">{children}</main>
+    <main className="flex-1">
+      {sellerWorkspace ? <div className="mx-auto grid max-w-[1536px] grid-cols-1 gap-5 px-4 py-5 pb-20 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-7">
+        <aside aria-label="Sotuvchi navigatsiyasi" className="min-w-0 rounded-md border border-[#E5E5EA] bg-white p-3 lg:sticky lg:top-[76px] lg:h-fit">
+          <div className="mb-3 hidden border-b border-[#E5E5EA] px-2 pb-3 lg:block"><p className="text-[11px] font-semibold uppercase tracking-wide text-[#86868B]">Sotuvchi kabineti</p><h2 className="mt-1 text-base font-bold">Boshqaruv</h2></div>
+          <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Sotuvchi bo‘limlari">
+            {sellerLinks.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded px-3 text-xs font-semibold lg:w-full ${pathname === href ? 'bg-blue-50 text-[#0062CC]' : 'text-[#1D1D1F] hover:bg-slate-50'}`}><Icon size={16} aria-hidden="true" />{label}</Link>)}
+          </nav>
+        </aside>
+        <div className="min-w-0">{children}</div>
+      </div> : children}
+    </main>
     <Footer telegramHref={telegramHref} />
     <nav aria-label="Asosiy navigatsiya" className={`bottom-navigation fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E5EA] bg-white ${isTma ? '' : 'md:hidden'}`}>
       <div className="mx-auto flex h-14 max-w-xl items-stretch">

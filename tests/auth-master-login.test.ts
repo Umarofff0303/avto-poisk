@@ -1,31 +1,47 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import crypto from 'crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-describe('Master OTP & Quick System Login Authentication', () => {
-  it('identifies master OTP (777777) for known admin and seller accounts', () => {
-    const isMasterOtp = (otp: string) => otp === '777777' || otp === '111111';
-    const isKnownSystemAccount = (email: string) =>
-      email === 'admin@avtopoisk.uz' ||
-      email === 'seller@avtopoisk.uz' ||
-      email === 'umarovbahtiyor53@gmail.com' ||
-      email.endsWith('@avtopoisk.uz');
+const harness = vi.hoisted(() => ({ options: null as any, findUnique: vi.fn(), findFirst: vi.fn(), deleteMany: vi.fn(), create: vi.fn() }));
 
-    expect(isMasterOtp('777777')).toBe(true);
-    expect(isMasterOtp('111111')).toBe(true);
-    expect(isMasterOtp('123456')).toBe(false);
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    user: { findUnique: harness.findUnique, create: harness.create },
+    emailOtpToken: { findFirst: harness.findFirst, deleteMany: harness.deleteMany },
+  },
+}));
+vi.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: () => ({}) }));
+vi.mock('next-auth', () => ({
+  default: (options: any) => { harness.options = options; return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() }; },
+}));
+vi.mock('next-auth/providers/google', () => ({ default: (options: any) => ({ id: 'google', ...options }) }));
+vi.mock('next-auth/providers/credentials', () => ({ default: (options: any) => options }));
 
-    expect(isKnownSystemAccount('admin@avtopoisk.uz')).toBe(true);
-    expect(isKnownSystemAccount('seller@avtopoisk.uz')).toBe(true);
-    expect(isKnownSystemAccount('umarovbahtiyor53@gmail.com')).toBe(true);
-    expect(isKnownSystemAccount('random@gmail.com')).toBe(false);
+import '@/lib/auth';
+
+afterEach(() => vi.clearAllMocks());
+
+describe('authentication and authorization hardening', () => {
+  it('does not register a passwordless demo login provider', () => {
+    expect(harness.options.providers.some((provider: any) => provider.id === 'demo-quick-login')).toBe(false);
   });
 
-  it('generates valid SHA-256 OTP hashes for database storage', () => {
-    const otp = '777777';
-    const hash = crypto.createHash('sha256').update(otp).digest('hex');
-    expect(hash).toHaveLength(64);
+  it('rejects fixed OTPs without a matching unexpired database token', async () => {
+    harness.findFirst.mockResolvedValue(null);
+    const emailProvider = harness.options.providers.find((provider: any) => provider.id === 'email-otp');
+    await expect(emailProvider.authorize({ email: 'admin@avtopoisk.uz', otp: '777777' })).rejects.toThrow();
+    expect(harness.findFirst).toHaveBeenCalledOnce();
+  });
 
-    const recomputed = crypto.createHash('sha256').update(otp).digest('hex');
-    expect(hash).toBe(recomputed);
+  it('ignores role changes supplied through a client session update', async () => {
+    const token = { id: 'user-1', role: 'SELLER' };
+    await harness.options.callbacks.jwt({ token, trigger: 'update', session: { role: 'ADMIN' } });
+    expect(token.role).toBe('SELLER');
+  });
+
+  it('reads the effective session role from the database', async () => {
+    harness.findUnique.mockResolvedValue({ role: 'SELLER' });
+    const session = { user: { name: 'Seller' } };
+    const result = await harness.options.callbacks.session({ session, token: { id: 'user-1', role: 'ADMIN' } });
+    expect(result.user.role).toBe('SELLER');
+    expect(harness.findUnique).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { role: true } });
   });
 });

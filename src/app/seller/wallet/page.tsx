@@ -28,6 +28,7 @@ interface TransactionItem {
 export default function SellerWalletPage() {
   const [data, setData] = useState<WalletData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Top-Up Form states
   const [topUpAmount, setTopUpAmount] = useState('');
@@ -41,12 +42,13 @@ export default function SellerWalletPage() {
   const loadWallet = async () => {
     try {
       const res = await fetch('/api/seller/wallet');
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-      }
+      if (!res.ok) throw new Error('Hamyon ma’lumotlarini yuklab bo‘lmadi.');
+      const json = await res.json();
+      setData(json);
+      setLoadError(null);
     } catch (err) {
       console.error('Failed to load wallet data:', err);
+      setLoadError(err instanceof Error ? err.message : 'Xatolik yuz berdi.');
     } finally {
       setIsLoading(false);
     }
@@ -114,6 +116,8 @@ export default function SellerWalletPage() {
       </div>
     );
   }
+
+  if (!data && loadError) return <div className="catalog-width py-12" role="alert"><div className="rounded border border-slate-200 bg-white p-6"><h1 className="text-lg font-semibold">Hamyon ochilmadi</h1><p className="mt-2 text-sm text-slate-500">{loadError}</p><button type="button" onClick={() => { setIsLoading(true); void loadWallet(); }} className="mt-4 rounded border border-slate-300 px-4 py-2 text-sm font-semibold">Qayta urinish</button></div></div>;
 
   const freePercent = data
     ? Math.min(100, Math.round((data.freeQuotaUsed / Math.max(1, data.freeListingLimit)) * 100))

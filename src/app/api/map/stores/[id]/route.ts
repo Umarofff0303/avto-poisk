@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getMapNavigationUrls, formatStoreLocation } from '@/lib/geo-map';
+import { getMapNavigationUrls, formatStoreLocation, parseCoordinatesFromInput } from '@/lib/geo-map';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 
 export async function GET(
@@ -75,15 +75,23 @@ export async function GET(
       return NextResponse.json({ error: 'STORE_NOT_FOUND' }, { status: 404 });
     }
 
-    let lat = seller.latitude ? Number(seller.latitude) : null;
-    let lng = seller.longitude ? Number(seller.longitude) : null;
+    let lat = seller.latitude != null ? Number(seller.latitude) : null;
+    let lng = seller.longitude != null ? Number(seller.longitude) : null;
+    let coordinateSource: 'seller_pin' | 'shared_map_link' | 'market_estimate' =
+      lat !== null && lng !== null ? 'seller_pin' : 'market_estimate';
 
     if (lat === null || lng === null) {
-      const fb = getFallbackCoordinates(
-        seller.marketName || seller.marketAddress || seller.region
-      );
-      lat = fb.lat;
-      lng = fb.lng;
+      const linked = parseCoordinatesFromInput(seller.locationUrl, null);
+      if (linked && ['direct', 'google_url', 'yandex_url'].includes(linked.source)) {
+        lat = linked.lat;
+        lng = linked.lng;
+        coordinateSource = 'shared_map_link';
+      } else {
+        const fb = getFallbackCoordinates(seller.marketName || seller.marketAddress || seller.region);
+        lat = fb.lat;
+        lng = fb.lng;
+        coordinateSource = 'market_estimate';
+      }
     }
 
     const navUrls = getMapNavigationUrls({
@@ -123,6 +131,7 @@ export async function GET(
         addressNote: seller.addressNote,
         latitude: lat,
         longitude: lng,
+        coordinateSource,
         isVerified: seller.isVerified,
         specializationBrands: seller.specializationBrands,
         rating: avgRating,
