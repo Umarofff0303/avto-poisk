@@ -143,7 +143,13 @@ export default function BuyerHomePage() {
       if (controller.signal.aborted) return;
       setListings(previous => page === 0 ? data.hits : [...previous, ...data.hits.filter((item: ListingItem) => !previous.some(old => old.id === item.id))]);
       setTotal(data.total);
-    }).catch(failure => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Qidiruv ishlamadi.'); })
+    }).catch(failure => {
+      if (controller.signal.aborted) return;
+      const message = failure instanceof Error ? failure.message : '';
+      setError(message === 'Failed to fetch' || failure instanceof TypeError
+        ? 'Qidiruv xizmatiga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.'
+        : message || 'Qidiruv ishlamadi.');
+    })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [searchKey, page, retry, pagination.key]);

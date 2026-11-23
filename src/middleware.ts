@@ -69,32 +69,27 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 3. Admin & Seller Route Authentication
-  const token = await getToken({
-    req,
-    secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
-  });
+  // 3. Authenticate panel requests here; server layouts authorize the current
+  // database role. A JWT role can predate a seller approval or admin role change.
+  const isPanelRoute = ['/admin', '/seller'].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
+  if (isPanelRoute) {
+    // Match Auth.js cookie selection, including HTTPS terminated at a proxy.
+    const configuredUrl = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
+    const protocol = configuredUrl
+      ? new URL(configuredUrl).protocol
+      : req.headers.get('x-forwarded-proto') || req.nextUrl.protocol;
+    const token = await getToken({
+      req,
+      secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+      secureCookie: protocol.replace(/:$/, '') === 'https',
+    });
 
-  const isLoggedIn = !!token;
-  const role = (token as any)?.role;
-
-  // Protect /admin routes -> require ADMIN role
-  if (pathname.startsWith('/admin')) {
-    if (!isLoggedIn) {
-      const loginUrl = new URL('/login', req.nextUrl.origin);
-      loginUrl.searchParams.set('callbackUrl', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-    if (role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/', req.nextUrl.origin));
-    }
-  }
-
-  // Protect /seller routes -> require logged in user
-  if (pathname.startsWith('/seller')) {
-    if (!isLoggedIn) {
-      const loginUrl = new URL('/login', req.nextUrl.origin);
-      loginUrl.searchParams.set('callbackUrl', pathname);
+    if (!token?.id) {
+      const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+      const loginUrl = new URL(isAdminRoute ? '/admin-login' : '/login', req.nextUrl.origin);
+      if (!isAdminRoute) loginUrl.searchParams.set('callbackUrl', pathname + req.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
   }

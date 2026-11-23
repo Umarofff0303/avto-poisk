@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { addMapBaseTileLayer } from '@/lib/map-tile-layer';
 import { findNearestMarket } from '@/lib/geo-map';
 import { MapPin, Navigation, Compass } from 'lucide-react';
 
@@ -52,11 +53,7 @@ export default function LocationPickerMapInner({
         attributionControl: false,
       });
 
-      // CartoDB Positron Light Tiles (Apple Maps style)
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 19,
-      }).addTo(map);
+      addMapBaseTileLayer(map);
 
       // Custom Apple Maps Draggable Capsule Marker
       const createIcon = () =>

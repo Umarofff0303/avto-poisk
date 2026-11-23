@@ -29,6 +29,7 @@ import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
 import { PartsMap } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { Compass, Navigation } from 'lucide-react';
+import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-source';
 
 interface ListingDetail {
   id: string;
@@ -56,6 +57,7 @@ interface ListingDetail {
     locationUrl?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+    coordinateSource?: CoordinateSource;
     isVerified?: boolean;
     phone?: string;
     region?: string;
@@ -413,7 +415,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                               {fullLocationText}
                             </p>
                             <p className="text-[11px] text-[#8E8E93]">
-                              Do‘konning xaritadagi aniq o‘rni
+                              {coordinateSourceLabel(listing.seller.coordinateSource)}
                             </p>
                           </div>
                         </div>
@@ -423,13 +425,13 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                     {/* Navigation Buttons: Yandex Maps & Google Maps */}
                     <div className="grid grid-cols-2 gap-2">
                       <a
-                        href={`https://yandex.com/maps/?pt=${lng},${lat}&z=16&l=map`}
+                        href={`https://yandex.com/maps/?rtext=~${lat},${lng}&rtt=auto`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1.5 rounded-full border border-[#D1D1D6] bg-white py-2 px-3 text-xs font-semibold text-[#1D1D1F] shadow-2xs hover:bg-[#F2F2F7] transition-all"
                       >
                         <Navigation className="h-3.5 w-3.5 text-[#FF3B30]" />
-                        <span className="truncate">Yandex Maps</span>
+                        <span className="truncate">Yandex Navigator’da ochish</span>
                         <ExternalLink className="h-3 w-3 text-[#8E8E93]" />
                       </a>
 
@@ -440,7 +442,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                         className="flex items-center justify-center gap-1.5 rounded-full border border-[#D1D1D6] bg-white py-2 px-3 text-xs font-semibold text-[#1D1D1F] shadow-2xs hover:bg-[#F2F2F7] transition-all"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#007AFF]" />
-                        <span className="truncate">Google Maps</span>
+                        <span className="truncate">Google Maps’da yo‘nalish</span>
                         <ExternalLink className="h-3 w-3 text-[#8E8E93]" />
                       </a>
                     </div>

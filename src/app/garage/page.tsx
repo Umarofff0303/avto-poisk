@@ -3,55 +3,63 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Cuboid, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Info, MapPin, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { CarSelector } from '@/components/search/CarSelector';
 import { ConfiguratorHUD } from '@/components/3d/ConfiguratorHUD';
 import { useCatalog } from '@/context/CatalogContext';
 import { catalogZoneHref, type PartZoneId } from '@/lib/part-zones';
-import { triggerHaptic } from '@/lib/tma-haptic';
 
 const SpatialConfigurator = dynamic(
   () => import('@/components/3d/SpatialConfigurator').then(module => module.SpatialConfigurator),
-  {
-    ssr: false,
-    loading: () => <div role="status" className="grid min-h-[360px] place-items-center rounded-md border border-slate-800 bg-[#080E19] text-slate-300 sm:min-h-[480px]">
-      <span className="flex items-center gap-3 text-sm"><LoaderCircle size={22} className="animate-spin text-blue-400 motion-reduce:animate-none" aria-hidden="true" />3D garaj tayyorlanmoqda…</span>
-    </div>,
-  },
+  { ssr: false, loading: () => <div role="status" className="grid h-[420px] place-items-center rounded-md border border-slate-800 bg-[#080f1d] text-sm text-slate-300 sm:h-[540px]">3D garaj tayyorlanmoqda…</div> },
 );
 
 export default function GaragePage() {
   const router = useRouter();
   const { selectedCar, selectCar, setQuery, openRequest } = useCatalog();
+  const [focusZone, setFocusZone] = useState<PartZoneId | null>(null);
   const [paintColor, setPaintColor] = useState('#2957A4');
 
   function openZone(zone: PartZoneId) {
     setQuery('');
-    triggerHaptic('selection');
     router.push(catalogZoneHref(zone));
   }
 
-  return <div className="min-h-[calc(100dvh-60px)] bg-[#080E19] px-4 py-5 pb-24 text-white sm:py-7 sm:pb-24">
-    <div className="mx-auto max-w-[1440px]">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="inline-flex min-h-10 items-center gap-2 rounded text-sm text-slate-300 hover:text-white"><ArrowLeft size={17} aria-hidden="true" />Katalogga qaytish</Link>
-        <span className="inline-flex items-center gap-2 rounded border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-200"><Cuboid size={15} aria-hidden="true" />AvtoPoisk 3D garaj</span>
-      </div>
-      <header className="mb-5">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">Avtomobilni yaqindan ko‘ring</p>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Ferrari <span className="font-mono tabular-nums">458</span> Italia</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Mashinaning qismini yoki belgilangan nuqtani bosing — tegishli ehtiyot qismlar katalogi ochiladi.</p>
+  return <main className="min-h-[calc(100dvh-60px)] bg-[#070d18] px-4 py-5 pb-24 text-white sm:py-7">
+    <div className="mx-auto max-w-6xl">
+      <Link href="/" className="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-300 hover:text-white">
+        <ArrowLeft size={17} aria-hidden="true" />Katalogga qaytish
+      </Link>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.15em] text-blue-300">AvtoPoisk · Interaktiv 3D</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Avtomobil qismlarini ko‘ring</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Mashina atrofida aylantiring, detalni bosing yoki pastdan toifani tanlang — kamera o‘sha qismga yaqinlashadi.</p>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded border border-slate-700 bg-slate-900/70 px-3 py-2 text-xs text-slate-300"><MapPin size={14} className="text-blue-300" />Ferrari 458 Italia · 3D namuna</span>
       </header>
 
-      <SpatialConfigurator paintColor={paintColor} onZoneSelect={openZone} />
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <SpatialConfigurator paintColor={paintColor} focusZone={focusZone} onZoneFocus={setFocusZone} onFocusReset={() => setFocusZone(null)} />
+        <aside className="space-y-4">
+          <section className="rounded-md border border-slate-800 bg-[#0D1625] p-4">
+            <h2 className="mb-3 text-sm font-semibold">Katalog uchun avtomobil</h2>
+            <CarSelector layout="sidebar" initialCar={selectedCar} onSelectCar={selectCar} />
+            {selectedCar?.modelName && <p role="status" className="mt-3 text-xs leading-5 text-slate-300">Moslik filtri: {selectedCar.brandName} {selectedCar.modelName}{selectedCar.year ? ` · ${selectedCar.year}` : ''}</p>}
+            <p className="mt-3 flex gap-2 border-t border-slate-800 pt-3 text-xs leading-5 text-slate-400"><Info size={15} className="mt-0.5 shrink-0 text-blue-300" />Tanlangan avtomobil katalog e’lonlarini filtrlaydi. 3D model hozir Ferrari 458 Italia namunasidir.</p>
+          </section>
+          <section className="rounded-md border border-blue-400/20 bg-blue-500/5 p-4">
+            <h2 className="text-sm font-semibold">Kerakli detal topilmadimi?</h2>
+            <p className="mt-1 text-xs leading-5 text-slate-300">Sotuvchilarga so‘rov qoldiring — mos sotuvchilarga yuboramiz.</p>
+            <button type="button" onClick={openRequest} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded border border-blue-500 bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-500"><MapPin size={14} />Detal so‘rash</button>
+          </section>
+          <p className="flex gap-2 text-[11px] leading-5 text-slate-400"><ShieldCheck size={14} className="mt-0.5 shrink-0" />GLB model AvtoPoisk serveridan yuklanadi. Aylantirish va kattalashtirish qurilmangizda ishlaydi.</p>
+        </aside>
+      </section>
 
-      <ConfiguratorHUD paintColor={paintColor} onPaintChange={setPaintColor} selectedCar={selectedCar}
-        onCarSelect={selectCar} onZoneSelect={openZone} onCreateRequest={openRequest} />
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-800 pt-4 text-xs leading-5 text-slate-500">
-        <p>3D namuna: Ferrari 458 Italia · <a href="https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6" target="_blank" rel="noopener noreferrer" className="rounded text-slate-400 underline underline-offset-2 hover:text-white">vicent091036</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="rounded text-slate-400 underline underline-offset-2 hover:text-white">CC BY 4.0</a></p>
-        <a href="/models/ferrari-458/README.md" target="_blank" rel="noopener noreferrer" className="rounded text-slate-400 underline underline-offset-2 hover:text-white">Model manbasi va moslashtirishlar</a>
-      </div>
+      <ConfiguratorHUD selectedCar={selectedCar} onCarSelect={selectCar} focusZone={focusZone} onZoneFocus={setFocusZone}
+        onZoneSelect={openZone} paintColor={paintColor} onPaintChange={setPaintColor} onCreateRequest={openRequest} />
     </div>
-  </div>;
+  </main>;
 }

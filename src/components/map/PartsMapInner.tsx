@@ -3,6 +3,8 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { addMapBaseTileLayer } from '@/lib/map-tile-layer';
+import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-source';
 
 export interface MapMarkerItem {
   id: string;
@@ -12,6 +14,7 @@ export interface MapMarkerItem {
   priceText?: string;
   storeName?: string;
   addressNote?: string;
+  coordinateSource?: CoordinateSource;
   raw?: any;
 }
 
@@ -57,11 +60,7 @@ export default function PartsMapInner({
         attributionControl: false,
       });
 
-      // CartoDB Positron Light Tiles (Apple Maps aesthetic)
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 19,
-      }).addTo(map);
+      addMapBaseTileLayer(map);
 
       // Attribution small in bottom-right
       L.control
@@ -118,8 +117,15 @@ export default function PartsMapInner({
 
       const isSelected = selectedId === item.id;
       const label = item.priceText || item.storeName || item.title;
+      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[char] || char);
+      const coordinateBadge = item.coordinateSource
+        ? `<span style="display:block;margin-top:3px;padding:2px 5px;border-radius:4px;background:#F5F5F7;color:#475569;font-size:9px;font-weight:600">${escapeHtml(coordinateSourceLabel(item.coordinateSource))}</span>`
+        : '';
+      const safeLabel = escapeHtml(label);
 
-      // macOS Apple Maps style capsule marker
+      // macOS Light map pin with a truthful location-accuracy badge.
       const markerHtml = `
         <div style="display: inline-flex; align-items: center; justify-content: center; transform: translate(-50%, -100%); cursor: pointer; user-select: none;">
           <div style="
@@ -143,7 +149,8 @@ export default function PartsMapInner({
             };
             transition: all 0.15s ease-in-out;
           ">
-            <span>${label}</span>
+            <span>${safeLabel}</span>
+            ${coordinateBadge}
           </div>
         </div>
       `;
@@ -157,6 +164,9 @@ export default function PartsMapInner({
 
       const leafletMarker = L.marker([item.lat, item.lng], { icon: customIcon });
 
+      if (item.coordinateSource) {
+        leafletMarker.bindPopup(`<strong>${safeLabel}</strong><br><span>${escapeHtml(coordinateSourceLabel(item.coordinateSource))}</span>`);
+      }
       if (onSelectMarker) {
         leafletMarker.on('click', () => {
           onSelectMarker(item);

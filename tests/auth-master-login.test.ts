@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import crypto from 'node:crypto';
 
 const harness = vi.hoisted(() => ({ options: null as any, findUnique: vi.fn(), findFirst: vi.fn(), deleteMany: vi.fn(), create: vi.fn() }));
 
@@ -42,6 +43,34 @@ describe('authentication and authorization hardening', () => {
     const session = { user: { name: 'Seller' } };
     const result = await harness.options.callbacks.session({ session, token: { id: 'user-1', role: 'ADMIN' } });
     expect(result.user.role).toBe('SELLER');
-    expect(harness.findUnique).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { role: true } });
+    expect(harness.findUnique).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { role: true, email: true } });
+  });
+
+  it.each(['ADMIN', 'SELLER'])('preserves the existing %s role after valid email OTP login', async (role) => {
+    const otp = '123456';
+    harness.findFirst.mockResolvedValue({
+      id: 'otp-test', attempts: 0,
+      otpHash: crypto.createHash('sha256').update(otp).digest('hex'),
+    });
+    harness.findUnique.mockResolvedValue({ id: 'user-1', email: 'member@example.test', name: 'Member', role });
+    const provider = harness.options.providers.find((provider: any) => provider.id === 'email-otp');
+    const result = await provider.authorize({ email: '  Member@example.test  ', otp });
+    expect(result.role).toBe(role);
+    expect(harness.findUnique).toHaveBeenCalledWith({ where: { email: 'member@example.test' } });
+    expect(harness.create).not.toHaveBeenCalled();
+  });
+
+  it('creates an unknown email as BUYER, without granting panel access', async () => {
+    const otp = '123456';
+    harness.findFirst.mockResolvedValue({
+      id: 'otp-test', attempts: 0,
+      otpHash: crypto.createHash('sha256').update(otp).digest('hex'),
+    });
+    harness.findUnique.mockResolvedValue(null);
+    harness.create.mockResolvedValue({ id: 'new-user', email: 'new@example.test', role: 'BUYER' });
+    const provider = harness.options.providers.find((provider: any) => provider.id === 'email-otp');
+    const result = await provider.authorize({ email: 'new@example.test', otp });
+    expect(result.role).toBe('BUYER');
+    expect(harness.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: 'BUYER' }) });
   });
 });

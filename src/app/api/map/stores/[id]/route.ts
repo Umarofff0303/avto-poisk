@@ -77,8 +77,8 @@ export async function GET(
 
     let lat = seller.latitude != null ? Number(seller.latitude) : null;
     let lng = seller.longitude != null ? Number(seller.longitude) : null;
-    let coordinateSource: 'seller_pin' | 'shared_map_link' | 'market_estimate' =
-      lat !== null && lng !== null ? 'seller_pin' : 'market_estimate';
+    let coordinateSource: 'exact_pin' | 'shared_map_link' | 'market_estimate' =
+      lat !== null && lng !== null ? 'exact_pin' : 'market_estimate';
 
     if (lat === null || lng === null) {
       const linked = parseCoordinatesFromInput(seller.locationUrl, null);

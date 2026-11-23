@@ -50,6 +50,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
   const [vin, setVin] = useState(initialCar?.vin || '');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [catalogReady, setCatalogReady] = useState(false);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -77,13 +78,14 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setCatalogReady(false);
     setError(false);
     async function loadCatalog() {
       try {
         const response = await fetch('/api/cars/catalog', { signal: controller.signal });
         if (!response.ok) throw new Error('catalog');
         const brands = catalogSchema.parse(await response.json());
-        if (!controller.signal.aborted) setCatalog(brands);
+        if (!controller.signal.aborted) { setCatalog(brands); setCatalogReady(true); }
       } catch {
         if (!controller.signal.aborted) setError(true);
       } finally {
@@ -151,15 +153,15 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
     </div>
     <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className={`flex items-start ${sidebar ? 'flex-col gap-3' : 'gap-1.5 sm:gap-2'}`}>
       {mode === 'model' ? <div className={`grid min-w-0 ${sidebar ? 'w-full grid-cols-1 gap-3' : 'flex-1 grid-cols-[1fr_1fr_.75fr] gap-1.5 sm:gap-2'}`}>
-        <VehicleField label="Brend" showLabel={sidebar}><select aria-label="Brend" className={fieldClass} disabled={loading || error} value={car?.brandId || ''}
+        <VehicleField label="Brend" showLabel={sidebar}><select aria-label="Brend" className={fieldClass} disabled={!catalogReady || error} value={car?.brandId || ''}
           onChange={event => { const choice = catalog.find(item => item.id === event.target.value); update(choice ? { brandId: choice.id, brandName: choice.name } : null); }}>
           <option value="">Brend</option>{catalog.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></VehicleField>
-        <VehicleField label="Model" showLabel={sidebar}><select aria-label="Model" className={fieldClass} disabled={!brand || loading || error} value={car?.modelId || ''}
+        <VehicleField label="Model" showLabel={sidebar}><select aria-label="Model" className={fieldClass} disabled={!brand || !catalogReady || error} value={car?.modelId || ''}
           onChange={event => { const choice = models.find(item => item.id === event.target.value); update({ brandId: brand?.id, brandName: brand?.name, modelId: choice?.id, modelName: choice?.name }); }}>
           <option value="">Model</option>{models.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></VehicleField>
-        <VehicleField label="Yil" showLabel={sidebar}><select aria-label="Yil" className={`${fieldClass} font-mono tabular-nums`} disabled={!model || loading || error} value={car?.year || ''}
+        <VehicleField label="Yil" showLabel={sidebar}><select aria-label="Yil" className={`${fieldClass} font-mono tabular-nums`} disabled={!model || !catalogReady || error} value={car?.year || ''}
           onChange={event => update({ ...car, year: event.target.value ? Number(event.target.value) : undefined })}>
           <option value="">Yil</option>{car?.year && !years.includes(car.year) && <option value={car.year}>{car.year}</option>}
           {years.map(year => <option value={year} key={year}>{year}</option>)}

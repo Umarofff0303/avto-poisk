@@ -16,7 +16,9 @@ import type { PartZoneId } from '@/lib/part-zones';
 
 interface SpatialConfiguratorProps {
   paintColor: string;
-  onZoneSelect: (zone: PartZoneId) => void;
+  focusZone: PartZoneId | null;
+  onZoneFocus: (zone: PartZoneId) => void;
+  onFocusReset: () => void;
 }
 
 class SceneErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
@@ -68,7 +70,7 @@ function LoadingView() {
   </div>;
 }
 
-export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfiguratorProps) {
+export function SpatialConfigurator({ paintColor, focusZone, onZoneFocus, onFocusReset }: SpatialConfiguratorProps) {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [webglAvailable, setWebglAvailable] = useState(false);
@@ -134,10 +136,10 @@ export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfigu
           onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
           <ContextLifecycle onLost={contextLost} />
           <Suspense fallback={null}>
-            <CarAssembly paintColor={paintColor} showHotspots={showHotspots} onZoneSelect={onZoneSelect} onReady={modelReady} />
+            <CarAssembly paintColor={paintColor} showHotspots={showHotspots} onZoneFocus={onZoneFocus} onReady={modelReady} />
             <StudioLighting mobile={mobile} />
           </Suspense>
-          <CameraRig autoRotate={autoRotate && active && ready} resetKey={resetKey} zoom={zoom} onInteraction={stopRotation} />
+          <CameraRig autoRotate={autoRotate && active && ready} resetKey={resetKey} focusZone={focusZone} zoom={zoom} onInteraction={stopRotation} />
         </Canvas>
       </SceneErrorBoundary>}
       {!ready && !failure && <LoadingView />}
@@ -159,7 +161,7 @@ export function SpatialConfigurator({ paintColor, onZoneSelect }: SpatialConfigu
       <div role="group" aria-label="3D ko‘rinishni boshqarish" className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={!ready || !!failure} aria-label="Yaqinlashtirish" title="Yaqinlashtirish" className={controlClass} onClick={() => { stopRotation(); setZoom(value => ({ key: value.key + 1, direction: 'in' })); }}><ZoomIn size={17} /></button>
         <button type="button" disabled={!ready || !!failure} aria-label="Uzoqlashtirish" title="Uzoqlashtirish" className={controlClass} onClick={() => { stopRotation(); setZoom(value => ({ key: value.key + 1, direction: 'out' })); }}><ZoomOut size={17} /></button>
-        <button type="button" disabled={!ready || !!failure} aria-label="Ko‘rinishni tiklash" title="Ko‘rinishni tiklash" className={controlClass} onClick={() => { stopRotation(); setResetKey(value => value + 1); }}><RotateCcw size={16} /></button>
+        <button type="button" disabled={!ready || !!failure} aria-label="Ko‘rinishni tiklash" title="Ko‘rinishni tiklash" className={controlClass} onClick={() => { stopRotation(); onFocusReset(); setResetKey(value => value + 1); }}><RotateCcw size={16} /></button>
         <button type="button" disabled={!ready || !!failure} aria-pressed={autoRotate} className={controlClass} onClick={() => setAutoRotate(value => !value)}>{autoRotate ? <Pause size={15} /> : <Play size={15} />}360°</button>
         <button type="button" disabled={!ready || !!failure} aria-pressed={showHotspots} className={controlClass} onClick={() => setShowHotspots(value => !value)}><MapPin size={15} />Belgilar</button>
       </div>

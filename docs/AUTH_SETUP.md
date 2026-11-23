@@ -19,14 +19,22 @@
 - `AUTH_TRUST_HOST=true`: faqat reverse proxy `Host` va `X-Forwarded-Host` ni to‘g‘ri o‘rnatganda. Middleware ikkala hostni `AUTH_URL`, `APP_URL`, `NEXT_PUBLIC_APP_URL` yoki eski `NEXTAUTH_URL` dagi canonical domen bilan solishtiradi; mos kelmasa `/api/auth/*` so‘rovini rad etadi.
 - Nginx’da `Host` va `X-Forwarded-Host` ni canonical domen bilan uzating. Mahalliy sinovda host va portni aynan ishlatayotgan origin bilan moslang.
 
-Loyihada JWT session ishlatiladi. Session callback rolni har safar PostgreSQL `User` jadvalidan qayta o‘qiydi. Client session update rolni o‘zgartirmaydi. Seller roli Admin API authorization’idan o‘tmaydi.
+Loyihada JWT session ishlatiladi. Session callback rolni har safar PostgreSQL `User` jadvalidan qayta o‘qiydi. Client session update rolni o‘zgartirmaydi. Admin faqat alohida `/admin-login` oynasidagi parol orqali kiradi; Google, Telegram va email OTP admin panelga ruxsat bermaydi. Seller faqat tasdiqlangan `SELLER` roli bilan panelga kiradi.
+
+### Yagona admin parolini sozlash
+
+1. Server terminalida `npm run admin:setup` buyrug‘ini bajaring. U admin emailini so‘raydi (oldindan berilgan `umarovvv0303@gmail.com` boshlang‘ich qiymat sifatida ko‘rsatiladi) va parolni terminalda yashirin qabul qiladi.
+2. Buyruq scrypt hashni faqat `.env.local` ga yozadi; parol terminalga qayta chiqmaydi. Serverni qayta ishga tushiring. Deploy serverida esa `ADMIN_LOGIN_EMAIL` va `ADMIN_PASSWORD_HASH` ni secret/environment sozlamalariga qo‘ying.
+3. `ADMIN_PASSWORD_HASH` va `AUTH_SECRET`ni source control’ga yoki chatga joylamang. Parolni almashtirganda buyruqni yana ishga tushiring; oldingi admin sessiyasi bekor bo‘ladi.
+4. Parol birinchi marta to‘g‘ri tasdiqlanganda sozlangan emaildagi hisob `ADMIN` bo‘lib yaratiladi/yuklanadi, boshqa `ADMIN` rolli hisoblar esa `BUYER` ga tushiriladi. Natijada bazada bitta admin qoladi.
 
 ## Email OTP
 
-Quyidagilarni sozlang: `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`. Production’da SMTP to‘liq sozlanmagan yoki yuborish muvaffaqiyatsiz bo‘lsa, API 503 qaytaradi; OTP yoki email logga yozilmaydi. Fixed/master OTP va passwordless demo login mavjud emas.
+Quyidagilarni sozlang: `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`. Gmail’da `EMAIL_SERVER_PASSWORD` — 2FA yoqilganda Google App Password bo‘lishi, jo‘natuvchi `EMAIL_FROM` esa tasdiqlangan alias bo‘lishi kerak; aks holda `EMAIL_FROM`ni bo‘sh qoldiring, tizim authenticated Gmail manzilidan foydalanadi. SMTP sozlanmagan bo‘lsa yoki yuborish xato bersa, muhitdan qat’i nazar API 503 qaytaradi. Muvaffaqiyatli SMTP javobi email inboxga yetkazilganini kafolatlamaydi: Spam/Junk papkasini ham tekshiring. OTP va email logga yozilmaydi.
 
 ## Tekshiruv
 
+- Admin kirish sahifasi: `/admin-login`
 - Provider ro‘yxati: `GET /api/auth/providers`
 - Session: `GET /api/auth/session`
 - Google redirect: browser’dan Google tugmasini bosing; callback URI Google Console’dagi ro‘yxat bilan aynan mos bo‘lishi kerak.

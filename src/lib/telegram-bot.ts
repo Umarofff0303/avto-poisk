@@ -20,6 +20,18 @@ export const isBotConfigured = Boolean(botToken && botToken.trim() !== '');
 export const bot = new Bot(botToken || 'DUMMY_TOKEN_WHEN_DISABLED');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avtopoisk.uz';
+const BOT_WELCOME_BANNER_URL = `${APP_URL.replace(/\/$/, '')}/images/avtopoisk-bot-welcome.png`;
+
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character]);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PRODUCTION MIDDLEWARE: Duplicate-update protection + Rate limiting
@@ -470,10 +482,11 @@ bot.command('start', async (ctx) => {
     .row()
     .url('💬 Qo‘llab-quvvatlash (Operator)', 'https://t.me/avtopoisk_support');
 
+  const firstName = escapeHtml(ctx.from?.first_name || 'Foydalanuvchi');
   let greetingText =
     `🏎️ <b>AVTOPOISK — O‘zbekiston Avto Ehtiyot Qismlari Ekotizimi</b>\n` +
     `══════════════════════════════\n` +
-    `Assalomu alaykum, <b>${ctx.from?.first_name || 'Foydalanuvchi'}</b>!\n\n` +
+    `Assalomu alaykum, <b>${firstName}</b>!\n\n` +
     `Qidirayotgan ehtiyot qismingiz bor do‘konlarni, <b>eng yaqin manzillarni, aniq narxlarni va mahsulot rasmlarini</b> bir zumda toping!\n\n` +
     `⚡ <b>Imkoniyatlar:</b>\n` +
     `• 🔍 <b>Tezkor qidiruv:</b> Qism nomi, OEM kodi yoki mashina rusumini yozing\n` +
@@ -493,10 +506,31 @@ bot.command('start', async (ctx) => {
     `👇 <b>Qidiruvni boshlash uchun:</b>\n` +
     `Kerakli detal nomini yozib yuboring (masalan: <i>Cobalt fara</i>, <i>Gentra amortizator</i>, <i>Spark moy filtr</i>) yoki pastdagi <b>"📍 Eng yaqin do‘konlar"</b> tugmasini bosing!`;
 
-  await ctx.reply(greetingText, {
-    parse_mode: 'HTML',
-    reply_markup: inlineKeyboard,
-  });
+  let welcomeCaption =
+    `🏎️ <b>AVTOPOISK — ehtiyot qismlar bozori</b>\n\n` +
+    `Assalomu alaykum, <b>${firstName}</b>! Kerakli detalni narxi, rasmi va yaqin do‘konlari bilan toping.\n\n` +
+    `🔍 Detal nomi yoki OEM kodini yozing\n` +
+    `📍 Yaqin do‘konlar uchun lokatsiyangizni yuboring\n` +
+    `🗺️ Katalog va xaritani Mini App’da oching`;
+
+  if (boundUser) {
+    welcomeCaption +=
+      `\n\n✅ Akkaunt <b>${boundUser.role === 'SELLER' ? 'sotuvchi' : 'xaridor'}</b> sifatida bog‘landi.`;
+  }
+
+  try {
+    await ctx.replyWithPhoto(BOT_WELCOME_BANNER_URL, {
+      caption: welcomeCaption,
+      parse_mode: 'HTML',
+      reply_markup: inlineKeyboard,
+    });
+  } catch (photoErr) {
+    console.warn('[TelegramBot] Failed to send welcome banner:', photoErr);
+    await ctx.reply(greetingText, {
+      parse_mode: 'HTML',
+      reply_markup: inlineKeyboard,
+    });
+  }
 
   // Also send bottom persistent keyboard for seamless tap interaction
   try {
@@ -507,7 +541,9 @@ bot.command('start', async (ctx) => {
         reply_markup: getMainReplyKeyboard(),
       }
     );
-  } catch {}
+  } catch (keyboardErr) {
+    console.warn('[TelegramBot] Failed to send persistent start keyboard:', keyboardErr);
+  }
 });
 
 // Shortcut commands for instant access

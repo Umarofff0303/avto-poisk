@@ -14,6 +14,11 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.toLowerCase().trim();
 
+    // Never tell the user a code was sent unless a real mail transport is configured.
+    if (!(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER && process.env.EMAIL_SERVER_PASSWORD)) {
+      return NextResponse.json({ error: 'Email xizmati vaqtincha ishlamayapti. Administratorga xabar bering.' }, { status: 503 });
+    }
+
     // Determine client IP for rate limiting
     const forwardedFor = req.headers.get('x-forwarded-for');
     const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
@@ -67,7 +72,7 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Store hashed token in database
-    await prisma.emailOtpToken.create({
+    const tokenRecord = await prisma.emailOtpToken.create({
       data: {
         email: cleanEmail,
         otpHash,
@@ -76,58 +81,49 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // In development only, expose the code to the local server console. Never log OTPs
-    // or personal email addresses in production.
-    if (process.env.NODE_ENV !== 'production' && !(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER)) {
-      console.info('[AUTH OTP] SMTP is not configured; development OTP was generated.');
-    }
+    try {
+      const port = Number(process.env.EMAIL_SERVER_PORT) || 587;
+      const transporter = nodemailer.createTransport({
+        host: process.env.EMAIL_SERVER_HOST,
+        port,
+        secure: port === 465,
+        auth: {
+          user: process.env.EMAIL_SERVER_USER,
+          pass: process.env.EMAIL_SERVER_PASSWORD,
+        },
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+      });
 
-    // Production login must deliver the code through configured SMTP.
-    if (process.env.NODE_ENV === 'production' && !(process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER && process.env.EMAIL_SERVER_PASSWORD)) {
-      await prisma.emailOtpToken.deleteMany({ where: { email: cleanEmail } });
-      return NextResponse.json({ error: 'Email xizmati sozlanmagan' }, { status: 503 });
-    }
-
-    if (process.env.EMAIL_SERVER_HOST && process.env.EMAIL_SERVER_USER) {
-      try {
-        const transporter = nodemailer.createTransport({
-          host: process.env.EMAIL_SERVER_HOST,
-          port: Number(process.env.EMAIL_SERVER_PORT) || 587,
-          secure: Number(process.env.EMAIL_SERVER_PORT) === 465,
-          auth: {
-            user: process.env.EMAIL_SERVER_USER,
-            pass: process.env.EMAIL_SERVER_PASSWORD,
-          },
-          connectionTimeout: 8000,
-          greetingTimeout: 8000,
-        });
-
-        await transporter.sendMail({
-          from: process.env.EMAIL_FROM || 'AvtoPoisk <no-reply@avtopoisk.uz>',
-          to: cleanEmail,
-          subject: `AvtoPoisk tasdiqlash kodi: ${otp}`,
-          text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodi: ${otp}. Kod 10 daqiqa davomida amal qiladi.`,
-          html: `
-            <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
-              <h2>AvtoPoisk tizimiga kirish</h2>
-              <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
-              <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #ea580c; margin: 16px 0;">
-                ${otp}
-              </div>
-              <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang.</p>
+      await transporter.sendMail({
+        from: process.env.EMAIL_FROM || `AvtoPoisk <${process.env.EMAIL_SERVER_USER}>`,
+        to: cleanEmail,
+        subject: 'AvtoPoisk kirish tasdiqlash kodi',
+        text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodi: ${otp}. Kod 10 daqiqa davomida amal qiladi. Agar xat ko‘rinmasa, Spam/Junk papkasini tekshiring.`,
+        html: `
+          <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
+            <h2>AvtoPoisk tizimiga kirish</h2>
+            <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
+            <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #ea580c; margin: 16px 0;">
+              ${otp}
             </div>
-          `,
-        });
-      } catch (mailErr: any) {
-        await prisma.emailOtpToken.deleteMany({ where: { email: cleanEmail } });
-        console.error('[Nodemailer] OTP delivery failed:', mailErr instanceof Error ? mailErr.message : 'unknown error');
-        return NextResponse.json({ error: 'Emailga kod yuborilmadi. Birozdan so‘ng urinib ko‘ring.' }, { status: 503 });
-      }
+            <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.</p>
+          </div>
+        `,
+      });
+    } catch (mailErr: any) {
+      await prisma.emailOtpToken.delete({ where: { id: tokenRecord.id } });
+      console.error('[Nodemailer] OTP delivery failed:', {
+        code: mailErr?.code || 'UNKNOWN',
+        command: mailErr?.command || 'UNKNOWN',
+        responseCode: typeof mailErr?.responseCode === 'number' ? mailErr.responseCode : null,
+      });
+      return NextResponse.json({ error: 'Emailga kod yuborilmadi. Spam/Junk papkasini tekshiring yoki keyinroq urinib ko‘ring.' }, { status: 503 });
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Tasdiqlash kodi emailingizga yuborildi',
+      message: 'Kod email xizmatiga yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.',
     });
   } catch (error) {
     console.error('Send OTP error:', error);

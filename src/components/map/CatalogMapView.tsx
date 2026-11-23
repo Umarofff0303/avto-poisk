@@ -21,6 +21,7 @@ import type { ListingItem } from '@/components/listings/ListingCard';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
+import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-source';
 
 export interface StoreMapItem {
   sellerId: string;
@@ -50,7 +51,7 @@ export interface StoreMapItem {
   yandexUrl?: string;
   yandexRouteUrl?: string;
   googleUrl?: string;
-  coordinateSource?: 'seller_pin' | 'shared_map_link' | 'market_estimate';
+  coordinateSource?: CoordinateSource;
 }
 
 export interface CatalogMapViewProps {
@@ -131,7 +132,7 @@ export function CatalogMapView({
           addressNote: item.addressNote || null,
           latitude: lat,
           longitude: lng,
-          coordinateSource: item.latitude != null && item.longitude != null ? 'seller_pin' : 'market_estimate',
+          coordinateSource: item.latitude != null && item.longitude != null ? 'exact_pin' : 'market_estimate',
           distanceKm: item.distanceKm,
           isVerified: item.isVerified,
           rating: 5.0,
@@ -196,6 +197,7 @@ export function CatalogMapView({
         addressNote: `${s.marketName || ''} ${s.marketRow ? `· ${s.marketRow}` : ''} ${
           s.shopNumber ? `· ${s.shopNumber}` : ''
         }`.trim(),
+        coordinateSource: s.coordinateSource,
         raw: s,
       }));
     }
@@ -224,6 +226,7 @@ export function CatalogMapView({
         priceText: priceFormatted,
         storeName: item.storeName || item.sellerName || 'Do‘kon',
         addressNote: item.marketAddress || item.region || 'O‘zbekiston',
+        coordinateSource: item.latitude != null && item.longitude != null ? 'exact_pin' : 'market_estimate',
         raw: item,
       };
     });
@@ -274,7 +277,7 @@ export function CatalogMapView({
               </span>
             </h3>
             <p className="text-[11px] text-[#86868B]">
-              Do‘konlar joylashuvi, qatori va ehtiyot qismlari real Yandex Maps bilan integratsiyalashgan
+              Do‘konlar va ehtiyot qismlar joylashuvi · CartoDB Positron Light (OpenStreetMap zaxira xaritasi)
             </p>
           </div>
         </div>
@@ -354,7 +357,7 @@ export function CatalogMapView({
                             {store.marketRow && ` · ${store.marketRow}`}
                             {store.shopNumber && ` · ${store.shopNumber}`}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-[#86868B]">{store.coordinateSource === 'market_estimate' ? 'Bozor hududi taxmini' : store.coordinateSource === 'shared_map_link' ? 'Sotuvchi xarita havolasi' : 'Sotuvchi kiritgan pin'}</p>
+                          <p className="mt-0.5 text-[10px] text-[#86868B]">{coordinateSourceLabel(store.coordinateSource)}</p>
                           {store.addressNote && (
                             <p className="mt-0.5 text-[10px] text-[#86868B] italic">
                               Mo‘ljal: {store.addressNote}
@@ -394,7 +397,7 @@ export function CatalogMapView({
                             className="inline-flex items-center gap-1 rounded bg-blue-100/80 px-2 py-0.5 text-[10px] font-bold text-[#0062CC] hover:bg-blue-200"
                           >
                             <Navigation2 className="h-2.5 w-2.5" />
-                            <span>Yandex Marshrut</span>
+                            <span>Yandex Navigator’da ochish</span>
                           </a>
                         </div>
                       </div>
@@ -527,8 +530,16 @@ export function CatalogMapView({
                       className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF] px-3 py-1 text-xs font-bold text-white shadow-2xs hover:bg-[#0062CC] transition-colors"
                     >
                       <Navigation2 className="h-3.5 w-3.5" />
-                      <span>Yandex Xarita (Marshrut)</span>
+                      <span>Yandex Navigator’da ochish</span>
                     </a>
+
+                    {activeStore.googleUrl && (
+                      <a href={activeStore.googleUrl} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D1D1D6] bg-white px-3 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]">
+                        <Compass className="h-3.5 w-3.5 text-[#007AFF]" />
+                        <span>Google Maps’da yo‘nalish</span>
+                      </a>
+                    )}
 
                     {activeStore.phone && (
                       <a

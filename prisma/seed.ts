@@ -132,6 +132,88 @@ async function main() {
       });
     }
   }
+  const andijanSeller = await prisma.user.upsert({
+    where: { email: 'seller.andijan@avtopoisk.uz' },
+    update: {
+      role: Role.SELLER,
+      storeName: 'Andijon Avto Qismlar',
+      marketName: 'Andijon avtobozori',
+      marketAddress: 'Andijon shahri avtobozori',
+      region: 'Andijon viloyati',
+      specializationBrands: ['Chevrolet', 'Daewoo'],
+    },
+    create: {
+      email: 'seller.andijan@avtopoisk.uz',
+      name: 'Andijon Avto Qismlar',
+      role: Role.SELLER,
+      phone: '+998901112233',
+      storeName: 'Andijon Avto Qismlar',
+      marketName: 'Andijon avtobozori',
+      marketAddress: 'Andijon shahri avtobozori',
+      region: 'Andijon viloyati',
+      specializationBrands: ['Chevrolet', 'Daewoo'],
+    },
+  });
+  const cobalt = await prisma.carModel.findFirstOrThrow({
+    where: { slug: 'cobalt', brand: { slug: 'chevrolet' } },
+    select: { id: true },
+  });
+  const lacetti = await prisma.carModel.findFirstOrThrow({
+    where: { slug: 'gentra', brand: { slug: 'chevrolet' } },
+    select: { id: true },
+  });
+  const demoListings = [
+    {
+      id: 'demo-andijan-cobalt-headlight-v1', sellerId: andijanSeller.id, carModelId: cobalt.id,
+      title: 'Cobalt fara chap original', normalizedTitle: 'cobalt fara chap', oemNumber: '94788159',
+      category: 'Faralar va Elektr', description: 'Andijon do‘konida mavjud, original chap fara.',
+      priceUsd: 58, priceUzs: 740000, image: '/images/parts/cobalt-headlight.svg',
+    },
+    {
+      id: 'demo-sergeli-cobalt-brake-v1', sellerId: seller.id, carModelId: cobalt.id,
+      title: 'Cobalt old tormoz kolodkasi', normalizedTitle: 'cobalt tormoz kolodka',
+      category: 'Tormoz tizimi', description: 'Cobalt uchun yangi old kolodka.',
+      priceUsd: 24, priceUzs: 310000, image: '/images/parts/brake-pads.svg',
+    },
+    {
+      id: 'demo-sergeli-lacetti-suspension-v1', sellerId: seller.id, carModelId: lacetti.id,
+      title: 'Gentra / Lacetti old amortizator', normalizedTitle: 'gentra lacetti amortizator',
+      category: 'Xodovoy / Podveska', description: 'Gentra va Lacetti uchun old amortizator.',
+      priceUsd: 42, priceUzs: 540000, image: '/images/parts/suspension.svg',
+    },
+  ];
+  for (const item of demoListings) {
+    const data = {
+      sellerId: item.sellerId,
+      title: item.title,
+      normalizedTitle: item.normalizedTitle,
+      description: item.description,
+      oemNumber: 'oemNumber' in item ? item.oemNumber : null,
+      category: item.category,
+      condition: Condition.NEW,
+      priceUsd: item.priceUsd,
+      priceUzs: item.priceUzs,
+      currency: 'UZS',
+      images: [item.image],
+      status: ListingStatus.ACTIVE,
+    };
+    await prisma.listing.upsert({
+      where: { id: item.id },
+      update: {
+        ...data,
+        compatibleModels: {
+          deleteMany: {},
+          create: { carModelId: item.carModelId },
+        },
+      },
+      create: {
+        id: item.id,
+        ...data,
+        compatibleModels: { create: { carModelId: item.carModelId } },
+      },
+    });
+  }
+  console.log('Demo listings seeded with local images, including Andijon Cobalt headlight.');
   console.log('Vehicle catalog seeded successfully.');
 }
 

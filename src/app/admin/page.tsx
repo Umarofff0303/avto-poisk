@@ -33,7 +33,9 @@ import {
   Store,
   BarChart3,
   TrendingUp,
+  Database,
 } from 'lucide-react';
+import { AdminDataExplorer } from '@/components/admin/AdminDataExplorer';
 
 interface SystemConfigState {
   chargeMode: 'FREE' | 'FIXED_FEE' | 'PERCENTAGE';
@@ -123,7 +125,7 @@ export default function SuperAdminPage() {
   const session = sessionResult?.data;
   const authStatus = sessionResult?.status || 'loading';
 
-  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG' | 'ANALYTICS'>('MONETIZATION');
+  const [activeTab, setActiveTab] = useState<'MONETIZATION' | 'TOPUPS' | 'APPLICATIONS' | 'SELLERS' | 'CATALOG' | 'ANALYTICS' | 'DATABASE'>('MONETIZATION');
   const [adminLoading, setAdminLoading] = useState(true);
   const [adminLoadError, setAdminLoadError] = useState<string | null>(null);
 
@@ -523,6 +525,7 @@ export default function SuperAdminPage() {
               ['SELLERS', 'Sotuvchilar', Users, String(sellers.filter((s) => s.role === 'SELLER').length)],
               ['CATALOG', 'E’lonlar moderatsiyasi', Car, String(pendingListings.length)],
               ['ANALYTICS', 'Bozor tahlili', BarChart3, String(unmatchedQueries.length)],
+              ['DATABASE', 'Loyiha bazasi', Database, ''],
             ] as const).map(([tab, label, Icon, badge]) => <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined} onClick={() => setActiveTab(tab)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md px-3 text-left text-xs font-semibold transition-colors lg:w-full ${activeTab === tab ? 'bg-blue-50 text-[#0062CC]' : 'text-[#1D1D1F] hover:bg-slate-50'}`}><Icon className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap lg:flex-1">{label}</span>{badge && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] tabular-nums">{badge}</span>}</button>)}
           </nav>
         </aside>
@@ -1575,6 +1578,7 @@ export default function SuperAdminPage() {
             </div>
           </div>
         )}
+        {activeTab === 'DATABASE' && <AdminDataExplorer />}
       </div>
 
       {/* Fullscreen Receipt Image Modal */}

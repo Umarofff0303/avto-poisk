@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useSession, signOut } from 'next-auth/react';
-import { ClipboardList, Store, User, ChevronRight, Shield } from 'lucide-react';
+import { ClipboardList, Store, User, ChevronRight } from 'lucide-react';
 import { useIsTelegram } from '@/context/TelegramContext';
 
 export default function ProfilePage() {
@@ -14,7 +14,6 @@ export default function ProfilePage() {
       <nav className="divide-y divide-gray-200 rounded border border-gray-300 bg-white">
         <Link href="/requests" className="flex items-center gap-3 p-4 text-sm"><ClipboardList size={18} />So‘rovlarim<ChevronRight size={15} className="ml-auto text-gray-400" /></Link>
         <Link href={role === 'SELLER' ? '/seller/listings' : '/seller/register'} className="flex items-center gap-3 p-4 text-sm"><Store size={18} />{role === 'SELLER' ? 'Sotuvchi kabineti' : 'Sotuvchi bo‘lish'}<ChevronRight size={15} className="ml-auto text-gray-400" /></Link>
-        {role === 'ADMIN' && <Link href="/admin" className="flex items-center gap-3 p-4 text-sm"><Shield size={18} />Administrator paneli</Link>}
       </nav>
       {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-4 rounded border border-gray-300 bg-white px-4 py-2 text-sm text-red-700">Chiqish</button>}
     </>}

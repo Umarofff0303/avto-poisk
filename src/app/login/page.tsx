@@ -34,7 +34,7 @@ function LoginForm() {
         router.push(callbackUrl);
       } else {
         const role = (session.user as any)?.role;
-        if (role === 'ADMIN') {
+        if ((session.user as any)?.authMethod === 'admin-password') {
           router.push('/admin');
         } else if (role === 'SELLER') {
           router.push('/seller');
@@ -96,7 +96,7 @@ function LoginForm() {
       }
 
       setIsOtpSent(true);
-      setSuccessMsg('6 xonali tasdiqlash kodi emailingizga yuborildi');
+      setSuccessMsg(data.message || 'Kod yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.');
       setResendTimer(60);
     } catch (err: any) {
       setErrorMsg(err.message || 'Xatolik yuz berdi');
@@ -124,7 +124,7 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        throw new Error('Noto‘g‘ri yoki muddati o‘tgan tasdiqlash kodi');
+        throw new Error('Kod tasdiqlanmadi. Admin hisobi uchun alohida parolli kirish ishlatiladi.');
       }
 
       setSuccessMsg('Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...');
@@ -136,7 +136,7 @@ function LoginForm() {
         if (sessionRes.ok) {
           const sessionData = await sessionRes.json();
           const userRole = sessionData?.user?.role;
-          if (userRole === 'ADMIN' && (target === '/' || target.includes('/login'))) {
+          if (sessionData?.user?.authMethod === 'admin-password' && (target === '/' || target.includes('/login'))) {
             target = '/admin';
           } else if (userRole === 'SELLER' && (target === '/' || target.includes('/login'))) {
             target = '/seller/listings';

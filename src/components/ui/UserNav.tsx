@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { ChevronDown, LogOut, Store, User } from 'lucide-react';
+import { ChevronDown, LogOut, Settings, Store, User } from 'lucide-react';
 import { useIsTelegram } from '@/context/TelegramContext';
 
 const menuLink = 'block rounded px-3 py-2.5 text-sm text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]';
@@ -62,11 +62,11 @@ function SellerWalletLink() {
   return <Link href="/seller/wallet" className={menuLink}>Hamyon{balance !== null && <span className="mt-0.5 block font-mono text-xs tabular-nums">{balance.toLocaleString('uz-UZ')} UZS</span>}</Link>;
 }
 
-export function UserNav({ user, role, loading }: { user?: { name?: string | null }; role?: string; loading: boolean }) {
+export function UserNav({ user, role, adminSession = false, loading }: { user?: { name?: string | null }; role?: string; adminSession?: boolean; loading: boolean }) {
   const isTma = useIsTelegram();
   const seller = role === 'SELLER' || role === 'ADMIN';
   return <>
-    <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
+    {!adminSession && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
@@ -74,14 +74,18 @@ export function UserNav({ user, role, loading }: { user?: { name?: string | null
         <Link href="/seller/import" className={menuLink}>Ommaviy yuklash</Link>
         <SellerWalletLink />
       </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}
-    </NavDropdown>
+    </NavDropdown>}
     {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8 animate-pulse rounded bg-slate-100 sm:w-20" />
+      : adminSession ? <NavDropdown label="Admin" icon={<Settings size={16} aria-hidden="true" />}>
+        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">AvtoPoisk Admin</p><p className="text-xs text-[#86868B]">Administrator</p></div>
+        <Link href="/admin" className={menuLink}>Boshqaruv paneli</Link>
+        <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>
+      </NavDropdown>
       : !user ? <Link href="/login" aria-label="Kirish" className={`${control} w-8 border border-[#E5E5EA] hover:border-[#D1D1D6] sm:w-auto sm:px-3`}><User size={16} aria-hidden="true" /><span className="hidden sm:inline">Kirish</span></Link>
       : <NavDropdown label="Profil" icon={<User size={16} aria-hidden="true" />}>
         <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className="text-xs text-[#86868B]">{role === 'ADMIN' ? 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
         <Link href="/profile" className={menuLink}>Mening profilim</Link>
         <Link href="/requests" className={menuLink}>So‘rovlarim</Link>
-        {role === 'ADMIN' && <Link href="/admin" className={menuLink}>Admin paneli</Link>}
         {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>}
       </NavDropdown>}
   </>;

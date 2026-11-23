@@ -1,6 +1,6 @@
 'use client';
 
-import { CarFront, Check, ChevronDown, Plus } from 'lucide-react';
+import { ArrowUpRight, CarFront, Check, ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CarSelector, type SelectedCar } from '@/components/search/CarSelector';
 import { CategoryIcon } from '@/components/search/CategoryIcon';
@@ -9,6 +9,8 @@ import { PART_ZONES, type PartZoneId } from '@/lib/part-zones';
 interface ConfiguratorHUDProps {
   selectedCar: SelectedCar | null;
   onCarSelect: (car: SelectedCar | null) => void;
+  focusZone: PartZoneId | null;
+  onZoneFocus: (zone: PartZoneId) => void;
   onZoneSelect: (zone: PartZoneId) => void;
   paintColor: string;
   onPaintChange: (color: string) => void;
@@ -22,7 +24,7 @@ const PAINT_FINISHES = [
   { name: 'Qizil', color: '#A51D2D' },
 ];
 
-export function ConfiguratorHUD({ selectedCar, onCarSelect, onZoneSelect, paintColor, onPaintChange, onCreateRequest }: ConfiguratorHUDProps) {
+export function ConfiguratorHUD({ selectedCar, onCarSelect, focusZone, onZoneFocus, onZoneSelect, paintColor, onPaintChange, onCreateRequest }: ConfiguratorHUDProps) {
   const [vehicleControlsOpen, setVehicleControlsOpen] = useState(false);
 
   return <div className="mt-4 space-y-4">
@@ -44,14 +46,18 @@ export function ConfiguratorHUD({ selectedCar, onCarSelect, onZoneSelect, paintC
     <section aria-labelledby="garage-catalog-title" className="rounded-md border border-slate-800 bg-[#0D1625] p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <h2 id="garage-catalog-title" className="text-base font-bold">Ehtiyot qismlar katalogi</h2>
-        <p className="text-xs text-slate-400">Toifani tanlang</p>
+        <p className="text-xs text-slate-400">Tanlang — avtomobil shu qismga yaqinlashadi</p>
       </div>
       <nav aria-label="3D garaj ehtiyot qism toifalari" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PART_ZONES.map(zone => <button key={zone.id} type="button" onClick={() => onZoneSelect(zone.id)}
-          className="flex min-h-14 items-center gap-2.5 rounded border border-slate-700/70 bg-slate-900/40 px-3 py-2 text-left text-xs font-medium text-slate-300 transition-colors hover:border-blue-400/60 hover:bg-blue-500/10 hover:text-white">
+        {PART_ZONES.map(zone => <button key={zone.id} type="button" aria-pressed={focusZone === zone.id} onClick={() => onZoneFocus(zone.id)}
+          className={`flex min-h-14 items-center gap-2.5 rounded border px-3 py-2 text-left text-xs font-medium transition-colors ${focusZone === zone.id ? 'border-blue-400 bg-blue-500/15 text-white' : 'border-slate-700/70 bg-slate-900/40 text-slate-300 hover:border-blue-400/60 hover:bg-blue-500/10 hover:text-white'}`}>
           <CategoryIcon category={zone.id} className="h-6 w-6 shrink-0 text-blue-400" /><span>{zone.label}</span>
         </button>)}
       </nav>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+        <p className="text-xs leading-5 text-slate-400">Avtomobil qismiga yaqinlashdi. Tanlangan toifa bo‘yicha e’lonlarni oching.</p>
+        <button type="button" onClick={() => onZoneSelect(focusZone || 'all')} className="inline-flex min-h-10 items-center gap-2 rounded border border-blue-400 bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-500"><ArrowUpRight size={15} />Katalogda ko‘rish</button>
+      </div>
     </section>
 
     <section aria-label="Katalog uchun avtomobil" className="rounded-md border border-slate-800 bg-[#0D1625] p-4">

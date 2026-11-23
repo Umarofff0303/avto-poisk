@@ -1,0 +1,294 @@
+import { loadEnvConfig } from '@next/env';
+import { PrismaClient, Role } from '@prisma/client';
+import { encode } from 'next-auth/jwt';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { strict as assert } from 'node:assert';
+import { join } from 'node:path';
+
+loadEnvConfig(process.cwd());
+
+const baseUrl = 'http://localhost:3000';
+const dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) throw new Error('DATABASE_URL is required for E2E');
+const dbHost = new URL(dbUrl).hostname;
+if (!['localhost', '127.0.0.1'].includes(dbHost)) {
+  throw new Error('E2E refuses to create test users unless DATABASE_URL points to localhost.');
+}
+const secretValue = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+if (!secretValue) throw new Error('AUTH_SECRET is required to mint isolated E2E sessions.');
+const secret: string = secretValue;
+
+const prisma = new PrismaClient();
+const runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+const testUsers: { id: string; name: string; role: Role; email: string }[] = [];
+const routeReport: string[] = [];
+let browser: Browser | undefined;
+let server: ChildProcess | undefined;
+let startedServer = false;
+
+async function waitForServer(): Promise<void> {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (server?.exitCode !== null && server?.exitCode !== undefined) {
+      throw new Error('Next dev server exited before it became ready.');
+    }
+    try {
+      const response = await fetch(baseUrl + '/api/cars/catalog');
+      if (response.ok) return;
+    } catch {
+      // The app is still starting.
+    }
+    await delay(1000);
+  }
+  throw new Error('Next dev server did not become ready in 120 seconds.');
+}
+
+async function ensureServer(): Promise<void> {
+  try {
+    const response = await fetch(baseUrl + '/api/cars/catalog');
+    if (response.ok) return;
+  } catch {
+    // Start a dedicated local server below.
+  }
+  server = spawn(process.execPath, [
+    join(process.cwd(), 'node_modules/next/dist/bin/next'),
+    'dev', '--hostname', '127.0.0.1', '--port', '3000',
+  ], { cwd: process.cwd(), env: process.env, stdio: 'inherit' });
+  startedServer = true;
+  await waitForServer();
+}
+
+async function createRoleUser(role: Role) {
+  const email = 'e2e-' + runId + '-' + role.toLowerCase() + '@example.invalid';
+  const user = await prisma.user.create({ data: { email, name: 'E2E ' + role, role } });
+  testUsers.push({ id: user.id, name: 'E2E ' + role, role, email });
+  const value = await encode({
+    token: { sub: user.id, id: user.id, role, name: 'E2E ' + role, email },
+    secret,
+    salt: 'authjs.session-token',
+    maxAge: 60 * 60,
+  });
+  return { user, value };
+}
+
+async function openRoleContext(value: string): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser!.newContext({ viewport: { width: 1440, height: 1000 }, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36' });
+  await context.addCookies([{
+    name: 'authjs.session-token',
+    value,
+    url: baseUrl,
+    httpOnly: true,
+    secure: false,
+    sameSite: 'Lax',
+  }]);
+  const page = await context.newPage();
+  return { context, page };
+}
+
+async function visit(page: Page, role: Role, path: string): Promise<void> {
+  const response = await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  assert(response, role + ' ' + path + ' returned no document response');
+  assert(response.status() < 500, role + ' ' + path + ' returned HTTP ' + response.status());
+  routeReport.push(role + ' ' + path + ' -> ' + response.status() + ' (' + new URL(page.url()).pathname + ')');
+}
+
+async function main() {
+  await ensureServer();
+  const catalogResponse = await fetch(baseUrl + '/api/cars/catalog');
+  assert.equal(catalogResponse.status, 200, '/api/cars/catalog must return 200');
+  const catalog = await catalogResponse.json() as Array<{ name: string; models: Array<{ name: string }> }>;
+  assert(catalog.some(brand => brand.name === 'Chevrolet' && brand.models.some(model => model.name === 'Cobalt')),
+    'The real database car catalog must include Chevrolet Cobalt');
+
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.E2E_CHROME_PATH || '/usr/bin/google-chrome',
+    args: ['--no-sandbox'],
+  });
+
+  const pageErrors: string[] = [];
+  const roles = [Role.BUYER, Role.SELLER, Role.ADMIN];
+  const sessions = new Map<Role, { user: { id: string; role: Role }; value: string }>();
+  for (const role of roles) sessions.set(role, await createRoleUser(role));
+
+  const listingId = 'demo-andijan-cobalt-headlight-v1';
+  const routePaths = ['/', '/listings/' + listingId, '/requests', '/garage',
+    '/seller/listings', '/seller/import', '/seller/wallet', '/admin'];
+
+  for (const role of roles) {
+    const session = sessions.get(role)!;
+    const { context, page } = await openRoleContext(session.value);
+    page.on('pageerror', error => pageErrors.push(role + ': ' + error.message));
+
+    const sessionResponse = await context.request.get(baseUrl + '/api/auth/session');
+    assert.equal(sessionResponse.status(), 200);
+    const sessionBody = await sessionResponse.json() as { user?: { role?: string } };
+    assert.equal(sessionBody.user?.role, role, role + ' signed browser session must resolve from the database');
+
+    for (const path of routePaths) {
+      await visit(page, role, path);
+      if (role === Role.BUYER && path.startsWith('/seller/')) {
+        assert.equal(new URL(page.url()).pathname, '/seller/register', 'Buyer must be redirected out of seller-only pages');
+      }
+    }
+
+    if (role === Role.SELLER || role === Role.BUYER) {
+      assert.equal(new URL(page.url()).pathname, '/', role + ' must be redirected away from /admin');
+    } else {
+      assert.equal(new URL(page.url()).pathname, '/admin', 'Admin must reach /admin');
+    }
+
+    if (role === Role.SELLER) {
+      const denied = await context.request.get(baseUrl + '/api/admin/sellers');
+      assert.equal(denied.status(), 403, 'Seller must receive 403 from /api/admin/sellers');
+    }
+    await context.close();
+  }
+
+  const providersResponse = await fetch(baseUrl + '/api/auth/providers');
+  assert.equal(providersResponse.status, 200, 'Auth.js provider discovery must be available');
+  const providers = await providersResponse.json() as Record<string, { id: string }>;
+  assert(providers.google, 'Google OAuth provider must be configured');
+  assert(providers['email-otp'], 'Email OTP provider must be configured');
+
+  const buyer = sessions.get(Role.BUYER)!;
+  const { context, page } = await openRoleContext(buyer.value);
+  const catalogApiResponse = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/cars/catalog' && response.status() === 200, { timeout: 30000 });
+  await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const brand = page.getByRole('combobox', { name: 'Brend' }).first();
+  await brand.waitFor({ state: 'visible', timeout: 20000 });
+  await brand.waitFor({ state: 'attached' });
+  await page.waitForFunction(() => {
+    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Brend');
+    return Boolean(field && !(field as HTMLSelectElement).disabled);
+  });
+  await brand.selectOption({ label: 'Chevrolet' });
+  const model = page.getByRole('combobox', { name: 'Model' }).first();
+  await page.waitForFunction(() => {
+    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Model');
+    return Boolean(field && !(field as HTMLSelectElement).disabled);
+  });
+  await model.selectOption({ label: 'Cobalt' });
+  const year = page.getByRole('combobox', { name: 'Yil' }).first();
+  await page.waitForFunction(() => {
+    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Yil');
+    return Boolean(field && !(field as HTMLSelectElement).disabled);
+  });
+  const filteredRequest = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/search' && Boolean(url.searchParams.get('modelId')) && url.searchParams.get('year') === '2024';
+  }, { timeout: 30000 });
+  await year.selectOption('2024');
+  const filteredResponse = await filteredRequest;
+  assert.equal(filteredResponse.status(), 200, 'Vehicle-filtered catalog search must succeed');
+  const filteredData = await filteredResponse.json() as { hits: Array<{ id: string; title: string }> };
+  assert(filteredData.hits.some(hit => hit.id === listingId), 'Cobalt/year filter must show the seeded Cobalt listing');
+  await catalogApiResponse;
+
+  const mapApi = await context.request.get(baseUrl + '/api/map?region=Andijon&q=Cobalt+fara&lat=40.75&lng=72.36');
+  assert.equal(mapApi.status(), 200, '/api/map must return 200 for an Andijon Cobalt query');
+  const mapData = await mapApi.json() as { stores: Array<{ coordinateSource: string; distanceKm: number | null; listings: Array<{ title: string; images: string[]; priceUzs: number }> }> };
+  assert(mapData.stores.length > 0, 'Andijon Cobalt query must find a real store');
+  assert.equal(mapData.stores[0].coordinateSource, 'market_estimate', 'Seed store without GPS must be marked estimated');
+  assert(Number.isFinite(mapData.stores[0].distanceKm), 'Buyer-to-market distance must be calculated');
+  assert(mapData.stores[0].listings.some(item => item.title.includes('Cobalt fara') && item.images.length > 0 && item.priceUzs > 0),
+    'Map data must include the seeded image and real database price');
+  const detailApi = await context.request.get(baseUrl + '/api/listings/' + listingId);
+  assert.equal(detailApi.status(), 200);
+  const detailData = await detailApi.json() as { seller: { coordinateSource: string }; images: string[] };
+  assert.equal(detailData.seller.coordinateSource, 'market_estimate');
+  assert(detailData.images[0].endsWith('.svg'));
+
+  const tileNetwork: Array<{ status: number; host: string }> = [];
+  const tileFailures: string[] = [];
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (url.hostname.includes('cartocdn.com') || url.hostname === 'tile.openstreetmap.org') {
+      tileNetwork.push({ status: response.status(), host: url.hostname });
+    }
+  });
+  page.on('requestfailed', request => {
+    const url = new URL(request.url());
+    if (url.hostname.includes('cartocdn.com') || url.hostname === 'tile.openstreetmap.org') {
+      tileFailures.push(url.hostname + ' ' + (request.failure()?.errorText || 'failed'));
+    }
+  });
+  await page.getByRole('button', { name: 'Xarita', exact: true }).click();
+  await page.locator('.leaflet-container').waitFor({ state: 'visible', timeout: 30000 });
+  await page.waitForFunction(() => {
+    const container = document.querySelector('.leaflet-container');
+    const provider = container?.getAttribute('data-tile-provider');
+    const tiles = Array.from(document.querySelectorAll('.leaflet-tile')).filter(node =>
+      node instanceof HTMLImageElement) as HTMLImageElement[];
+    const loadedTiles = tiles.filter(tile => tile.complete && tile.naturalWidth > 0);
+    return Boolean(provider && tiles.length >= 12 && loadedTiles.length === tiles.length && loadedTiles.length >= 12);
+  }, undefined, { timeout: 60000 });
+  const mapText = await page.locator('body').innerText();
+  assert(!mapText.includes('API KEY REQUIRED'), 'Rendered map must not show API KEY REQUIRED');
+  assert(mapText.includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'), 'Map store must show the approximate GPS accuracy badge');
+  const tileProvider = await page.locator('.leaflet-container').getAttribute('data-tile-provider');
+  await page.waitForFunction(() => {
+    const tiles = Array.from(document.querySelectorAll('.leaflet-tile')).filter(node =>
+      node instanceof HTMLImageElement) as HTMLImageElement[];
+    return tiles.length >= 12 && tiles.every(tile => tile.complete && tile.naturalWidth > 0 &&
+      Number(getComputedStyle(tile).opacity) >= 0.99);
+  }, undefined, { timeout: 15000 });
+  await page.waitForTimeout(500);
+  const tileOpacity = await page.locator('.leaflet-tile').evaluateAll(nodes => nodes
+    .filter((node): node is HTMLImageElement => node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)
+    .map(node => Number(getComputedStyle(node).opacity)));
+  const tileImageUrls = await page.locator('.leaflet-tile').evaluateAll(nodes => nodes
+    .filter((node): node is HTMLImageElement => node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)
+    .map(node => node.currentSrc || node.src));
+  assert(tileImageUrls.length >= 12, 'Map viewport must paint multiple real tiles; loaded=' + tileImageUrls.length + ', network=' + JSON.stringify(tileNetwork) + ', failures=' + JSON.stringify(tileFailures));
+  assert(tileImageUrls.some(url => url.includes('tile.openstreetmap.org') || url.includes('basemaps.cartocdn.com')),
+    'Map must render actual provider tiles');
+  if (tileProvider === 'openstreetmap') {
+    assert(tileImageUrls.some(url => url.includes('tile.openstreetmap.org')), 'OSM fallback must actually load tiles');
+  }
+  await page.screenshot({ path: '/tmp/avtopoisk-map-e2e.png', fullPage: false });
+
+  // Telegram Mini App surface is the same responsive catalog, with Telegram WebApp present.
+  const miniContext = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36' });
+  await miniContext.addInitScript(() => {
+    Object.defineProperty(window, 'Telegram', { configurable: true, value: {
+      WebApp: { initData: '', platform: 'android', ready: () => undefined, expand: () => undefined, close: () => undefined },
+    } });
+  });
+  const miniPage = await miniContext.newPage();
+  await visit(miniPage, Role.BUYER, '/');
+  assert((await miniPage.locator('body').innerText()).includes('Barcha ehtiyot qismlar'));
+  await miniContext.close();
+  await context.close();
+
+  assert.equal(pageErrors.length, 0, 'Browser runtime errors: ' + pageErrors.join(' | '));
+  console.log(JSON.stringify({
+    result: 'PASS',
+    database: 'local PostgreSQL only',
+    roles: roles,
+    routesChecked: routeReport,
+    carFilter: 'Chevrolet Cobalt 2024 returned the seeded listing',
+    map: 'Andijon listing, price, image, estimated coordinates, distance and no API KEY REQUIRED verified (' + tileProvider + ', ' + tileImageUrls.length + ' loaded tiles)',
+    tileNetwork,
+    tileFailures,
+    tileOpacity,
+    sellerAdminApi: '403 Forbidden',
+    buyerSellerPages: 'redirected to /seller/register',
+    authProviders: ['google', 'email-otp'],
+    miniApp: '390x844 responsive catalog with Telegram WebApp shim loaded',
+    pageErrors,
+    screenshots: ['/tmp/avtopoisk-map-e2e.png'],
+  }, null, 2));
+}
+
+main().catch(error => {
+  console.error('E2E browser check failed:', error);
+  process.exitCode = 1;
+}).finally(async () => {
+  if (browser) await browser.close().catch(() => undefined);
+  await prisma.user.deleteMany({ where: { id: { in: testUsers.map(user => user.id) } } }).catch(() => undefined);
+  await prisma.$disconnect().catch(() => undefined);
+  if (startedServer && server && !server.killed) server.kill('SIGTERM');
+});

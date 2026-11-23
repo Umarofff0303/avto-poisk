@@ -11,11 +11,11 @@ import { getVehiclePartZone, VEHICLE_HOTSPOTS, VEHICLE_MODEL_URL } from '@/lib/v
 interface CarAssemblyProps {
   paintColor: string;
   showHotspots: boolean;
-  onZoneSelect: (zone: PartZoneId) => void;
+  onZoneFocus: (zone: PartZoneId) => void;
   onReady: () => void;
 }
 
-export function CarAssembly({ paintColor, showHotspots, onZoneSelect, onReady }: CarAssemblyProps) {
+export function CarAssembly({ paintColor, showHotspots, onZoneFocus, onReady }: CarAssemblyProps) {
   // Decoded ahead of time: no third-party decoder or worker at runtime.
   const { scene } = useGLTF(VEHICLE_MODEL_URL, false, false);
   const invalidate = useThree(state => state.invalidate);
@@ -73,13 +73,13 @@ export function CarAssembly({ paintColor, showHotspots, onZoneSelect, onReady }:
     let object: THREE.Object3D | null = event.object;
     while (object) { names.push(object.name); object = object.parent; }
     const zone = getVehiclePartZone(names, event.point);
-    if (zone) { event.stopPropagation(); onZoneSelect(zone); }
+    if (zone) { event.stopPropagation(); onZoneFocus(zone); }
   }
 
   return <group>
     <primitive object={model} dispose={null} onClick={selectPart} />
     {showHotspots && VEHICLE_HOTSPOTS.map(hotspot => <Html key={hotspot.zone} position={hotspot.position} center zIndexRange={[10, 0]}>
-      <button type="button" onPointerDown={event => event.stopPropagation()} onClick={() => onZoneSelect(hotspot.zone)}
+      <button type="button" onPointerDown={event => event.stopPropagation()} onClick={() => onZoneFocus(hotspot.zone)}
         aria-label={`${hotspot.label} katalogini ochish`}
         className="group flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md border border-blue-300/50 bg-[#0b1629]/95 px-2.5 py-2 text-xs font-semibold text-white hover:border-blue-200 hover:bg-blue-900 focus-visible:outline-blue-300">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-400 ring-4 ring-blue-400/15" /><span>{hotspot.label}</span>

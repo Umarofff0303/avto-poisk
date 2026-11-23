@@ -152,7 +152,7 @@ describe('Map API & Store Zoom Deep-Integration', () => {
 
     const res = await getMap(new NextRequest('http://localhost/api/map'));
     const data = await res.json();
-    expect(data.stores.find((store: any) => store.sellerId === 'seller_andijan').coordinateSource).toBe('seller_pin');
+    expect(data.stores.find((store: any) => store.sellerId === 'seller_andijan').coordinateSource).toBe('exact_pin');
     expect(data.stores.find((store: any) => store.sellerId === 'seller_sergeli').coordinateSource).toBe('market_estimate');
   });
 

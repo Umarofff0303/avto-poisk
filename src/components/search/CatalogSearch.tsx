@@ -96,7 +96,12 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
       if (!value || analysis?.isAutomotive === false) throw new Error('Rasmdagi detal aniqlanmadi. Boshqa rasmni sinab ko‘ring.');
       if (!controller.signal.aborted) submit(value.slice(0, 200));
     } catch (error) {
-      if (!controller.signal.aborted) setNote(error instanceof Error ? error.message : 'Rasmni yuklab bo‘lmadi.');
+      if (!controller.signal.aborted) {
+        const message = error instanceof Error ? error.message : '';
+        setNote(message === 'Failed to fetch' || error instanceof TypeError
+          ? 'Rasm orqali qidiruv xizmatiga ulanib bo‘lmadi. Internetni tekshiring yoki detal nomi bilan qidiring.'
+          : message || 'Rasmni yuklab bo‘lmadi. Boshqa rasmni sinab ko‘ring.');
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
@@ -158,8 +163,8 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
       </li>)}
     </ul>}
     {busy && <span className="sr-only" role="status">Rasm tahlil qilinmoqda</span>}
-    {note && <p role="alert" className="mt-2 flex items-center justify-between gap-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      {note}<button type="button" onClick={() => setNote('')} aria-label="Xabarni yopish"><X size={15} /></button>
+    {note && <p role="alert" className="absolute inset-x-0 top-full z-[60] mt-1 flex items-center justify-between gap-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      <span>{note}</span><button type="button" onClick={() => setNote('')} aria-label="Xabarni yopish" className="shrink-0 rounded p-1 hover:bg-amber-100"><X size={15} /></button>
     </p>}
   </form>;
 }

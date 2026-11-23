@@ -391,4 +391,9 @@ Ushbu hujjat loyihada amalga oshirilgan har bir bosqich va vazifaning borishini 
   - `npm test` → **31 ta to‘plam, 208/208 test to‘liq yashil**
   - `npm run build` → **42 ta route muvaffaqiyatli build bo‘ldi**
 
+## [Qidiruv xatosi, 3D fokus va admin kirish] — 2026-11-23
+- **Nima qilindi:** Qidiruv tarmoq xatolari o‘zbekcha ko‘rsatiladi va qidiruv satri o‘lchamini o‘zgartirmaydigan xabar qatlamiga joylandi. `/garage` da haqiqiy GLB sahnasi qayta ulanib, qism tanlanganda kamera o‘sha hududga yaqinlashadi; katalog alohida tugma orqali ochiladi. Seller/admin sahifalari sessiya va joriy DB roli bo‘yicha tekshiriladi. Admin uchun yagona scrypt parolli `/admin-login` qo‘shildi; email OTP yoki Telegram bilan admin huquqi berilmaydi. To‘g‘ri admin paroli bilan birinchi kirishda boshqa `ADMIN` rollari `BUYER` ga tushadi va bitta admin qoladi. Admin paneliga PostgreSQL biznes yozuvlarini sahifalab ko‘ruvchi “Loyiha bazasi” bo‘limi qo‘shildi; auth tokenlari va OTP hashlar chiqarilmaydi. SMTP sozlanmagan muhitda API endi xato qaytaradi, soxta “yuborildi” holati yo‘q.
+- **Tekshiruv:** `npx tsc --noEmit` → muvaffaqiyatli; `npm run build` → muvaffaqiyatli, avvaldan mavjud Next/Image va React Hook ogohlantirishlari bilan; `git diff --check` → toza. Mahalliy Gmail SMTP `.verify()` → ulanish/authentifikatsiya muvaffaqiyatli; test xati yuborilmadi.
+- **Ochiq:** Ishlayotgan serverda `npm run admin:setup` orqali admin email/parolini sozlab, serverni qayta ishga tushirish kerak. Hostingdagi production SMTP va uning xatni inboxga yetkazishi ushbu lokal tekshiruv bilan tasdiqlanmagan; xat kelmasa Spam/Junk papkasini ham ko‘ring.
+
 
