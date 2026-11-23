@@ -23,6 +23,7 @@ import { CatalogSearch } from '@/components/search/CatalogSearch';
 import { CategoryIcon } from '@/components/search/CategoryIcon';
 import { ListingCard, type ListingItem } from '@/components/listings/ListingCard';
 import { CatalogMapView } from '@/components/map/CatalogMapView';
+import { HomeHero3D } from '@/components/home/HomeHero3D';
 import { PartRequestForm } from '@/components/requests/PartRequestForm';
 import { CATALOG_CATEGORIES, LISTING_CONDITIONS, REGIONS, type CatalogCategory } from '@/lib/catalog';
 import { PART_ZONES, parsePartZone, type PartZoneId } from '@/lib/part-zones';
@@ -248,6 +249,7 @@ export default function BuyerHomePage() {
     </aside>
 
     <div className="min-w-0">
+      <HomeHero3D />
       <section id="catalog-search" tabIndex={-1} aria-labelledby="catalog-search-title" className="scroll-mt-24 rounded-md border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h1 id="catalog-search-title" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight"><Search size={20} className="text-primary" aria-hidden="true" />Ehtiyot qismlar katalogi</h1>
