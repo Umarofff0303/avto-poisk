@@ -48,16 +48,15 @@ describe('Telegram Bot Interactive Search & Location Experience', () => {
   });
 
   describe('1. Reply Keyboard & Command Capabilities', () => {
-    it('creates persistent reply keyboard with location request, Mini App, and search buttons', () => {
+    it('creates compact 2x2 persistent reply keyboard for zero-click navigation', () => {
       const keyboard = getMainReplyKeyboard();
       expect(keyboard).toBeDefined();
 
-      // Ensure JSON payload has resize_keyboard and is_persistent
       const json = JSON.stringify(keyboard);
-      expect(json).toContain('Zapchast qidirish');
-      expect(json).toContain('request_location');
-      expect(json).toContain('Eng yaqin do');
-      expect(json).toContain('Mini App');
+      expect(json).toContain('Detal qidirish');
+      expect(json).toContain('So‘rov qoldirish');
+      expect(json).toContain('Avto ro‘yxat');
+      expect(json).toContain('Yordam / Aloqa');
       expect(json).toContain('resize_keyboard');
       expect(json).toContain('is_persistent');
     });
@@ -124,9 +123,12 @@ describe('Telegram Bot Interactive Search & Location Experience', () => {
       expect(message.photoUrl).toBe('https://cdn.avtopoisk.uz/photos/cobalt-bumper.webp');
 
       const keyboardJson = JSON.stringify(message.keyboard);
-      expect(keyboardJson).toContain('Do‘kon va detalni ko‘rish');
+      expect(keyboardJson).toContain('Batafsil');
+      expect(keyboardJson).toContain('/listings/list-1');
       expect(keyboardJson).toContain('Xaritada ko‘rish');
-      expect(keyboardJson).toContain('Sotuvchiga yozish');
+      expect(keyboardJson).toContain('Telegram');
+      expect(keyboardJson).toContain('Qo‘ng‘iroq');
+      expect(keyboardJson).toContain('576%20000');
     });
 
     it('sorts listings nearest to user when multiple stores have the part', async () => {

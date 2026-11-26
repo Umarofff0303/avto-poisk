@@ -1,7 +1,10 @@
-import { Bot, InlineKeyboard, Keyboard } from 'grammy';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { Bot, InlineKeyboard, InputFile, Keyboard } from 'grammy';
 import { prisma } from '@/lib/prisma';
 import { queryCatalogDatabase } from '@/lib/catalog-search-service';
 import { removeListingFromIndex } from '@/lib/meilisearch';
+import { sellerTelegramLink } from '@/lib/catalog';
 import { formatSpaceGroupedNumber } from '@/lib/format-price';
 import { getRedisClient } from '@/lib/redis';
 import { parseOfferPrice } from '@/lib/offer-parser';
@@ -22,7 +25,9 @@ export const isBotConfigured = Boolean(botToken && botToken.trim() !== '');
 export const bot = new Bot(botToken || 'DUMMY_TOKEN_WHEN_DISABLED');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avtopoisk.uz';
-const BOT_WELCOME_BANNER_URL = `${APP_URL.replace(/\/$/, '')}/images/avtopoisk-bot-welcome.png`;
+const BOT_WELCOME_BANNER_PATH = join(process.cwd(), 'public/images/avtopoisk-bot-welcome.png');
+const BOT_WELCOME_BANNER_URL = `${APP_URL.replace(/\/$/, '')}/images/avtopoisk-bot-welcome.png?v=2`;
+const BOT_WALLPAPER_URL = process.env.TELEGRAM_BG_URL?.trim() || null;
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -193,19 +198,15 @@ function buildPaginationKeyboard(query: string, page: number, sort: string, tota
 }
 
 /**
- * Main persistent bottom Reply Keyboard for quick access.
- * Contains native location request, Mini App WebApp button, and quick menus.
+ * Compact 2x2 persistent bottom Reply Keyboard for quick access.
  */
 export function getMainReplyKeyboard() {
   return new Keyboard()
-    .text('🔍 Zapchast qidirish')
-    .requestLocation('📍 Eng yaqin do‘konlar')
+    .text('🔍 Detal qidirish')
+    .text('📝 So‘rov qoldirish')
     .row()
-    .webApp('🚀 Mini App (Xarita & Katalog)', APP_URL)
-    .text('🚗 Rusumlar bo‘yicha')
-    .row()
-    .text('🏪 Sotuvchilar uchun')
-    .text('ℹ️ Yordam va Aloqa')
+    .text('📋 Avto ro‘yxat')
+    .text('☎️ Yordam / Aloqa')
     .resized()
     .persistent();
 }
@@ -340,27 +341,33 @@ export function formatListingMessage(item: FormattedListingItem): {
       ? 'Original GM / OEM'
       : 'Analog';
 
-  const priceUzs = Number(listing.priceUzs).toLocaleString('uz-UZ');
+  const priceNum = Number(listing.priceUzs);
+  const priceUzsText = Number.isFinite(priceNum) && priceNum > 0
+    ? `${formatSpaceGroupedNumber(priceNum)} so‘m`
+    : 'Kelishiladi';
   const priceUsd = Number(listing.priceUsd);
+  const priceUsdNote = Number.isFinite(priceNum) && priceNum > 0 && Number.isFinite(priceUsd) && priceUsd > 0
+    ? ` ($${priceUsd})`
+    : '';
   const sellerStore = listing.seller.storeName || listing.seller.name || 'Avto ehtiyot qismlar do‘koni';
   const phone = listing.seller.phone;
   const username = listing.seller.telegramUsername?.replace(/^@/, '');
 
   let text =
-    `🚗 <b>${listing.title}</b>\n` +
+    `🚗 <b>${escapeHtml(listing.title)}</b>\n` +
     `══════════════════════════════\n` +
-    `💰 <b>Narxi:</b> <b>${priceUzs} so‘m</b> ($${priceUsd})\n` +
+    `💰 <b>Narxi:</b> <b>${priceUzsText}</b>${priceUsdNote}\n` +
     `⚙️ <b>Holati:</b> ${conditionLabel}` +
-    (listing.oemNumber ? ` | <b>OEM:</b> <code>${listing.oemNumber}</code>\n` : '\n') +
-    `🏪 <b>Do‘kon:</b> ${sellerStore}\n` +
-    `📍 <b>Manzil:</b> ${storeLocation}\n`;
+    (listing.oemNumber ? ` | <b>OEM:</b> <code>${escapeHtml(listing.oemNumber)}</code>\n` : '\n') +
+    `🏪 <b>Do‘kon:</b> ${escapeHtml(sellerStore)}\n` +
+    `📍 <b>Manzil:</b> ${escapeHtml(storeLocation)}\n`;
 
   if (distanceKm !== null) {
     text += `📏 <b>Masofa:</b> <b>~${distanceKm} km</b> sizdan\n`;
   }
 
   if (phone) {
-    text += `📞 <b>Telefon:</b> <code>${phone}</code>\n`;
+    text += `📞 <b>Telefon:</b> <code>${escapeHtml(phone)}</code>\n`;
   }
 
   if (listing.images && listing.images.length > 0) {
@@ -372,11 +379,11 @@ export function formatListingMessage(item: FormattedListingItem): {
       listing.description.length > 110
         ? listing.description.substring(0, 107) + '...'
         : listing.description;
-    text += `📝 <i>${descShort}</i>\n`;
+    text += `📝 <i>${escapeHtml(descShort)}</i>\n`;
   }
 
   const keyboard = new InlineKeyboard();
-  keyboard.webApp('📱 Do‘kon va detalni ko‘rish', `${APP_URL}/catalog/${listing.id}`);
+  keyboard.webApp('🌐 Batafsil (Mini App)', `${APP_URL}/listings/${listing.id}`);
 
   if (mapUrls?.yandexUrl) {
     keyboard.url('🗺️ Xaritada ko‘rish', mapUrls.yandexUrl);
@@ -384,12 +391,23 @@ export function formatListingMessage(item: FormattedListingItem): {
     keyboard.url('🗺️ Google Xarita', mapUrls.googleUrl);
   }
 
-  keyboard.row();
+  const tgInquiryUrl = username
+    ? sellerTelegramLink(
+        { telegramUsername: username },
+        listing.title,
+        listing.oemNumber,
+        priceUzsText === 'Kelishiladi' ? 'Kelishiladi' : `${formatSpaceGroupedNumber(priceNum)} so'm`
+      )
+    : null;
 
-  if (username) {
-    keyboard.url('💬 Sotuvchiga yozish', `https://t.me/${username}`);
-  } else if (phone) {
-    keyboard.url('📞 Qo‘ng‘iroq qilish', `tel:${phone}`);
+  if (phone || tgInquiryUrl) {
+    keyboard.row();
+    if (phone) {
+      keyboard.text('📞 Qo‘ng‘iroq', `call:${listing.id}`);
+    }
+    if (tgInquiryUrl) {
+      keyboard.url('💬 Telegram', tgInquiryUrl);
+    }
   }
 
   let photoUrl: string | undefined;
@@ -474,54 +492,51 @@ bot.command('start', async (ctx) => {
   registerBotCommands().catch(() => null);
 
   const inlineKeyboard = new InlineKeyboard()
-    .webApp('🚀 AvtoPoisk Mini App (Xarita & Katalog)', APP_URL)
+    .webApp('🔍 Katalog va Qidiruv', `${APP_URL}/`)
     .row()
-    .text('🔍 Zapchast qidirish', 'cmd_search')
-    .text('📍 Eng yaqin bozorlar', 'cmd_markets')
+    .webApp('🚘 Mening garajim', `${APP_URL}/garage`)
+    .webApp('📋 Avto ro‘yxat', `${APP_URL}/parts-list`)
     .row()
-    .text('🚗 Rusumlar bo‘yicha', 'cmd_brands')
-    .webApp('🏪 Do‘kon ochish', `${APP_URL}/seller/register`)
+    .webApp('📝 Sotuvchilarga so‘rov', `${APP_URL}/requests?create=1`)
+    .webApp('🏪 Sotuvchi bo‘lish', `${APP_URL}/seller/register`)
     .row()
-    .url('💬 Qo‘llab-quvvatlash (Operator)', 'https://t.me/avtopoisk_support');
+    .text('🔎 Bot ichida tezkor qidirish', 'cmd_search');
+
+  if (BOT_WALLPAPER_URL && /^https?:\/\/|^tg:\/\//i.test(BOT_WALLPAPER_URL)) {
+    inlineKeyboard.row().url('🎨 Bot fonini bezash', BOT_WALLPAPER_URL);
+  }
 
   const firstName = escapeHtml(ctx.from?.first_name || 'Foydalanuvchi');
   let greetingText =
-    `🏎️ <b>AVTOPOISK — O‘zbekiston Avto Ehtiyot Qismlari Ekotizimi</b>\n` +
-    `══════════════════════════════\n` +
+    `🏎️ <b>AVTOPOISK — Avto ehtiyot qismlar bozori</b>\n` +
     `Assalomu alaykum, <b>${firstName}</b>!\n\n` +
-    `Qidirayotgan ehtiyot qismingiz bor do‘konlarni, <b>eng yaqin manzillarni, aniq narxlarni va mahsulot rasmlarini</b> bir zumda toping!\n\n` +
-    `⚡ <b>Imkoniyatlar:</b>\n` +
-    `• 🔍 <b>Tezkor qidiruv:</b> Qism nomi, OEM kodi yoki mashina rusumini yozing\n` +
-    `• 📍 <b>Lokatsiya:</b> Sizga eng yaqin avtobozor va do‘konlarni aniqlash\n` +
-    `• 💰 <b>Aniq narxlar:</b> So‘m va USD valyutasida do‘kon narxlari\n` +
-    `• 📷 <b>Rasmlar:</b> Ehtiyot qism fotosuratlari va texnik holati\n` +
-    `• 🗺️ <b>Xarita & Mini App:</b> Do‘konga yo‘nalish olish va interaktiv xarita\n\n`;
+    `Kerakli ehtiyot qismni nomi, OEM kodi yoki mashina rusumi bo‘yicha shunchaki shu chatga yozing — darhol mavjud e’lonlarni narxi va manzili bilan topib beraman.\n\n`;
 
   if (boundUser) {
     greetingText +=
       `✅ <b>Akkaunt bog‘landi:</b> Siz tizimga <b>${
-        boundUser.role === 'SELLER' ? 'SOTUVCHI (SELLER)' : 'XARIDOR'
+        boundUser.role === 'SELLER' ? 'SOTUVCHI' : 'XARIDOR'
       }</b> sifatida ulangansiz.\n\n`;
   }
 
-  greetingText +=
-    `👇 <b>Qidiruvni boshlash uchun:</b>\n` +
-    `Kerakli detal nomini yozib yuboring (masalan: <i>Cobalt fara</i>, <i>Gentra amortizator</i>, <i>Spark moy filtr</i>) yoki pastdagi <b>"📍 Eng yaqin do‘konlar"</b> tugmasini bosing!`;
+  greetingText += `👇 <i>Quyidagi bo‘limlardan birini tanlang yoki detal nomini yozib yuboring (masalan: Cobalt old amortizator):</i>`;
 
   let welcomeCaption =
-    `🏎️ <b>AVTOPOISK — ehtiyot qismlar bozori</b>\n\n` +
-    `Assalomu alaykum, <b>${firstName}</b>! Kerakli detalni narxi, rasmi va yaqin do‘konlari bilan toping.\n\n` +
-    `🔍 Detal nomi yoki OEM kodini yozing\n` +
-    `📍 Yaqin do‘konlar uchun lokatsiyangizni yuboring\n` +
-    `🗺️ Katalog va xaritani Mini App’da oching`;
+    `🏎️ <b>AVTOPOISK — Avto ehtiyot qismlar bozori</b>\n\n` +
+    `Assalomu alaykum, <b>${firstName}</b>! Kerakli detalni narxi, OEM kodi va yaqin do‘konlari bilan toping.\n\n` +
+    `💬 <b>Chatda tezkor qidiruv:</b> shunchaki "Gentra fara" yoki "96473229" deb yozing.`;
 
   if (boundUser) {
     welcomeCaption +=
-      `\n\n✅ Akkaunt <b>${boundUser.role === 'SELLER' ? 'sotuvchi' : 'xaridor'}</b> sifatida bog‘landi.`;
+      `\n✅ Akkaunt <b>${boundUser.role === 'SELLER' ? 'sotuvchi' : 'xaridor'}</b> sifatida bog‘landi.`;
   }
 
+  const bannerMedia = existsSync(BOT_WELCOME_BANNER_PATH)
+    ? new InputFile(BOT_WELCOME_BANNER_PATH)
+    : BOT_WELCOME_BANNER_URL;
+
   try {
-    await ctx.replyWithPhoto(BOT_WELCOME_BANNER_URL, {
+    await ctx.replyWithPhoto(bannerMedia, {
       caption: welcomeCaption,
       parse_mode: 'HTML',
       reply_markup: inlineKeyboard,
@@ -534,10 +549,10 @@ bot.command('start', async (ctx) => {
     });
   }
 
-  // Also send bottom persistent keyboard for seamless tap interaction
+  // Also send compact 2x2 bottom persistent reply keyboard
   try {
     await ctx.reply(
-      `💡 <i>Pastdagi tezkor tugmalardan foydalanishingiz mumkin:</i>`,
+      `💡 <i>Tezkor navigatsiya tugmalari pastda tayyor:</i>`,
       {
         parse_mode: 'HTML',
         reply_markup: getMainReplyKeyboard(),
@@ -758,7 +773,7 @@ export async function executeInChatSearch(ctx: any, query: string) {
       `3️⃣ Qism nomini yoki OEM kodini boshqacha yozib qayta urinib ko‘ring.`;
 
     const notFoundKeyboard = new InlineKeyboard()
-      .webApp('📝 Sotuvchilarga so‘rov yuborish', `${APP_URL}/requests/new?part=${encodeURIComponent(query)}`)
+      .webApp('📝 Sotuvchilarga so‘rov yuborish', `${APP_URL}/requests?create=1&q=${encodeURIComponent(query)}`)
       .row()
       .webApp('🚀 AvtoPoisk Mini App-da qidirish', `${APP_URL}/?q=${encodeURIComponent(query)}`);
 
@@ -803,7 +818,7 @@ export async function executeInChatSearch(ctx: any, query: string) {
   const summaryKeyboard = new InlineKeyboard()
     .webApp('🗺️ Barchasini Xaritada ko‘rish (Mini App)', `${APP_URL}/?q=${encodeURIComponent(query)}&view=map`)
     .row()
-    .webApp('📝 Boshqa qismga so‘rov qoldirish', `${APP_URL}/requests/new`);
+    .webApp('📝 Boshqa qismga so‘rov qoldirish', `${APP_URL}/requests?create=1&q=${encodeURIComponent(query)}`);
 
   await ctx.reply(
     `📦 Jami <b>${results.length} ta</b> mos detal topildi. Barcha do‘konlar joylashuvini xaritada ko‘rishingiz mumkin:`,
@@ -1207,13 +1222,54 @@ bot.on('message:text', async (ctx, next) => {
     return;
   }
 
-  // 5.2 Handle Reply Keyboard button clicks
-  if (text === '🔍 Zapchast qidirish') {
+  // 5.2 Handle 2x2 Reply Keyboard (plus legacy button compatibility)
+  if (text === '🔍 Detal qidirish' || text === '🔍 Zapchast qidirish') {
     await ctx.reply(
       `🔍 <b>Ehtiyot qism qidiruvi:</b>\n\n` +
         `Qidirayotgan detal nomini, OEM kodini yoki avtomobil rusumini yozing.\n` +
-        `<i>Masalan: Cobalt fara, Gentra amortizator, Spark filtr...</i>`,
+        `<i>Masalan: Cobalt old amortizator, Gentra fara, 96473229...</i>`,
       { parse_mode: 'HTML' }
+    );
+    return;
+  }
+
+  if (text === '📝 So‘rov qoldirish') {
+    await ctx.reply(
+      `📝 <b>Sotuvchilarga so‘rov yuborish:</b>\n\n` +
+        `Kerakli detal topilmadimi? Quyidagi tugma orqali barcha mos sotuvchilarga bir zumda so‘rov qoldiring:`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: new InlineKeyboard().webApp('📝 So‘rov formasini ochish', `${APP_URL}/requests?create=1`),
+      }
+    );
+    return;
+  }
+
+  if (text === '📋 Avto ro‘yxat') {
+    await ctx.reply(
+      `📋 <b>Avto ro‘yxat (Saqlangan detallar):</b>\n\n` +
+        `Tanlangan detallar, umumiy summa va usta uchun ulashish havolasini Mini App’da oching:`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: new InlineKeyboard().webApp('📋 Avto ro‘yxatni ochish', `${APP_URL}/parts-list`),
+      }
+    );
+    return;
+  }
+
+  if (text === '☎️ Yordam / Aloqa') {
+    await ctx.reply(
+      `🛠️ <b>AvtoPoisk Yordam Markazi</b>\n\n` +
+        `• <b>Tezkor qidiruv:</b> Botga to‘g‘ridan-to‘g‘ri detal nomini yozing (masalan: <i>Cobalt fara</i>)\n` +
+        `• <b>Sotuvchilarga so‘rov:</b> Topilmagan detalga narx takliflari olish uchun /requests\n` +
+        `• <b>Mini App ochish:</b> /app komandasi yoki quyidagi tugma orqali\n` +
+        `• <b>Operator bilan aloqa:</b> @avtopoisk_support`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: new InlineKeyboard()
+          .webApp('🚀 Mini App', APP_URL)
+          .url('💬 Operatorga yozish', 'https://t.me/avtopoisk_support'),
+      }
     );
     return;
   }
@@ -1299,7 +1355,7 @@ bot.on(['message:photo', 'message:document'], async (ctx) => {
       reply_markup: new InlineKeyboard()
         .webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL)
         .row()
-        .webApp('📝 Rasmli so‘rov qoldirish', `${APP_URL}/requests/new`),
+        .webApp('📝 Rasmli so‘rov qoldirish', `${APP_URL}/requests?create=1`),
     }
   );
 });
@@ -1316,7 +1372,10 @@ bot.on('inline_query', async (ctx) => {
     const results = await searchListingsForBot({ query, limit: 10 });
     const inlineResults = results.map((item, index) => {
       const { listing, storeLocation } = item;
-      const priceUzs = Number(listing.priceUzs).toLocaleString('uz-UZ');
+      const priceNum = Number(listing.priceUzs);
+      const priceUzs = Number.isFinite(priceNum) && priceNum > 0
+        ? `${formatSpaceGroupedNumber(priceNum)} so'm`
+        : 'Kelishiladi';
       const priceUsd = Number(listing.priceUsd);
       const sellerStore = listing.seller.storeName || listing.seller.name || 'Avto Do‘koni';
 
@@ -1329,21 +1388,21 @@ bot.on('inline_query', async (ctx) => {
       return {
         type: 'article' as const,
         id: `${listing.id}-${index}`,
-        title: `${listing.title} — ${priceUzs} so'm`,
+        title: `${listing.title} — ${priceUzs}`,
         description: `${sellerStore} | ${storeLocation}`,
         thumb_url: thumbUrl,
         input_message_content: {
           message_text:
-            `🚗 <b>${listing.title}</b>\n` +
-            `💰 <b>Narxi:</b> <b>${priceUzs} so‘m</b> ($${priceUsd})\n` +
-            `🏪 <b>Do‘kon:</b> ${sellerStore}\n` +
-            `📍 <b>Manzil:</b> ${storeLocation}\n` +
-            (listing.seller.phone ? `📞 <b>Telefon:</b> <code>${listing.seller.phone}</code>\n` : '') +
-            `\n🔗 <a href="${APP_URL}/catalog/${listing.id}">AvtoPoisk Mini App-da ko‘rish</a>`,
+            `🚗 <b>${escapeHtml(listing.title)}</b>\n` +
+            `💰 <b>Narxi:</b> <b>${priceUzs}</b>${priceNum > 0 && priceUsd > 0 ? ` ($${priceUsd})` : ''}\n` +
+            `🏪 <b>Do‘kon:</b> ${escapeHtml(sellerStore)}\n` +
+            `📍 <b>Manzil:</b> ${escapeHtml(storeLocation)}\n` +
+            (listing.seller.phone ? `📞 <b>Telefon:</b> <code>${escapeHtml(listing.seller.phone)}</code>\n` : '') +
+            `\n🔗 <a href="${APP_URL}/listings/${listing.id}">AvtoPoisk Mini App-da ko‘rish</a>`,
           parse_mode: 'HTML' as const,
         },
         reply_markup: new InlineKeyboard()
-          .webApp('📱 Detalni ko‘rish', `${APP_URL}/catalog/${listing.id}`)
+          .webApp('🌐 Batafsil', `${APP_URL}/listings/${listing.id}`)
           .webApp('🚀 AvtoPoisk', APP_URL),
       };
     });
@@ -1593,6 +1652,34 @@ bot.callbackQuery(/^listing_sold:(.+)$/, async (ctx) => {
   } catch (err) {
     console.error('Error handling listing_sold callback:', err);
     await ctx.answerCallbackQuery({ text: 'Xatolik yuz berdi' }).catch(() => {});
+  }
+});
+
+// 8. Phone reveal / native Telegram contact card callback (`call:<listingId>`)
+bot.callbackQuery(/^call:(.+)$/, async (ctx) => {
+  const listingId = ctx.match[1];
+  try {
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+      include: { seller: { select: { phone: true, storeName: true, name: true } } },
+    });
+
+    const phone = listing?.seller?.phone;
+    if (!listing || !phone) {
+      await ctx.answerCallbackQuery({ text: 'Sotuvchi telefon raqami topilmadi', show_alert: true });
+      return;
+    }
+
+    await ctx.answerCallbackQuery({ text: `📞 ${phone}` });
+    const storeName = listing.seller.storeName || listing.seller.name || 'AvtoPoisk Sotuvchisi';
+    await ctx.replyWithContact(phone, storeName).catch(async () => {
+      await ctx.reply(`📞 <b>${escapeHtml(storeName)}:</b> <code>${escapeHtml(phone)}</code>`, {
+        parse_mode: 'HTML',
+      });
+    });
+  } catch (err) {
+    console.error('Error handling call callback:', err);
+    await ctx.answerCallbackQuery({ text: 'Telefon raqamini olishda xatolik' }).catch(() => {});
   }
 });
 

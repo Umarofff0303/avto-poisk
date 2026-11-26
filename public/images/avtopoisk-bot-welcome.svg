@@ -1,44 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
-  <rect width="1200" height="630" fill="#F4F5F7"/>
-  <path d="M0 0h1200v12H0z" fill="#EA580C"/>
-  <circle cx="1050" cy="96" r="152" fill="#E2E8F0"/>
-  <circle cx="1050" cy="96" r="112" stroke="#CBD5E1" stroke-width="2"/>
-  <circle cx="1050" cy="96" r="72" stroke="#CBD5E1" stroke-width="2"/>
-  <path d="M720 0h480v630H720z" fill="#0F172A"/>
-  <path d="M720 0h12v630h-12z" fill="#EA580C"/>
-  <text x="72" y="106" fill="#0F172A" font-family="Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="3">AVTOPOISK</text>
-  <rect x="72" y="132" width="88" height="5" rx="2.5" fill="#EA580C"/>
-  <text x="72" y="226" fill="#0F172A" font-family="Arial, sans-serif" font-size="62" font-weight="700">Kerakli detalni</text>
-  <text x="72" y="298" fill="#0F172A" font-family="Arial, sans-serif" font-size="62" font-weight="700">tez toping</text>
-  <text x="74" y="352" fill="#475569" font-family="Arial, sans-serif" font-size="25">Narxlar, rasmlar va yaqin do‘konlar — barchasi bir joyda.</text>
-  <rect x="72" y="400" width="548" height="74" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
-  <circle cx="111" cy="436" r="15" stroke="#EA580C" stroke-width="4"/>
-  <path d="m122 447 13 13" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
-  <text x="160" y="445" fill="#64748B" font-family="Arial, sans-serif" font-size="24">Cobalt fara yoki OEM kodini qidiring</text>
-  <rect x="72" y="508" width="190" height="48" rx="6" fill="#EA580C"/>
-  <text x="89" y="539" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="18" font-weight="700">Qidiruvni boshlash</text>
-  <text x="284" y="538" fill="#475569" font-family="Arial, sans-serif" font-size="20">Telegram bot · Mini App · Xarita</text>
-  <rect x="776" y="63" width="348" height="45" rx="6" fill="#1E293B"/>
-  <circle cx="801" cy="85" r="7" fill="#EA580C"/>
-  <text x="820" y="92" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="1">AVTO EHTIYOT QISMLARI</text>
-  <path d="M779 360h382" stroke="#334155" stroke-width="2" stroke-dasharray="8 12"/>
-  <path d="M795 320h34l29-48c11-18 25-27 47-31l108-18c24-4 42 1 61 19l46 44 31 9c15 4 25 15 28 31l4 26h-28a36 36 0 0 0-71 0h-148a36 36 0 0 0-71 0h-70v-19c0-8 3-13 9-13Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="5" stroke-linejoin="round"/>
-  <path d="m884 278 25-39c7-11 16-17 30-19l66-11 9 69H884Z" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="4" stroke-linejoin="round"/>
-  <path d="m1024 223 35 33 27 22h-63l1-55Z" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M797 309h54m292 0h39" stroke="#EA580C" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="893" cy="351" r="27" fill="#0F172A" stroke="#EA580C" stroke-width="7"/>
-  <circle cx="893" cy="351" r="8" fill="#CBD5E1"/>
-  <circle cx="1118" cy="351" r="27" fill="#0F172A" stroke="#EA580C" stroke-width="7"/>
-  <circle cx="1118" cy="351" r="8" fill="#CBD5E1"/>
-  <rect x="778" y="421" width="170" height="104" rx="6" fill="#FFFFFF"/>
-  <circle cx="813" cy="456" r="17" fill="#FFEDD5"/>
-  <path d="M813 445v22m-11-11h22" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
-  <text x="843" y="461" fill="#0F172A" font-family="Arial, sans-serif" font-size="18" font-weight="700">Katalog</text>
-  <text x="798" y="496" fill="#475569" font-family="Arial, sans-serif" font-size="13">Minglab ehtiyot qismlar</text>
-  <rect x="966" y="421" width="170" height="104" rx="6" fill="#FFFFFF"/>
-  <circle cx="1001" cy="456" r="17" fill="#FFEDD5"/>
-  <path d="M1001 446c-7 0-12 5-12 12 0 9 12 20 12 20s12-11 12-20c0-7-5-12-12-12Zm0 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" fill="#EA580C"/>
-  <text x="1022" y="461" fill="#0F172A" font-family="Arial, sans-serif" font-size="15" font-weight="700">Yaqin do‘kon</text>
-  <text x="986" y="496" fill="#475569" font-family="Arial, sans-serif" font-size="13">Manzil va yo‘nalish</text>
-  <text x="778" y="584" fill="#94A3B8" font-family="Arial, sans-serif" font-size="16" letter-spacing="1">AVTOPOISK.UZ  ·  O‘ZBEKISTON BO‘YLAB</text>
+  <!-- Light canvas background matching AvtoPoisk DESIGN_SYSTEM (#F5F5F7 + #2F80ED) -->
+  <rect width="1200" height="630" fill="#F5F5F7"/>
+  <rect width="1200" height="8" fill="#2F80ED"/>
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#E5E5EA" stroke-width="1">
+    <line x1="0" y1="158" x2="1200" y2="158"/>
+    <line x1="0" y1="315" x2="1200" y2="315"/>
+    <line x1="0" y1="472" x2="1200" y2="472"/>
+    <line x1="690" y1="8" x2="690" y2="630"/>
+  </g>
+
+  <!-- Left column: Brand + Badge + Headline + Subtitle -->
+  <rect x="56" y="58" width="12" height="34" rx="4" fill="#2F80ED"/>
+  <text x="80" y="86" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-1">Avto<tspan fill="#2F80ED">Poisk</tspan></text>
+
+  <rect x="56" y="114" width="318" height="34" rx="6" fill="#EEF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+  <circle cx="76" cy="131" r="5" fill="#2F80ED"/>
+  <text x="92" y="136" fill="#1F6FD0" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700">O‘ZBEKISTON ZAPCHAST BOZORI</text>
+
+  <text x="56" y="218" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">Kerakli detalni</text>
+  <text x="56" y="284" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">1 daqiqada toping</text>
+
+  <text x="56" y="332" fill="#52525B" font-family="DejaVu Sans, Arial, sans-serif" font-size="21">Aniq narxlar, OEM kodlar va yaqin do‘konlar —</text>
+  <text x="56" y="362" fill="#52525B" font-family="DejaVu Sans, Arial, sans-serif" font-size="21">barchasi bitta Telegram bot va Mini App’da.</text>
+
+  <!-- Search bar preview -->
+  <rect x="56" y="398" width="596" height="68" rx="8" fill="#FFFFFF" stroke="#D1D1D6" stroke-width="2"/>
+  <circle cx="94" cy="432" r="12" stroke="#2F80ED" stroke-width="3.5"/>
+  <path d="m103 441 9 9" stroke="#2F80ED" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="128" y="439" fill="#86868B" font-family="DejaVu Sans, Arial, sans-serif" font-size="20">Cobalt amortizator · 96473229</text>
+  <rect x="514" y="410" width="126" height="44" rx="6" fill="#2F80ED"/>
+  <text x="540" y="438" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700">Qidirish</text>
+
+  <!-- Feature chips bottom left -->
+  <rect x="56" y="496" width="160" height="42" rx="6" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.5"/>
+  <text x="95" y="523" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700">Mini App</text>
+  <rect x="230" y="496" width="186" height="42" rx="6" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.5"/>
+  <text x="268" y="523" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700">Chat Qidiruv</text>
+  <rect x="430" y="496" width="222" height="42" rx="6" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.5"/>
+  <text x="464" y="523" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700">Sotuvchiga So‘rov</text>
+
+  <!-- Right column: White card preview illustrating part listing -->
+  <rect x="720" y="58" width="424" height="514" rx="12" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="2"/>
+
+  <!-- Condition & online status badges -->
+  <rect x="748" y="84" width="170" height="30" rx="4" fill="#EEF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="764" y="104" fill="#1F6FD0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700">YANGI (ORIGINAL)</text>
+  <rect x="976" y="84" width="140" height="30" rx="4" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="994" y="104" fill="#047857" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700">Bugun onlayn</text>
+
+  <!-- Centered vehicle artwork strictly inside inner box x=748..1116 -->
+  <rect x="748" y="130" width="368" height="172" rx="8" fill="#F5F5F7" stroke="#E5E5EA" stroke-width="1.5"/>
+  <path d="M800 244h22l19-34c9-14 21-21 38-24l74-12c19-3 33 2 46 16l30 31 18 6c10 3 17 11 19 22l2 15h-18a24 24 0 0 0-48 0h-96a24 24 0 0 0-48 0h-44v-12c0-5 2-8 6-8Z" fill="#FFFFFF" stroke="#2F80ED" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m858 214 17-27c5-8 12-12 22-14l45-7 7 48h-91Z" fill="#EEF6FF" stroke="#2F80ED" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="882" cy="264" r="20" fill="#1D1D1F" stroke="#2F80ED" stroke-width="4.5"/>
+  <circle cx="882" cy="264" r="6" fill="#FFFFFF"/>
+  <circle cx="1026" cy="264" r="20" fill="#1D1D1F" stroke="#2F80ED" stroke-width="4.5"/>
+  <circle cx="1026" cy="264" r="6" fill="#FFFFFF"/>
+
+  <!-- Card sample metadata lines -->
+  <text x="748" y="340" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700">Cobalt old amortizator</text>
+  <rect x="748" y="358" width="164" height="30" rx="4" fill="#F5F5F7" stroke="#E5E5EA" stroke-width="1"/>
+  <text x="764" y="378" fill="#1D1D1F" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700">Chevrolet Cobalt</text>
+  <rect x="924" y="358" width="150" height="30" rx="4" fill="#F1F5F9"/>
+  <text x="938" y="378" fill="#52525B" font-family="DejaVu Mono, monospace" font-size="14" font-weight="700">OEM: 95912218</text>
+
+  <line x1="748" y1="408" x2="1116" y2="408" stroke="#E5E5EA" stroke-width="1.5"/>
+  <text x="748" y="454" fill="#1D1D1F" font-family="DejaVu Mono, monospace" font-size="30" font-weight="700">450 000 so'm</text>
+  <text x="748" y="484" fill="#52525B" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">Toshkent shahar · Sergeli avtobozori</text>
+
+  <rect x="748" y="508" width="256" height="42" rx="6" fill="#2F80ED"/>
+  <text x="805" y="535" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700">Qo‘ng‘iroq qilish</text>
+  <rect x="1014" y="508" width="46" height="42" rx="6" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.5"/>
+  <path d="m1028 529 18-8-5 18-4-7-9-3Z" fill="#2F80ED"/>
+  <rect x="1070" y="508" width="46" height="42" rx="6" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.5"/>
+  <rect x="1085" y="521" width="16" height="16" rx="3" stroke="#1D1D1F" stroke-width="2"/>
 </svg>
