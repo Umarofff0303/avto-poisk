@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 
 const TableSchema = z.enum([
   'overview', 'users', 'listings', 'requests', 'offers', 'sellerApplications',
-  'topUps', 'walletTransactions', 'catalog', 'reviews', 'systemConfig',
+  'topUps', 'walletTransactions', 'brands', 'catalog', 'reviews', 'systemConfig',
 ]);
 
 export async function GET(req: NextRequest) {
@@ -24,12 +24,12 @@ export async function GET(req: NextRequest) {
     const skip = (page - 1) * pageSize;
 
     if (tableResult.data === 'overview') {
-      const [users, listings, requests, offers, sellerApplications, topUps, walletTransactions, brands, reviews, systemConfig] = await Promise.all([
+      const [users, listings, requests, offers, sellerApplications, topUps, walletTransactions, brands, models, reviews, systemConfig] = await Promise.all([
         prisma.user.count(), prisma.listing.count(), prisma.partRequest.count(), prisma.requestOffer.count(),
         prisma.sellerApplication.count(), prisma.topUpRequest.count(), prisma.walletTransaction.count(),
-        prisma.carBrand.count(), prisma.sellerReview.count(), prisma.systemConfig.count(),
+        prisma.carBrand.count(), prisma.carModel.count(), prisma.sellerReview.count(), prisma.systemConfig.count(),
       ]);
-      return NextResponse.json({ totals: { users, listings, requests, offers, sellerApplications, topUps, walletTransactions, brands, reviews, systemConfig } });
+      return NextResponse.json({ totals: { users, listings, requests, offers, sellerApplications, topUps, walletTransactions, brands, models, reviews, systemConfig } });
     }
 
     const pagination = { skip, take: pageSize, orderBy: { createdAt: 'desc' as const } };
@@ -88,10 +88,17 @@ export async function GET(req: NextRequest) {
       }
       case 'catalog': {
         const [rows, count] = await Promise.all([
-          prisma.carBrand.findMany({ skip, take: pageSize, orderBy: { name: 'asc' }, select: { id: true, name: true, slug: true, models: { orderBy: { name: 'asc' }, select: { name: true, slug: true, years: true, vinPrefixes: true } } } }),
+          prisma.carModel.findMany({ skip, take: pageSize, orderBy: [{ brand: { name: 'asc' } }, { name: 'asc' }], select: { id: true, name: true, slug: true, years: true, vinPrefixes: true, brand: { select: { name: true, slug: true } } } }),
+          prisma.carModel.count(),
+        ]);
+        items = rows.map(row => ({ id: row.id, brand: row.brand.name, brandSlug: row.brand.slug, model: row.name, slug: row.slug, years: row.years.join(', '), vinPrefixes: row.vinPrefixes.join(', ') })); total = count; break;
+      }
+      case 'brands': {
+        const [rows, count] = await Promise.all([
+          prisma.carBrand.findMany({ skip, take: pageSize, orderBy: { name: 'asc' }, select: { id: true, name: true, slug: true, _count: { select: { models: true } } } }),
           prisma.carBrand.count(),
         ]);
-        items = rows.map(row => ({ id: row.id, brand: row.name, slug: row.slug, modelCount: row.models.length, models: row.models.map(model => `${model.name} · ${model.years.join('/')}${model.vinPrefixes.length ? ` · VIN ${model.vinPrefixes.join(',')}` : ''}`).join('; ') })); total = count; break;
+        items = rows.map(row => ({ id: row.id, brand: row.name, slug: row.slug, modelCount: row._count.models })); total = count; break;
       }
       case 'reviews': {
         const [rows, count] = await Promise.all([

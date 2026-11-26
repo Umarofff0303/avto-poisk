@@ -64,6 +64,7 @@ model User {
   id                    String              @id @default(cuid())
   name                  String?
   email                 String?             @unique
+  passwordHash          String?
   emailVerified         DateTime?
   image                 String?
   telegramId            BigInt?             @unique
@@ -170,7 +171,7 @@ model Listing {
   priceUsd          Decimal           @db.Decimal(12, 2)
   priceUzs          Decimal           @db.Decimal(14, 2)
   currency          String            @default("USD") // Base currency input by seller
-  images            String[]          @default([]) // URLs to WebP compressed photos (<150KB)
+  images            String[]          @default([]) // URLs to optimized WebP; originals live in file storage
   status            ListingStatus     @default(ACTIVE)
   contactClicks     Int               @default(0) // Phone / Telegram click telemetry
   deliveryAvailable Boolean           @default(false)

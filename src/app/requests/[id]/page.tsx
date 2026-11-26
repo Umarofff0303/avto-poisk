@@ -7,6 +7,8 @@ import { useSearchParams } from 'next/navigation';
 import { Car, Clock, MapPin, Phone, Send, ShieldCheck, Tag, Star, AlertCircle, PlusCircle, CheckCircle2, Store } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { toast } from 'sonner';
 
 interface OfferItem {
   id: string;
@@ -67,6 +69,7 @@ export default function LivePartRequestPage({
   const [offerError, setOfferError] = useState<string | null>(null);
 
   // Accept offer states
+  const [confirmOfferId, setConfirmOfferId] = useState<string | null>(null);
   const [acceptingOfferId, setAcceptingOfferId] = useState<string | null>(null);
   const [acceptSuccess, setAcceptSuccess] = useState<string | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);
@@ -144,9 +147,6 @@ export default function LivePartRequestPage({
   }, [requestId]);
 
   const handleAcceptOffer = async (offerId: string) => {
-    if (!window.confirm('Rostdan ham ushbu narx taklifini tanlaysizmi? So‘rov yakunlanadi va sotuvchiga aloqa ma’lumotlaringiz yetkaziladi.')) {
-      return;
-    }
     setAcceptingOfferId(offerId);
     setAcceptError(null);
     setAcceptSuccess(null);
@@ -158,7 +158,9 @@ export default function LivePartRequestPage({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Taklifni qabul qilishda xatolik');
-      setAcceptSuccess('Taklif muvaffaqiyatli qabul qilindi! Sotuvchiga xabar yuborildi.');
+      const successText = 'Taklif muvaffaqiyatli qabul qilindi! Sotuvchiga xabar yuborildi.';
+      setAcceptSuccess(successText);
+      toast.success(successText);
       setRequestData((prev) => (prev ? { ...prev, status: 'FULFILLED' } : null));
       setOffers((prev) =>
         prev.map((o) => ({
@@ -166,8 +168,11 @@ export default function LivePartRequestPage({
           isAccepted: o.id === offerId,
         }))
       );
+      setConfirmOfferId(null);
     } catch (err: any) {
-      setAcceptError(err.message || 'Xatolik yuz berdi');
+      const message = err.message || 'Xatolik yuz berdi';
+      setAcceptError(message);
+      toast.error(message);
     } finally {
       setAcceptingOfferId(null);
     }
@@ -214,7 +219,7 @@ export default function LivePartRequestPage({
   if (isLoading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent" />
       </div>
     );
   }
@@ -227,7 +232,7 @@ export default function LivePartRequestPage({
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <AlertCircle className="mx-auto h-12 w-12 text-slate-400" />
-        <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
+        <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
           So‘rov topilmadi
         </h2>
         <p className="mt-1 text-xs text-slate-500">
@@ -240,34 +245,34 @@ export default function LivePartRequestPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       {/* Request Details Banner */}
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-md border border-[var(--border)] bg-white p-6 shadow-sm">
         {acceptSuccess && (
-          <div className="mb-4 flex items-center space-x-2 rounded-lg bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          <div className="mb-4 flex items-center space-x-2 rounded bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
             <span>{acceptSuccess}</span>
           </div>
         )}
 
         {acceptError && (
-          <div className="mb-4 flex items-center space-x-2 rounded-lg bg-rose-50 p-3.5 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
-            <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" />
+          <div className="mb-4 flex items-center space-x-2 rounded bg-rose-50 p-3.5 text-xs font-semibold text-rose-800">
+            <AlertCircle className="h-5 w-5 shrink-0 text-rose-600" />
             <span>{acceptError}</span>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div className="flex items-center space-x-2">
             {requestData.status === 'FULFILLED' ? (
               <>
                 <span className="flex h-3 w-3 rounded-full bg-emerald-500" />
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider dark:text-emerald-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
                   Ehtiyot qism topildi (Yopilgan)
                 </span>
               </>
             ) : requestData.status === 'CLOSED' ? (
               <>
                 <span className="flex h-3 w-3 rounded-full bg-slate-400" />
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   So‘rov yopilgan
                 </span>
               </>
@@ -277,14 +282,14 @@ export default function LivePartRequestPage({
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
                 </span>
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider dark:text-emerald-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
                   Jonli so‘rov faol
                 </span>
               </>
             )}
           </div>
 
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-500">
             {new Date(requestData.createdAt).toLocaleDateString('uz-UZ', {
               day: '2-digit',
               month: 'short',
@@ -295,33 +300,33 @@ export default function LivePartRequestPage({
         </div>
 
         <div className="mt-4 space-y-2">
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-black text-[var(--foreground)]">
             {requestData.partName}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <div className="inline-flex items-center space-x-1 rounded-lg bg-blue-50 px-2.5 py-1 text-blue-600 dark:bg-blue-950/60 dark:text-blue-200">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
+            <div className="inline-flex items-center space-x-1 rounded bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent-hover)]">
               <Car className="h-3.5 w-3.5" />
               <span>
                 {requestData.carBrand} {requestData.carModel}{' '}
-                {requestData.year ? `(${requestData.year})` : ''}
+                {requestData.year ? <span className="font-mono tabular-nums">({requestData.year})</span> : ''}
               </span>
             </div>
 
-            <div className="inline-flex items-center space-x-1 rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <div className="inline-flex items-center space-x-1 rounded bg-slate-100 px-2.5 py-1 text-slate-700">
               <MapPin className="h-3.5 w-3.5" />
               <span>{requestData.region || "O'zbekiston"}</span>
             </div>
 
             {requestData.condition && (
-              <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="rounded bg-emerald-50 px-2.5 py-1 text-emerald-700">
                 {requestData.condition}
               </span>
             )}
           </div>
 
           {requestData.description && (
-            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-xs text-slate-600">
               {requestData.description}
             </p>
           )}
@@ -330,32 +335,32 @@ export default function LivePartRequestPage({
 
       {/* Seller Offer Submission Box (for sellers opening via Bot / Mini App) */}
       {isOfferAction && (
-        <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-6 shadow-sm dark:border-blue-800/50 dark:bg-blue-950/30">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="rounded-md border border-blue-100 bg-[var(--accent-soft)] p-6 shadow-sm">
+          <h2 className="text-base font-bold text-[var(--foreground)]">
             💰 Xaridorga narx taklif qilish
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             Taklifingiz xaridor ekranida real vaqtda paydo bo‘ladi.
           </p>
 
           <form onSubmit={handleSubmitOffer} className="mt-4 space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Valyuta
                 </label>
                 <select
                   value={offerCurrency}
                   onChange={(e) => setOfferCurrency(e.target.value as any)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold"
                 >
-                  <option value="UZS">UZS (So'm)</option>
+                  <option value="UZS">UZS (So&apos;m)</option>
                   <option value="USD">USD ($)</option>
                 </select>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Narx *
                 </label>
                 <input
@@ -366,19 +371,19 @@ export default function LivePartRequestPage({
                     setOfferPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
                   }}
                   placeholder="Masalan: 85 000"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   Holati
                 </label>
                 <select
                   value={offerCondition}
                   onChange={(e) => setOfferCondition(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium"
                 >
                   <option value="NEW">Yangi</option>
                   <option value="ORIGINAL">Original GM/OEM</option>
@@ -389,7 +394,7 @@ export default function LivePartRequestPage({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-slate-700">
                 Izoh yoki kafolat muddati
               </label>
               <input
@@ -397,18 +402,18 @@ export default function LivePartRequestPage({
                 value={offerComment}
                 onChange={(e) => setOfferComment(e.target.value)}
                 placeholder="Masalan: Koreya mahsuloti, 6 oy kafolat, do‘konda bor..."
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 text-xs"
               />
             </div>
 
             {offerError && (
-              <div className="rounded-lg bg-rose-50 p-2.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+              <div className="rounded bg-rose-50 p-2.5 text-xs text-rose-800">
                 {offerError}
               </div>
             )}
 
             {offerSuccess && (
-              <div className="rounded-lg bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div className="rounded bg-emerald-50 p-2.5 text-xs text-emerald-800">
                 Taklifingiz muvaffaqiyatli yuborildi!
               </div>
             )}
@@ -416,7 +421,7 @@ export default function LivePartRequestPage({
             <button
               type="submit"
               disabled={isSubmittingOffer}
-              className="w-full rounded-lg bg-blue-500 py-2.5 text-xs font-bold text-zinc-950 transition-all hover:bg-blue-600 active:scale-98 disabled:opacity-50"
+              className="w-full rounded bg-[var(--accent)] py-2.5 text-xs font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {isSubmittingOffer ? 'Yuborilmoqda...' : 'Taklifni yuborish'}
             </button>
@@ -427,10 +432,10 @@ export default function LivePartRequestPage({
       {/* Live Offers Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Sotuvchilar takliflari ({offers.length} ta)
+          <h2 className="text-lg font-bold text-[var(--foreground)]">
+            Sotuvchilar takliflari (<span className="font-mono tabular-nums">{offers.length}</span> ta)
           </h2>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-500">
             Real vaqtda yangilanmoqda
           </span>
         </div>
@@ -440,16 +445,16 @@ export default function LivePartRequestPage({
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className={`flex flex-col justify-between rounded-lg border bg-white p-4 shadow-sm transition-all dark:bg-slate-900 md:flex-row md:items-center md:gap-6 ${
+                className={`flex flex-col justify-between rounded-md border bg-white p-4 shadow-sm md:flex-row md:items-center md:gap-6 ${
                   offer.isAccepted
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/10 dark:border-emerald-500'
-                    : 'border-slate-200 hover:border-blue-600 dark:border-slate-800'
+                    ? 'border-emerald-500 bg-emerald-50/20 ring-2 ring-emerald-500/20'
+                    : 'border-[var(--border)] hover:border-[var(--border-hover)]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   {offer.isAccepted && (
-                    <div className="mb-3 inline-flex items-center space-x-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <div className="mb-3 inline-flex items-center space-x-1.5 rounded bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       <span>Tanlangan narx taklifi</span>
                     </div>
                   )}
@@ -460,30 +465,30 @@ export default function LivePartRequestPage({
                       priceUzs={offer.priceUzs}
                       priceUsd={offer.priceUsd}
                       showSecondary={true}
-                      className="text-lg font-extrabold text-slate-900 dark:text-white"
-                      secondaryClassName="text-xs text-slate-500 ml-2"
+                      className="text-lg font-extrabold text-[var(--foreground)]"
+                      secondaryClassName="ml-2 text-xs text-slate-500"
                     />
 
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="rounded bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                       {offer.condition}
                     </span>
                   </div>
 
                   {/* Comment */}
                   {offer.comment && (
-                    <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                    <p className="mt-2 text-xs text-slate-600">
                       “{offer.comment}”
                     </p>
                   )}
 
                   {/* Seller & Market Address Info */}
-                  <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-1 font-semibold text-slate-800 dark:text-slate-200">
+                      <div className="flex items-center space-x-1 font-semibold text-slate-800">
                         <span>{offer.storeName || offer.sellerName}</span>
                         {offer.isVerified && (
                           <span title="Tasdiqlangan do‘kon">
-                            <ShieldCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                           </span>
                         )}
                       </div>
@@ -503,14 +508,14 @@ export default function LivePartRequestPage({
                   </div>
                 </div>
 
-                <div className="mt-3 w-full space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800 md:mt-0 md:max-w-sm md:border-0 md:pt-0">
+                <div className="mt-3 w-full space-y-2 border-t border-slate-100 pt-3 md:mt-0 md:max-w-sm md:border-0 md:pt-0">
                   {/* Accept offer button (available only to request owner when open) */}
                   {(requestData.isOwner || requestData.isAdmin) && requestData.status === 'OPEN' && !offer.isAccepted && (
                     <button
                       type="button"
-                      onClick={() => handleAcceptOffer(offer.id)}
+                      onClick={() => setConfirmOfferId(offer.id)}
                       disabled={acceptingOfferId === offer.id}
-                      className="flex w-full items-center justify-center space-x-1.5 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-98 disabled:opacity-50"
+                      className="flex w-full items-center justify-center space-x-1.5 rounded bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>{acceptingOfferId === offer.id ? 'Qabul qilinmoqda...' : 'Ushbu taklifni tanlash'}</span>
@@ -522,7 +527,7 @@ export default function LivePartRequestPage({
                     {offer.sellerPhone && (
                       <a
                         href={`tel:${offer.sellerPhone}`}
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-lg bg-slate-100 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded bg-slate-100 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-200"
                       >
                         <Phone className="h-3.5 w-3.5 text-emerald-600" />
                         <span>{offer.sellerPhone}</span>
@@ -534,15 +539,15 @@ export default function LivePartRequestPage({
                         href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center space-x-1.5 rounded-lg bg-blue-50 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-200"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded bg-[var(--accent-soft)] py-2 text-xs font-semibold text-[var(--accent-hover)] hover:bg-blue-100"
                       >
-                        <Send className="h-3.5 w-3.5 text-blue-600" />
+                        <Send className="h-3.5 w-3.5 text-[var(--accent)]" />
                         <span>Telegram</span>
                       </a>
                     ) : (
                       <button
                         disabled
-                        className="rounded-lg bg-slate-50 py-2 text-xs text-slate-400 dark:bg-slate-800/40"
+                        className="rounded bg-slate-50 py-2 text-xs text-slate-400"
                       >
                         Telegram yo‘q
                       </button>
@@ -553,9 +558,9 @@ export default function LivePartRequestPage({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-            <Clock className="mx-auto h-8 w-8 text-blue-500 animate-pulse" />
-            <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
+          <div className="rounded-md border border-dashed border-[var(--border)] bg-white p-8 text-center">
+            <Clock className="mx-auto h-8 w-8 text-[var(--accent)]" />
+            <h3 className="mt-2 text-sm font-bold text-[var(--foreground)]">
               Sotuvchilar javobi kutilmoqda...
             </h3>
             <p className="mt-1 text-xs text-slate-500">
@@ -564,6 +569,18 @@ export default function LivePartRequestPage({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmOfferId)}
+        title="Narx taklifini tanlash"
+        description="Ushbu narx taklifini tasdiqlaysizmi? So‘rov yakunlanadi va sotuvchiga aloqa ma’lumotlaringiz yetkaziladi."
+        confirmLabel="Ha, tanlash"
+        busy={Boolean(acceptingOfferId)}
+        onCancel={() => setConfirmOfferId(null)}
+        onConfirm={() => {
+          if (confirmOfferId) void handleAcceptOffer(confirmOfferId);
+        }}
+      />
     </div>
   );
 }

@@ -11,12 +11,15 @@
   --muted: #86868B;
   --border: #E5E5EA;
   --border-hover: #D1D1D6;
-  --accent: #007AFF;
+  --accent: #2F80ED;
+  --accent-hover: #1F6FD0;
+  --accent-soft: #EEF6FF;
   --success: #34C759;
   --danger: #FF3B30;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --vvh: 100dvh;
 }
 
 * {
@@ -38,7 +41,7 @@ body {
 
 ::selection {
   color: #ffffff;
-  background: #0062CC;
+  background: var(--accent-hover);
 }
 
 input,
@@ -52,41 +55,22 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #007AFF;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.tab-indicator {
-  transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-
-.tab-indicator.is-vehicle {
-  transform: translateX(100%);
-}
-
-.tab-panel-enter {
-  animation: soft-in 220ms ease-out both;
-}
-
-.skeleton {
-  animation: skeleton-pulse 1.35s ease-in-out infinite;
 }
 
 .precision-card {
   border: 1px solid var(--border);
   background: var(--surface);
-  transition: border-color 180ms ease, transform 180ms ease, background-color 180ms ease;
 }
 
 .precision-card:hover {
   border-color: var(--border-hover);
-  transform: translateY(-2px);
 }
 
 .precision-input {
   border: 1px solid var(--border);
   background: var(--surface-raised);
-  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .precision-input:hover {
@@ -94,7 +78,7 @@ textarea:focus-visible {
 }
 
 .precision-input:focus {
-  border-color: #007AFF;
+  border-color: var(--accent);
   outline: none;
 }
 
@@ -103,65 +87,6 @@ textarea:focus-visible {
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
-}
-
-@keyframes soft-in {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes skeleton-pulse {
-  0%, 100% { opacity: 0.44; }
-  50% { opacity: 0.82; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Motion-inspired details for the search experience. */
-.shiny-button {
-  position: relative;
-  overflow: hidden;
-  transition: background-color 180ms ease, transform 180ms ease;
-}
-
-.shiny-button::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.32) 50%, transparent 75%);
-  transform: translateX(-150%);
-  animation: button-shine 4s ease-in-out infinite;
-}
-
-.shiny-button:active { transform: scale(.98); }
-.animated-list-item { animation: result-enter 360ms ease both; }
-
-@media (min-width: 768px) {
-  .animated-list-item:first-child { grid-column: span 2 / span 2; }
-}
-
-@keyframes button-shine {
-  0%, 70% { transform: translateX(-150%); }
-  100% { transform: translateX(150%); }
-}
-
-@keyframes result-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shiny-button::after, .animated-list-item { animation: none; }
 }
 
 /* Compact marketplace shell: fixed light palette, independent of Telegram theme. */
@@ -188,5 +113,95 @@ textarea:focus-visible {
 .catalog-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
 .catalog-input:hover:enabled { border-color: var(--border-hover); }
 .catalog-input:focus:enabled { border-color: var(--accent); }
+.catalog-filter-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.catalog-filter-scroll::-webkit-scrollbar { width: 6px; }
+.catalog-filter-scroll::-webkit-scrollbar-track { background: transparent; }
+.catalog-filter-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: #cbd5e1; }
+.catalog-filter-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 .category-scroll { scrollbar-width: thin; scrollbar-color: var(--border-hover) transparent; }
 .bottom-navigation { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+.part-add-button-pulse {
+  animation: part-add-confirm 560ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.part-add-shape {
+  transform-origin: center;
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(.2,.8,.2,1);
+  animation-fill-mode: both;
+}
+
+.part-add-wheel { animation-name: part-add-wheel; }
+.part-add-brake { animation-name: part-add-brake; }
+.part-add-engine { animation-name: part-add-engine; }
+.part-add-light { animation-name: part-add-light; }
+.part-add-body { animation-name: part-add-body; }
+.part-add-suspension { animation-name: part-add-suspension; }
+.part-add-vehicle { animation-name: part-add-vehicle; }
+.part-added-check { animation: part-added-check 220ms ease-out both; }
+
+@keyframes part-add-confirm {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(47 128 237 / 0%); }
+  38% { transform: scale(1.025); box-shadow: 0 0 0 4px rgb(47 128 237 / 16%); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(47 128 237 / 0%); }
+}
+
+@keyframes part-add-wheel {
+  0% { transform: translateX(-5px) rotate(-100deg) scale(.82); }
+  60% { transform: translateX(2px) rotate(260deg) scale(1.08); }
+  100% { transform: translateX(0) rotate(360deg) scale(1); }
+}
+
+@keyframes part-add-brake {
+  0% { transform: rotate(0) scale(.78); }
+  65% { transform: rotate(250deg) scale(1.12); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes part-add-engine {
+  0% { transform: rotate(-35deg) scale(.84); }
+  68% { transform: rotate(390deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes part-add-light {
+  0%, 100% { opacity: 1; filter: brightness(1); transform: scale(1); }
+  28%, 64% { opacity: .5; filter: brightness(1.65); transform: scale(1.18); }
+  46%, 82% { opacity: 1; filter: brightness(1.1); transform: scale(.96); }
+}
+
+@keyframes part-add-body {
+  0% { opacity: .45; transform: translateY(-6px) scale(.9); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.06); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes part-add-suspension {
+  0% { transform: scaleY(.65) translateY(-3px); }
+  42% { transform: scaleY(1.18) translateY(2px); }
+  72% { transform: scaleY(.92) translateY(-1px); }
+  100% { transform: scaleY(1) translateY(0); }
+}
+
+@keyframes part-add-vehicle {
+  0% { opacity: .4; transform: translateX(-7px) scale(.9); }
+  72% { opacity: 1; transform: translateX(2px) scale(1.08); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes part-added-check {
+  from { opacity: 0; transform: scale(.55); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part-add-button-pulse,
+  .part-add-shape,
+  .part-added-check { animation-duration: 1ms !important; }
+}

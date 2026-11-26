@@ -6,13 +6,14 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    // Cache car brand & model catalog in Redis for 1 hour (3600s)
-    // Decreases PostgreSQL catalog load by over 90%
-    const brands = await getOrSetCache('cache:cars:catalog:all', 3600, async () => {
+    // Legacy compatibility only. New pickers use /api/cars/search and never download
+    // the entire model table into the browser.
+    const brands = await getOrSetCache('cache:cars:catalog:limited:v2', 600, async () => {
       return prisma.carBrand.findMany({
         include: {
           models: {
             orderBy: { name: 'asc' },
+            take: 100,
           },
         },
         orderBy: { name: 'asc' },
@@ -21,7 +22,7 @@ export async function GET() {
 
     return NextResponse.json(brands, {
       headers: {
-        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200',
+        'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1200',
       },
     });
   } catch (error) {

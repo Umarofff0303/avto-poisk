@@ -137,10 +137,16 @@ export function buildSearchText(doc: {
   carModels?: string[];
   category?: string | null;
 }): string {
+  const compactOem =
+    doc.oemNumber && /[-/\s.]/.test(doc.oemNumber)
+      ? doc.oemNumber.replace(/[-/\s.]+/g, '')
+      : null;
+
   const parts = [
     doc.title,
     transliterateCyrillicToLatin(doc.title),
     doc.oemNumber,
+    compactOem,
     doc.category,
     ...(doc.carBrands || []),
     ...(doc.carModels || []),

@@ -136,18 +136,18 @@ export default function PartsMapInner({
             font-size: 11px;
             font-weight: 700;
             padding: 4px 9px;
-            border-radius: 9999px;
+            border-radius: 6px;
             white-space: nowrap;
             letter-spacing: -0.01em;
-            background-color: ${isSelected ? '#007AFF' : '#1D1D1F'};
+            background-color: ${isSelected ? '#2F80ED' : '#1D1D1F'};
             color: #FFFFFF;
             border: 1.5px solid ${isSelected ? '#FFFFFF' : '#3A3A3C'};
             box-shadow: ${
               isSelected
-                ? '0 4px 12px rgba(0, 122, 255, 0.45)'
+                ? '0 4px 12px rgba(47, 128, 237, 0.45)'
                 : '0 2px 8px rgba(0, 0, 0, 0.25)'
             };
-            transition: all 0.15s ease-in-out;
+            transition: all 0.15s ease;
           ">
             <span>${safeLabel}</span>
             ${coordinateBadge}

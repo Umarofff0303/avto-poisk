@@ -12,10 +12,10 @@ const DynamicPartsMapInner = dynamic(() => import('./PartsMapInner'), {
   loading: () => (
     <div
       style={{ minHeight: '190px' }}
-      className="flex h-full w-full items-center justify-center rounded-[10px] border border-[#E5E5EA] bg-[#F5F5F7] text-xs font-medium text-[#8E8E93]"
+      className="flex h-full w-full items-center justify-center rounded-md border border-[#E5E5EA] bg-[#F5F5F7] text-xs font-medium text-[#86868B]"
     >
       <div className="flex items-center gap-2">
-        <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#8E8E93] border-t-transparent" />
+        <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
         <span>Xarita yuklanmoqda…</span>
       </div>
     </div>

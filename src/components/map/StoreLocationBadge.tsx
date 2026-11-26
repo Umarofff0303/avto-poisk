@@ -58,12 +58,12 @@ export function StoreLocationBadge({
             setIsModalOpen(true);
           }}
           title="Yandex Xaritasida do‘kon o‘rnini ko‘rish"
-          className={`inline-flex items-center gap-1 text-[11px] font-medium text-[#007AFF] hover:text-[#0062CC] hover:underline ${className}`}
+          className={`inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] hover:underline ${className}`}
         >
-          <MapPin className="h-3 w-3 shrink-0 text-[#007AFF]" />
+          <MapPin className="h-3 w-3 shrink-0 text-[var(--accent)]" />
           <span className="truncate">
             {distanceKm !== undefined && distanceKm !== null ? (
-              <span className="font-bold text-[#007AFF] mr-1">{distanceKm} km •</span>
+              <span className="mr-1 font-mono font-bold tabular-nums text-[var(--accent)]">{distanceKm} km •</span>
             ) : null}
             {displayAddress || region || 'Xaritada ko‘rish'}
           </span>
@@ -78,9 +78,9 @@ export function StoreLocationBadge({
             e.stopPropagation();
             setIsModalOpen(true);
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50 transition-colors ${className}`}
+          className={`inline-flex items-center justify-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50 ${className}`}
         >
-          <Navigation className="h-3.5 w-3.5 text-[#007AFF]" />
+          <Navigation className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>
             {distanceKm !== undefined && distanceKm !== null ? `${distanceKm} km • ` : ''}
             Yandex Xaritalar & Navigatsiya
@@ -91,22 +91,22 @@ export function StoreLocationBadge({
       {variant === 'card' && (
         <div
           onClick={() => setIsModalOpen(true)}
-          className={`cursor-pointer rounded-md border border-[#E5E5EA] bg-white p-3.5 transition-all hover:border-[#D1D1D6] hover:shadow-xs ${className}`}
+          className={`cursor-pointer rounded-md border border-[#E5E5EA] bg-white p-3.5 hover:border-[#D1D1D6] hover:shadow-sm ${className}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
-              <MapPin className="h-4 w-4 text-[#007AFF] shrink-0 mt-0.5" />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
               <div>
                 <div className="text-xs font-bold text-[#1D1D1F]">
                   {displayAddress || region || 'Do‘kon lokatsiyasi'}
                 </div>
-                <div className="flex items-center gap-2 mt-0.5">
+                <div className="mt-0.5 flex items-center gap-2">
                   {distanceKm !== undefined && distanceKm !== null && (
-                    <span className="inline-block rounded bg-blue-50 px-1.5 py-0.2 text-[10px] font-bold text-[#007AFF]">
+                    <span className="inline-block rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--accent)]">
                       {distanceKm} km yaqinda
                     </span>
                   )}
-                  <span className="text-[11px] font-semibold text-[#007AFF] hover:underline">
+                  <span className="text-[11px] font-semibold text-[var(--accent)] hover:underline">
                     Yandex Xaritada yaqinlashtirib ko‘rish →
                   </span>
                 </div>

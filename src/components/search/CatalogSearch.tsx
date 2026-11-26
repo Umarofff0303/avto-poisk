@@ -111,7 +111,7 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onSubmit={event => { event.preventDefault(); submit(searchTerm); }}>
     <div className="flex items-stretch gap-2">
-      <div className="flex h-11 min-w-0 flex-1 items-center rounded border border-[#E5E5EA] bg-white text-slate-900 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-400">
+      <div className="flex h-11 min-w-0 flex-1 items-center rounded border border-[#E5E5EA] bg-white text-slate-900 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20">
         {oem ? <span className="ml-2 flex items-center gap-1 rounded bg-slate-100 px-1.5 py-1 font-mono text-[10px] font-bold text-slate-600"><ScanBarcode size={13} aria-hidden="true" />OEM</span>
           : <Search size={18} className="ml-3 shrink-0 text-slate-500" aria-hidden="true" />}
         <input ref={input} aria-label="OEM yoki detal nomi" role="combobox" aria-autocomplete="list"
@@ -151,7 +151,7 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
           {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Camera size={18} />}
         </button>
       </div>
-      <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded border border-[#007AFF] bg-[#007AFF] px-3 text-sm font-bold text-white hover:border-[#0062CC] hover:bg-[#0062CC] sm:px-5">Qidirish</button>
+      <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded border border-[var(--accent)] bg-[var(--accent)] px-3 text-sm font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-5">Qidirish</button>
     </div>
     {showOptions && <ul role="listbox" id={`${id}-options`} aria-label="Qidiruv tavsiyalari"
       className="absolute inset-x-0 top-full z-50 mt-1 rounded border border-[#D1D1D6] bg-white p-1 text-slate-900">

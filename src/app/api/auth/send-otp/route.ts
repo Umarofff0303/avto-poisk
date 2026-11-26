@@ -71,6 +71,9 @@ export async function POST(req: NextRequest) {
     const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
+    // Delete any prior unconsumed tokens for this email to prevent mismatch
+    await prisma.emailOtpToken.deleteMany({ where: { email: cleanEmail } });
+
     // Store hashed token in database
     const tokenRecord = await prisma.emailOtpToken.create({
       data: {
@@ -81,33 +84,60 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('\n========================================');
+      console.log(`🔑 [AvtoPoisk OTP] Email: ${cleanEmail}`);
+      console.log(`🔑 [AvtoPoisk OTP] Kod:   ${otp}`);
+      console.log('========================================\n');
+    }
+
     try {
-      const port = Number(process.env.EMAIL_SERVER_PORT) || 587;
-      const transporter = nodemailer.createTransport({
-        host: process.env.EMAIL_SERVER_HOST,
-        port,
-        secure: port === 465,
-        auth: {
-          user: process.env.EMAIL_SERVER_USER,
-          pass: process.env.EMAIL_SERVER_PASSWORD,
-        },
-        connectionTimeout: 8000,
-        greetingTimeout: 8000,
-      });
+      const isGmail = process.env.EMAIL_SERVER_HOST?.includes('gmail');
+      const transporter = nodemailer.createTransport(
+        isGmail
+          ? {
+              service: 'gmail',
+              auth: {
+                user: process.env.EMAIL_SERVER_USER,
+                pass: process.env.EMAIL_SERVER_PASSWORD,
+              },
+            }
+          : {
+              host: process.env.EMAIL_SERVER_HOST,
+              port: Number(process.env.EMAIL_SERVER_PORT) || 587,
+              secure: Number(process.env.EMAIL_SERVER_PORT) === 465,
+              auth: {
+                user: process.env.EMAIL_SERVER_USER,
+                pass: process.env.EMAIL_SERVER_PASSWORD,
+              },
+              connectionTimeout: 8000,
+              greetingTimeout: 8000,
+            }
+      );
 
       await transporter.sendMail({
-        from: process.env.EMAIL_FROM || `AvtoPoisk <${process.env.EMAIL_SERVER_USER}>`,
+        from: `"AvtoPoisk" <${process.env.EMAIL_SERVER_USER}>`,
         to: cleanEmail,
-        subject: 'AvtoPoisk kirish tasdiqlash kodi',
-        text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodi: ${otp}. Kod 10 daqiqa davomida amal qiladi. Agar xat ko‘rinmasa, Spam/Junk papkasini tekshiring.`,
+        replyTo: process.env.EMAIL_SERVER_USER,
+        subject: `AvtoPoisk tasdiqlash kodi: ${otp}`,
+        text: `AvtoPoisk tizimiga kirish uchun tasdiqlash kodingiz: ${otp}\n\nUshbu kod 10 daqiqa davomida amal qiladi. Kodni hech kimga bermang.`,
         html: `
-          <div style="font-family: sans-serif; padding: 20px; color: #1e293b;">
-            <h2>AvtoPoisk tizimiga kirish</h2>
-            <p>Sizning 6 xonali tasdiqlash kodingiz:</p>
-            <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #ea580c; margin: 16px 0;">
-              ${otp}
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <div style="margin-bottom: 20px;">
+              <h2 style="color: #0f172a; margin: 0; font-size: 20px;">AvtoPoisk</h2>
+              <p style="color: #64748b; font-size: 14px; margin: 4px 0 0 0;">Avtomobil ehtiyot qismlari bozori</p>
             </div>
-            <p style="color: #64748b; font-size: 14px;">Kod 10 daqiqa davomida amal qiladi. Hech kimga bermang. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.</p>
+            <p style="color: #334155; font-size: 15px; line-height: 1.5;">
+              Tizimga kirish uchun quyidagi 6 xonali tasdiqlash kodidan foydalaning:
+            </p>
+            <div style="background-color: #f8fafc; border: 2px dashed #2F80ED; border-radius: 8px; padding: 16px; text-align: center; margin: 24px 0;">
+              <span style="font-family: monospace; font-size: 34px; font-weight: 700; letter-spacing: 6px; color: #2F80ED;">
+                ${otp}
+              </span>
+            </div>
+            <p style="color: #64748b; font-size: 13px; line-height: 1.5; margin: 0;">
+              Ushbu kod <b>10 daqiqa</b> davomida amal qiladi. Agar siz ushbu kodni so‘ramagan bo‘lsangiz, xatni e'tiborsiz qoldiring.
+            </p>
           </div>
         `,
       });
@@ -116,14 +146,15 @@ export async function POST(req: NextRequest) {
       console.error('[Nodemailer] OTP delivery failed:', {
         code: mailErr?.code || 'UNKNOWN',
         command: mailErr?.command || 'UNKNOWN',
+        message: mailErr?.message,
         responseCode: typeof mailErr?.responseCode === 'number' ? mailErr.responseCode : null,
       });
-      return NextResponse.json({ error: 'Emailga kod yuborilmadi. Spam/Junk papkasini tekshiring yoki keyinroq urinib ko‘ring.' }, { status: 503 });
+      return NextResponse.json({ error: 'Emailga kod yuborilmadi. Iltimos, emailingizni tekshirib qayta urinib ko‘ring.' }, { status: 503 });
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Kod email xizmatiga yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.',
+      message: 'Kod emailingizga yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.',
     });
   } catch (error) {
     console.error('Send OTP error:', error);

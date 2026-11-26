@@ -8,7 +8,12 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname.startsWith('/api/auth') && process.env.AUTH_TRUST_HOST === 'true') {
     const configuredOrigins = [process.env.AUTH_URL, process.env.APP_URL, process.env.NEXT_PUBLIC_APP_URL, process.env.NEXTAUTH_URL];
-    if (!isAllowedAuthHost(req.headers, configuredOrigins)) {
+    // Local development commonly switches between localhost and 127.0.0.1.
+    // Keep that convenience limited to loopback hosts; production stays allowlisted.
+    const localDevOrigins = process.env.NODE_ENV !== 'production'
+      ? ['http://localhost', 'http://127.0.0.1', 'http://[::1]']
+      : [];
+    if (!isAllowedAuthHost(req.headers, [...configuredOrigins, ...localDevOrigins])) {
       return NextResponse.json({ error: 'UNTRUSTED_HOST' }, { status: 400 });
     }
   }
@@ -47,9 +52,15 @@ export async function middleware(req: NextRequest) {
     const cronSecret = process.env.CRON_SECRET;
     const cronHeader = req.headers.get('x-cron-secret') || req.headers.get('authorization')?.replace('Bearer ', '');
     const isCronAuthorized = Boolean(cronSecret && cronHeader === cronSecret);
+    // Allow internal Playwright Visual QA only on loopback hosts outside production.
+    const isLocalVisualQa =
+      process.env.NODE_ENV !== 'production' &&
+      ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(req.nextUrl.hostname) &&
+      req.headers.get('x-visual-qa') === '1';
 
     const isDataEndpoint =
       !isCronAuthorized &&
+      !isLocalVisualQa &&
       pathname !== '/api/search/sync-queue' &&
       (pathname === '/api/search' || pathname.startsWith('/api/listings'));
     if (isDataEndpoint && isScraperUserAgent(userAgent)) {

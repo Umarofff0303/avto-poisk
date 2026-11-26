@@ -1,10 +1,10 @@
 import { Prisma } from '@prisma/client';
-import { normalizeSearchText } from '@/lib/transliteration';
+import { expandSearchTermVariants } from '@/lib/search-synonyms';
 
 /**
  * Build a shared Prisma search predicate for catalog, bot and map fallback reads.
  * Each query word must match at least one indexed product field; Cyrillic words
- * also match their normalized Latin spelling.
+ * expand into Latin transliterations, Uzbek auto-parts synonyms, and separator-free OEMs.
  */
 export function buildCatalogSearchWhere(query: string): Prisma.ListingWhereInput {
   const terms = query.trim().split(/\s+/).filter(Boolean);
@@ -12,7 +12,7 @@ export function buildCatalogSearchWhere(query: string): Prisma.ListingWhereInput
 
   return {
     AND: terms.map((term) => {
-      const variants = Array.from(new Set(normalizeSearchText(term).toLowerCase().split(/\s+/).filter(Boolean)));
+      const variants = expandSearchTermVariants(term);
       return {
         OR: variants.flatMap((value) => [
           { title: { contains: value, mode: 'insensitive' as const } },

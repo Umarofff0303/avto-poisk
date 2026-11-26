@@ -17,20 +17,24 @@ const CreateListingSchema = z.object({
 });
 
 import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
+import { parseSharedPartIds } from '@/lib/parts-list-share';
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const idsParam = searchParams.get('ids');
+    const sharedIds = parseSharedPartIds(idsParam);
     const modelId = searchParams.get('modelId');
     const condition = searchParams.get('condition');
     const sellerId = searchParams.get('sellerId');
     const region = searchParams.get('region');
     const latParam = parseFloat(searchParams.get('lat') || '');
     const lngParam = parseFloat(searchParams.get('lng') || '');
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
-    const offset = parseInt(searchParams.get('offset') || '0', 10);
+    const limit = sharedIds.length ? sharedIds.length : parseInt(searchParams.get('limit') || '20', 10);
+    const offset = sharedIds.length ? 0 : parseInt(searchParams.get('offset') || '0', 10);
 
     const where: any = { status: 'ACTIVE' };
+    if (sharedIds.length) where.id = { in: sharedIds };
     if (condition) where.condition = condition;
     if (sellerId) where.sellerId = sellerId;
     if (modelId) {
@@ -71,6 +75,7 @@ export async function GET(req: NextRequest) {
               latitude: true,
               longitude: true,
               isVerified: true,
+              updatedAt: true,
             },
           },
           compatibleModels: {
@@ -85,7 +90,11 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const listings = items.map((item) => {
+    const orderedItems = sharedIds.length
+      ? sharedIds.map((id) => items.find((entry) => entry.id === id)).filter((entry): entry is (typeof items)[number] => Boolean(entry))
+      : items;
+
+    const listings = orderedItems.map((item) => {
       let lat = item.seller.latitude ? Number(item.seller.latitude) : null;
       let lng = item.seller.longitude ? Number(item.seller.longitude) : null;
 
@@ -134,6 +143,8 @@ export async function GET(req: NextRequest) {
         carBrands: Array.from(new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))),
         carModels: item.compatibleModels.map((cm) => cm.carModel.name),
         createdAt: item.createdAt.toISOString(),
+        updatedAt: item.updatedAt.toISOString(),
+        sellerLastActiveAt: item.seller.updatedAt.toISOString(),
       };
     });
 

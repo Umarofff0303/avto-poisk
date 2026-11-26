@@ -18,10 +18,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ListingItem } from '@/components/listings/ListingCard';
+import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-source';
+import { requiresUnoptimizedImage } from '@/lib/image-variants';
 
 export interface StoreMapItem {
   sellerId: string;
@@ -262,17 +264,17 @@ export function CatalogMapView({
   }, [activeTab, activeStore, activeListing, userCoords, selectedRegion]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E5E5EA] bg-white shadow-sm">
+    <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-white shadow-sm">
       {/* Top Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#007AFF] text-white shadow-2xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent)] text-white shadow-sm">
             <Compass className="h-5 w-5" />
           </div>
           <div>
             <h3 className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
               <span>Real Xarita va Do‘konlar (Split-View)</span>
-              <span className="rounded-full bg-[#007AFF]/10 px-2 py-0.5 text-[10px] font-bold text-[#007AFF]">
+              <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
                 {selectedRegion || 'O‘zbekiston'} · {stores.length} ta do‘kon
               </span>
             </h3>
@@ -283,13 +285,13 @@ export function CatalogMapView({
         </div>
 
         {/* Tab Switcher: Do'konlar | Ehtiyot qismlar */}
-        <div className="flex items-center rounded-lg border border-[#D1D1D6] bg-white p-0.5 shadow-2xs">
+        <div className="flex items-center rounded-md border border-[#D1D1D6] bg-white p-0.5 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('stores')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold ${
               activeTab === 'stores'
-                ? 'bg-[#007AFF] text-white shadow-2xs'
+                ? 'bg-[var(--accent)] text-white shadow-sm'
                 : 'text-[#86868B] hover:text-[#1D1D1F]'
             }`}
           >
@@ -299,9 +301,9 @@ export function CatalogMapView({
           <button
             type="button"
             onClick={() => setActiveTab('listings')}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold ${
               activeTab === 'listings'
-                ? 'bg-[#007AFF] text-white shadow-2xs'
+                ? 'bg-[var(--accent)] text-white shadow-sm'
                 : 'text-[#86868B] hover:text-[#1D1D1F]'
             }`}
           >
@@ -312,10 +314,10 @@ export function CatalogMapView({
       </div>
 
       {/* Main Split-View Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+      <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-12">
         {/* Left Panel: Scrollable Stores or Listings List */}
-        <div className="order-2 lg:order-1 lg:col-span-5 xl:col-span-4 border-t lg:border-t-0 lg:border-r border-[#E5E5EA] flex flex-col max-h-[620px] bg-white">
-          <div className="p-3 border-b border-[#E5E5EA] bg-[#FAFAFC] flex items-center justify-between">
+        <div className="order-2 flex max-h-[620px] flex-col border-t border-[#E5E5EA] bg-white lg:order-1 lg:col-span-5 lg:border-r lg:border-t-0 xl:col-span-4">
+          <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#FAFAFC] p-3">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">
               {activeTab === 'stores'
                 ? `Yaqindagi do‘konlar (${stores.length})`
@@ -324,7 +326,7 @@ export function CatalogMapView({
             <span className="text-[10px] text-[#86868B]">Tanlash uchun bosing</span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 divide-y divide-[#F2F2F7]">
+          <div className="flex-1 space-y-2.5 divide-y divide-[#F2F2F7] overflow-y-auto p-2.5">
             {activeTab === 'stores' ? (
               stores.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[#86868B]">
@@ -337,36 +339,36 @@ export function CatalogMapView({
                     <div
                       key={store.sellerId}
                       onClick={() => setSelectedStoreId(store.sellerId)}
-                      className={`cursor-pointer rounded-xl p-3 transition-all ${
+                      className={`cursor-pointer rounded-md p-3 ${
                         isSelected
-                          ? 'bg-blue-50/70 border border-blue-300 ring-1 ring-[#007AFF]/40 shadow-xs'
+                          ? 'border border-blue-300 bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/40 shadow-sm'
                           : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#1D1D1F]">
-                            <Store className="h-3.5 w-3.5 text-[#007AFF] shrink-0" />
+                            <Store className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                             <span className="truncate">{store.storeName}</span>
                             {store.isVerified && (
-                              <ShieldCheck className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                             )}
                           </h4>
-                          <p className="mt-1 text-[11px] text-[#475569] leading-tight">
+                          <p className="mt-1 text-[11px] leading-tight text-slate-600">
                             📍 {store.marketName || 'Avtobozor'}
                             {store.marketRow && ` · ${store.marketRow}`}
                             {store.shopNumber && ` · ${store.shopNumber}`}
                           </p>
                           <p className="mt-0.5 text-[10px] text-[#86868B]">{coordinateSourceLabel(store.coordinateSource)}</p>
                           {store.addressNote && (
-                            <p className="mt-0.5 text-[10px] text-[#86868B] italic">
+                            <p className="mt-0.5 text-[10px] italic text-[#86868B]">
                               Mo‘ljal: {store.addressNote}
                             </p>
                           )}
                         </div>
 
                         {store.distanceKm !== null && store.distanceKm !== undefined && (
-                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-bold text-[#007AFF]">
+                          <span className="shrink-0 rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--accent)]">
                             ~{store.distanceKm} km
                           </span>
                         )}
@@ -394,7 +396,7 @@ export function CatalogMapView({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded bg-blue-100/80 px-2 py-0.5 text-[10px] font-bold text-[#0062CC] hover:bg-blue-200"
+                            className="inline-flex items-center gap-1 rounded bg-blue-100/80 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-hover)] hover:bg-blue-200"
                           >
                             <Navigation2 className="h-2.5 w-2.5" />
                             <span>Yandex Navigator’da ochish</span>
@@ -412,26 +414,29 @@ export function CatalogMapView({
                   <div
                     key={item.id}
                     onClick={() => setSelectedListingId(item.id)}
-                    className={`cursor-pointer rounded-xl p-2.5 transition-all ${
+                    className={`cursor-pointer rounded-md p-2.5 ${
                       isSelected
-                        ? 'bg-blue-50/70 border border-blue-300 ring-1 ring-[#007AFF]/40 shadow-xs'
+                        ? 'border border-blue-300 bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/40 shadow-sm'
                         : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#F5F5F7] border border-[#E5E5EA]">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-[#E5E5EA] bg-[#F5F5F7]">
                         {item.images?.[0] ? (
                           <Image
                             src={item.images[0]}
                             alt={item.title}
                             fill
+                            unoptimized={requiresUnoptimizedImage(item.images[0])}
                             className="object-cover"
                             sizes="64px"
                           />
                         ) : (
-                          <div className="flex h-full items-center justify-center text-[#86868B]">
-                            <Package size={20} />
-                          </div>
+                          <PartImagePlaceholder
+                            category={(item as { category?: string | null }).category}
+                            title={item.title}
+                            size="sm"
+                          />
                         )}
                       </div>
 
@@ -440,21 +445,21 @@ export function CatalogMapView({
                           <h4 className="truncate text-xs font-bold text-[#1D1D1F]">
                             {item.title}
                           </h4>
-                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.2 text-[9px] font-bold text-slate-700">
+                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-700">
                             {item.condition}
                           </span>
                         </div>
 
                         <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#86868B]">
-                          <Store className="h-3 w-3 shrink-0 text-[#007AFF]" />
+                          <Store className="h-3 w-3 shrink-0 text-[var(--accent)]" />
                           <span className="truncate">{item.storeName || item.sellerName || 'Do‘kon'}</span>
                           {item.isVerified && (
-                            <ShieldCheck className="h-3 w-3 text-blue-600 shrink-0" />
+                            <ShieldCheck className="h-3 w-3 shrink-0 text-[var(--accent)]" />
                           )}
                         </div>
 
                         <div className="mt-1 flex items-baseline justify-between">
-                          <div className="font-mono tabular-nums text-xs font-bold text-[#1D1D1F]">
+                          <div className="font-mono text-xs font-bold tabular-nums text-[#1D1D1F]">
                             <PriceDisplay
                               priceUzs={item.priceUzs}
                               priceUsd={item.priceUsd}
@@ -462,9 +467,9 @@ export function CatalogMapView({
                           </div>
                           <Link
                             href={`/listings/${item.id}`}
-                            className="inline-flex items-center text-[10px] font-semibold text-[#007AFF] hover:underline"
+                            className="inline-flex items-center text-[10px] font-semibold text-[var(--accent)] hover:underline"
                           >
-                            Batafsil <ChevronRight className="h-2.5 w-2.5 ml-0.5" />
+                            Batafsil <ChevronRight className="ml-0.5 h-2.5 w-2.5" />
                           </Link>
                         </div>
                       </div>
@@ -477,7 +482,7 @@ export function CatalogMapView({
         </div>
 
         {/* Right Panel: Interactive CartoDB Positron Light Map */}
-        <div className="order-1 lg:order-2 lg:col-span-7 xl:col-span-8 relative min-h-[400px] lg:min-h-[620px] bg-[#F5F5F7]">
+        <div className="relative order-1 min-h-[400px] bg-[#F5F5F7] lg:order-2 lg:col-span-7 lg:min-h-[620px] xl:col-span-8">
           <PartsMap
             markers={markers}
             center={centerCoords}
@@ -493,30 +498,30 @@ export function CatalogMapView({
             height="100%"
           />
 
-          {/* Active Store / Item Floating Inspector Card (macOS HUD) */}
+          {/* Active Store / Item Floating Inspector Card */}
           {activeStore && (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-1000 rounded-xl border border-[#E5E5EA] bg-white/95 p-3.5 shadow-xl backdrop-blur-md">
+            <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-md border border-[#E5E5EA] bg-white/95 p-3.5 shadow-md backdrop-blur-md sm:right-auto sm:max-w-md">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <Store className="h-4 w-4 text-[#007AFF] shrink-0" />
-                    <span className="font-bold text-xs text-[#1D1D1F] truncate">
+                    <Store className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span className="truncate text-xs font-bold text-[#1D1D1F]">
                       {activeStore.storeName}
                     </span>
                     {activeStore.isVerified && (
-                      <span className="rounded bg-blue-100 px-1.5 py-0.2 text-[9px] font-bold text-blue-700">
+                      <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--accent-hover)]">
                         Tasdiqlangan
                       </span>
                     )}
                   </div>
 
-                  <p className="mt-1 text-[11px] text-[#475569]">
+                  <p className="mt-1 text-[11px] text-slate-600">
                     📍 <span className="font-semibold">{activeStore.marketName || 'Avtobozor'}</span>
                     {activeStore.marketRow && `, ${activeStore.marketRow}`}
                     {activeStore.shopNumber && `, ${activeStore.shopNumber}`}
                   </p>
                   {activeStore.addressNote && (
-                    <p className="mt-0.5 text-[10px] text-[#86868B] italic">
+                    <p className="mt-0.5 text-[10px] italic text-[#86868B]">
                       Mo‘ljal: {activeStore.addressNote}
                     </p>
                   )}
@@ -527,7 +532,7 @@ export function CatalogMapView({
                       href={activeStore.yandexRouteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#007AFF] px-3 py-1 text-xs font-bold text-white shadow-2xs hover:bg-[#0062CC] transition-colors"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-3 py-1 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
                     >
                       <Navigation2 className="h-3.5 w-3.5" />
                       <span>Yandex Navigator’da ochish</span>
@@ -535,8 +540,8 @@ export function CatalogMapView({
 
                     {activeStore.googleUrl && (
                       <a href={activeStore.googleUrl} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#D1D1D6] bg-white px-3 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]">
-                        <Compass className="h-3.5 w-3.5 text-[#007AFF]" />
+                        className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-3 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]">
+                        <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
                         <span>Google Maps’da yo‘nalish</span>
                       </a>
                     )}
@@ -544,7 +549,7 @@ export function CatalogMapView({
                     {activeStore.phone && (
                       <a
                         href={`tel:${activeStore.phone}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
                         <Phone className="h-3.5 w-3.5 text-emerald-600" />
                         <span>{activeStore.phone}</span>
@@ -554,7 +559,7 @@ export function CatalogMapView({
                 </div>
 
                 <div className="shrink-0 text-right">
-                  <span className="inline-block rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-900">
+                  <span className="inline-block rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--accent-hover)]">
                     {activeStore.listingsCount} ta detal
                   </span>
                 </div>

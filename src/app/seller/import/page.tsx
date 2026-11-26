@@ -120,11 +120,11 @@ export default function CsvImportPage() {
       {/* Header */}
       <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-black text-slate-900 dark:text-white">
+          <h1 className="flex items-center gap-2.5 text-2xl font-black text-[var(--foreground)]">
             <FileSpreadsheet className="h-7 w-7 text-emerald-600" />
             <span>Excel / CSV Ommaviy Import</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-slate-500">
             Minglab ehtiyot qismlarni Excel orqali bir zumda yuklang. Google Gemini AI qismlar modelini avtomatik ajratadi.
           </p>
         </div>
@@ -133,51 +133,51 @@ export default function CsvImportPage() {
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+            className="inline-flex items-center gap-1.5 rounded border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-100"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             <span>Namuna shablonni yuklab olish (.csv)</span>
           </button>
           <Link
             href="/seller/listings/new"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
-            <span>Qo‘lda 1 ta e'lon qo‘shish</span>
+            <span>Qo‘lda 1 ta e&apos;lon qo‘shish</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
       {/* Guide Card */}
-      <div className="mb-8 rounded-lg border border-blue-50 bg-blue-50/70 p-5 dark:border-blue-800/40 dark:bg-blue-950/20">
+      <div className="mb-8 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-5">
         <div className="flex items-start gap-3">
-          <Sparkles className="h-5 w-5 shrink-0 text-blue-500 dark:text-blue-600 mt-0.5" />
-          <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-            <p className="font-semibold text-sm text-blue-800 dark:text-blue-200">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+          <div className="space-y-2 text-xs text-slate-700">
+            <p className="text-sm font-semibold text-[var(--accent-hover)]">
               Qanday ustunlar kerak?
             </p>
             <p>
               Jadvalingizda quyidagi ustunlar bo‘lishi tavsiya etiladi (katta-kichik harf farqsiz):
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 pt-1 font-mono text-[11px]">
-              <div className="rounded-lg bg-white/80 p-2 shadow-xs border border-blue-100 dark:bg-slate-800 dark:border-slate-700">
-                <span className="font-bold text-blue-500">Part Name *</span>
-                <p className="text-[10px] text-slate-500 font-sans">Cobalt old fara original</p>
+            <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] sm:grid-cols-4">
+              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+                <span className="font-bold text-[var(--accent)]">Part Name *</span>
+                <p className="font-sans text-[10px] text-slate-500">Cobalt old fara original</p>
               </div>
-              <div className="rounded-lg bg-white/80 p-2 shadow-xs border border-blue-100 dark:bg-slate-800 dark:border-slate-700">
-                <span className="font-bold text-blue-500">Price *</span>
-                <p className="text-[10px] text-slate-500 font-sans">450000 yoki 35</p>
+              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+                <span className="font-bold text-[var(--accent)]">Price *</span>
+                <p className="font-sans text-[10px] text-slate-500">450000 yoki 35</p>
               </div>
-              <div className="rounded-lg bg-white/80 p-2 shadow-xs border border-blue-100 dark:bg-slate-800 dark:border-slate-700">
-                <span className="font-bold text-slate-700 dark:text-slate-300">Currency</span>
-                <p className="text-[10px] text-slate-500 font-sans">UZS yoki USD (default UZS)</p>
+              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+                <span className="font-bold text-slate-700">Currency</span>
+                <p className="font-sans text-[10px] text-slate-500">UZS yoki USD (default UZS)</p>
               </div>
-              <div className="rounded-lg bg-white/80 p-2 shadow-xs border border-blue-100 dark:bg-slate-800 dark:border-slate-700">
-                <span className="font-bold text-slate-700 dark:text-slate-300">OEM / Code</span>
-                <p className="text-[10px] text-slate-500 font-sans">96473229 (ixtiyoriy)</p>
+              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+                <span className="font-bold text-slate-700">OEM / Code</span>
+                <p className="font-sans text-[10px] text-slate-500">96473229 (ixtiyoriy)</p>
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 pt-1">
+            <p className="pt-1 text-[11px] text-slate-500">
               ⚡ <b>Smart Gatekeeper:</b> Narxi bo‘lmagan yoki 0 bo‘lgan qatorlar avtomatik filtrlanadi va hisobingizdan mablag‘ olinmaydi.
             </p>
           </div>
@@ -186,7 +186,7 @@ export default function CsvImportPage() {
 
       {/* Error Message */}
       {errorMsg && (
-        <div className="mb-6 flex items-center gap-2 rounded-md bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-400">
+        <div className="mb-6 flex items-center gap-2 rounded-md bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -194,11 +194,11 @@ export default function CsvImportPage() {
 
       {/* Success Summary */}
       {summary && (
-        <div className="mb-8 rounded-lg border border-emerald-200 bg-emerald-50/50 p-6 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+        <div className="mb-8 rounded-md border border-emerald-200 bg-emerald-50/50 p-6">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-7 w-7 text-emerald-600" />
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">
                 Import muvaffaqiyatli yakunlandi!
               </h2>
               <p className="text-xs text-slate-500">
@@ -208,27 +208,27 @@ export default function CsvImportPage() {
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-sm">
               <span className="text-xs text-slate-500">Jami qatorlar</span>
-              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--foreground)]">
                 {summary.totalRows}
               </p>
             </div>
-            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">Muvaffaqiyatli</span>
-              <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">
+            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-sm">
+              <span className="text-xs text-emerald-600">Muvaffaqiyatli</span>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-emerald-600">
                 {summary.insertedCount}
               </p>
             </div>
-            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <span className="text-xs text-blue-500 dark:text-blue-600">Tashlab ketilgan</span>
-              <p className="mt-1 text-xl font-bold text-blue-500 dark:text-blue-600">
+            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-sm">
+              <span className="text-xs text-[var(--accent)]">Tashlab ketilgan</span>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--accent)]">
                 {summary.skippedCount}
               </p>
             </div>
-            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-md border border-emerald-100 bg-white p-3.5 shadow-sm">
               <span className="text-xs text-slate-500">Yechilgan to‘lov</span>
-              <p className="mt-1 text-lg font-bold text-blue-500">
+              <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[var(--accent)]">
                 {summary.feeDeducted.toLocaleString()} so‘m
               </p>
             </div>
@@ -236,12 +236,12 @@ export default function CsvImportPage() {
 
           {/* Skipped Rows List */}
           {skippedRows.length > 0 && (
-            <div className="mt-5 rounded-md border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-800/30 dark:bg-blue-950/20">
-              <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-600">
+            <div className="mt-5 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-hover)]">
                 <AlertTriangle className="h-4 w-4" />
                 <span>O‘tkazib yuborilgan qatorlar ({skippedRows.length} ta):</span>
               </div>
-              <ul className="mt-2 max-h-40 overflow-y-auto space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+              <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-[11px] text-slate-600">
                 {skippedRows.slice(0, 20).map((r, idx) => (
                   <li key={idx} className="flex gap-2">
                     <span className="font-mono font-bold">{r.row}-qator:</span>
@@ -249,7 +249,7 @@ export default function CsvImportPage() {
                   </li>
                 ))}
                 {skippedRows.length > 20 && (
-                  <li className="italic text-slate-400 font-mono">
+                  <li className="font-mono italic text-slate-400">
                     ...va yana {skippedRows.length - 20} ta qator
                   </li>
                 )}
@@ -259,21 +259,21 @@ export default function CsvImportPage() {
 
           {/* Needs Review (Gemini Safety Filtered Rows) */}
           {needsReviewRows.length > 0 && (
-            <div className="mt-5 rounded-md border border-lime-200 bg-lime-50/60 p-4 dark:border-lime-900/40 dark:bg-lime-950/30">
-              <div className="flex items-center gap-2 text-xs font-semibold text-lime-900 dark:text-lime-300">
-                <AlertTriangle className="h-4 w-4 text-lime-600 shrink-0" />
+            <div className="mt-5 rounded-md border border-lime-200 bg-lime-50/60 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-lime-900">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-lime-600" />
                 <span>
                   Qo‘lda ko‘rib chiqish kerak ({needsReviewRows.length} ta) — Gemini xavfsizlik filtri bloklagan, lekin import to‘xtamadi:
                 </span>
               </div>
-              <ul className="mt-2 max-h-40 overflow-y-auto space-y-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+              <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
                 {needsReviewRows.map((r, idx) => (
                   <li key={idx} className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-lime-700 dark:text-lime-400">
+                    <span className="font-mono font-bold text-lime-700">
                       {r.row}-qator:
                     </span>
-                    <span className="font-medium text-slate-900 dark:text-white">{r.title}</span>
-                    <span className="rounded bg-lime-100 px-1.5 py-0.5 text-[10px] font-semibold text-lime-800 dark:bg-lime-900/60 dark:text-lime-300">
+                    <span className="font-medium text-[var(--foreground)]">{r.title}</span>
+                    <span className="rounded bg-lime-100 px-1.5 py-0.5 text-[10px] font-semibold text-lime-800">
                       Sabab: {r.reason}
                     </span>
                   </li>
@@ -285,9 +285,9 @@ export default function CsvImportPage() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/"
-              className="rounded-md bg-[#007AFF] px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-[#0062CC]"
+              className="rounded bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
             >
-              E'lonlarni bozorda ko‘rish
+              E&apos;lonlarni bozorda ko‘rish
             </Link>
             <button
               onClick={() => {
@@ -295,7 +295,7 @@ export default function CsvImportPage() {
                 setSummary(null);
                 setSkippedRows([]);
               }}
-              className="rounded-md border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
+              className="rounded border border-[var(--border)] bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               Yana yangi fayl yuklash
             </button>
@@ -306,7 +306,7 @@ export default function CsvImportPage() {
       {/* Upload Form */}
       {!summary && (
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="rounded-lg border-2 border-dashed border-slate-300 bg-white p-8 text-center transition-colors hover:border-blue-500 dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-md border-2 border-dashed border-slate-300 bg-white p-8 text-center hover:border-[var(--accent)]">
             <input
               type="file"
               id="csvFileInput"
@@ -318,14 +318,14 @@ export default function CsvImportPage() {
               htmlFor="csvFileInput"
               className="flex cursor-pointer flex-col items-center justify-center gap-3"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-blue-50 text-blue-500 dark:bg-blue-950/60 dark:text-blue-600">
+              <div className="flex h-14 w-14 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[var(--accent)]">
                 <Upload className="h-7 w-7" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                <p className="text-sm font-semibold text-slate-800">
                   {file ? file.name : 'Excel yoki CSV faylni tanlang'}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-500">
                   {file
                     ? `${(file.size / 1024).toFixed(1)} KB tayyor`
                     : 'Faylni shu yerga sudrab tashlang yoki bosing (.xlsx, .xls, .csv)'}
@@ -338,7 +338,7 @@ export default function CsvImportPage() {
             <button
               type="submit"
               disabled={!file || isUploading}
-              className="flex items-center gap-2 rounded-md bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition-all hover:bg-emerald-700 disabled:opacity-50"
+              className="flex items-center gap-2 rounded bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
             >
               {isUploading ? (
                 <>

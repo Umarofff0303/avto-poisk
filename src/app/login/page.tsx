@@ -27,6 +27,23 @@ function LoginForm() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(0);
 
+  // Surface OAuth and Auth.js redirect errors to the user
+  useEffect(() => {
+    const error = searchParams.get('error');
+    if (!error) return;
+    if (error === 'OAuthAccountNotLinked') {
+      setErrorMsg('Ushbu email boshqa usul orqali ro‘yxatdan o‘tgan. Avval email orqali kiring.');
+    } else if (error === 'AccessDenied') {
+      setErrorMsg('Kirish rad etildi. Ushbu hisob bilan tizimga kirish huquqi yo‘q.');
+    } else if (error === 'OAuthSignin' || error === 'OAuthCallback') {
+      setErrorMsg('Google orqali kirishda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.');
+    } else if (error === 'Configuration') {
+      setErrorMsg('Server autentifikatsiya sozlamalarida xatolik bor.');
+    } else {
+      setErrorMsg(`Kirishda xatolik yuz berdi (${error})`);
+    }
+  }, [searchParams]);
+
   // If already logged in, redirect based on role or callbackUrl
   useEffect(() => {
     if (status === 'authenticated' && session?.user) {
@@ -96,7 +113,7 @@ function LoginForm() {
       }
 
       setIsOtpSent(true);
-      setSuccessMsg(data.message || 'Kod yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.');
+      setSuccessMsg(data.message || 'Kod emailingizga yuborildi. Xat ko‘rinmasa, Spam/Junk papkasini tekshiring.');
       setResendTimer(60);
     } catch (err: any) {
       setErrorMsg(err.message || 'Xatolik yuz berdi');
@@ -124,7 +141,7 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        throw new Error('Kod tasdiqlanmadi. Admin hisobi uchun alohida parolli kirish ishlatiladi.');
+        throw new Error('Tasdiqlash kodi noto‘g‘ri yoki muddati o‘tgan. Iltimos, qayta urinib ko‘ring.');
       }
 
       setSuccessMsg('Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...');
@@ -163,9 +180,9 @@ function LoginForm() {
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         {/* Logo & Header */}
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-[#007AFF]">
-            <SuspensionIcon className="h-8 w-8 text-[#007AFF]" strokeWidth={2.2} />
-            <span className="text-[#1D1D1F]">Avto<span className="text-[#007AFF]">Poisk</span></span>
+          <Link href="/" className="inline-flex items-center gap-2 text-2xl font-black text-[var(--accent)]">
+            <SuspensionIcon className="h-8 w-8 text-[var(--accent)]" strokeWidth={2.2} />
+            <span className="text-[#1D1D1F]">Avto<span className="text-[var(--accent)]">Poisk</span></span>
           </Link>
           <h1 className="mt-4 text-xl font-bold text-slate-900">
             Tizimga xush kelibsiz!
@@ -194,7 +211,7 @@ function LoginForm() {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={isGoogleLoading || isLoading}
-          className="mt-5 flex w-full items-center justify-center gap-3 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          className="mt-5 flex w-full items-center justify-center gap-3 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700  hover:bg-slate-50 disabled:opacity-50"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.14z" />
@@ -210,7 +227,7 @@ function LoginForm() {
         {!isOtpSent ? (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                 Email manzilingiz
               </label>
               <div className="relative mt-1">
@@ -221,7 +238,7 @@ function LoginForm() {
                   placeholder="masalan: alisher@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                  className="w-full rounded-md border border-[var(--border)] bg-white py-2.5 pl-11 pr-4 text-sm text-[var(--foreground)] placeholder-slate-400 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20"
                 />
               </div>
             </div>
@@ -229,7 +246,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-500 px-4 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-blue-600 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {isLoading ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
@@ -245,13 +262,13 @@ function LoginForm() {
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div>
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                   6 xonali tasdiqlash kodi
                 </label>
                 <button
                   type="button"
                   onClick={() => setIsOtpSent(false)}
-                  className="text-xs text-blue-500 hover:underline dark:text-blue-600"
+                  className="text-xs font-semibold text-[var(--accent)] hover:underline"
                 >
                   Emailni o‘zgartirish
                 </button>
@@ -269,7 +286,7 @@ function LoginForm() {
                   placeholder="123456"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-4 text-center text-2xl font-mono font-bold tracking-[0.3em] text-slate-900 placeholder:tracking-normal placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-md border border-[var(--border)] bg-white py-3 pl-11 pr-4 text-center font-mono text-2xl font-bold tracking-[0.3em] text-[var(--foreground)] placeholder:tracking-normal placeholder-slate-400 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20"
                 />
               </div>
             </div>
@@ -277,7 +294,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading || otp.length < 6}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-500/20 transition-all hover:bg-emerald-700 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
             >
               {isLoading ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
@@ -292,14 +309,14 @@ function LoginForm() {
             <div className="text-center">
               {resendTimer > 0 ? (
                 <span className="text-xs text-slate-500">
-                  Kodni qayta yuborish: {resendTimer} soniya
+                  Kodni qayta yuborish: <span className="font-mono tabular-nums">{resendTimer}</span> soniya
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={handleSendOtp}
                   disabled={isLoading}
-                  className="text-xs font-semibold text-blue-500 hover:underline dark:text-blue-600"
+                  className="text-xs font-semibold text-[var(--accent)] hover:underline"
                 >
                   Kodni qayta yuborish
                 </button>
@@ -323,7 +340,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent" />
         </div>
       }
     >

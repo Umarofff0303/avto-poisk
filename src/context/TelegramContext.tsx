@@ -1,6 +1,15 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+
+interface TelegramBackButton {
+  isVisible?: boolean;
+  show: () => void;
+  hide: () => void;
+  onClick: (callback: () => void) => void;
+  offClick: (callback: () => void) => void;
+}
 
 interface TelegramWebApp {
   initData: string;
@@ -10,6 +19,7 @@ interface TelegramWebApp {
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
   openTelegramLink?: (url: string) => void;
+  BackButton?: TelegramBackButton;
 }
 export function telegramWebApp(): TelegramWebApp | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -20,6 +30,9 @@ export const useIsTelegram = () => useContext(TelegramContext);
 
 export function TelegramProvider({ children }: { children: React.ReactNode }) {
   const [isTma, setIsTma] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
   useEffect(() => {
     let attempts = 0;
     const initialize = () => {
@@ -41,5 +54,37 @@ export function TelegramProvider({ children }: { children: React.ReactNode }) {
     }, 250);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!isTma) return;
+    const tg = telegramWebApp();
+    const backButton = tg?.BackButton;
+    if (!backButton) return;
+
+    if (pathname === '/') {
+      backButton.hide();
+      return;
+    }
+
+    const handleBack = () => {
+      if (window.history.length > 1) {
+        router.back();
+      } else {
+        router.push('/');
+      }
+    };
+
+    try {
+      backButton.onClick(handleBack);
+      backButton.show();
+    } catch { /* Older Telegram clients may omit BackButton support. */ }
+
+    return () => {
+      try {
+        backButton.offClick(handleBack);
+      } catch {}
+    };
+  }, [isTma, pathname, router]);
+
   return <TelegramContext.Provider value={isTma}>{children}</TelegramContext.Provider>;
 }

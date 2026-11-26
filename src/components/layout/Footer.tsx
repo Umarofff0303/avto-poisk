@@ -6,7 +6,7 @@ import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 import { useCurrency } from '@/context/CurrencyContext';
 import { telegramWebApp, useIsTelegram } from '@/context/TelegramContext';
 
-const footerLink = 'inline-flex items-center gap-1 rounded py-1 text-sm transition-colors hover:text-white';
+const footerLink = 'inline-flex items-center gap-1 rounded py-1 text-sm  hover:text-white';
 const supportHref = 'https://t.me/avtopoisk_support';
 
 export function Footer({ telegramHref }: { telegramHref: string | null }) {
@@ -27,8 +27,8 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1.1fr] lg:gap-10">
           <div>
             <Link href="/" aria-label="AvtoPoisk bosh sahifa" className="inline-flex items-center gap-1.5 rounded font-display text-2xl font-bold tracking-[-0.05em] text-white">
-              <SuspensionIcon aria-hidden="true" strokeWidth={2.2} className="size-7 text-[#007AFF]" />
-              <span>Avto<span className="text-[#007AFF]">Poisk</span></span>
+              <SuspensionIcon aria-hidden="true" strokeWidth={2.2} className="size-7 text-[var(--accent)]" />
+              <span>Avto<span className="text-[var(--accent)]">Poisk</span></span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-6">O‘zbekistondagi avtomobil ehtiyot qismlari va OEM qidiruv platformasi</p>
           </div>
@@ -86,7 +86,7 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
             <a href={supportHref} target="_blank" rel="noopener noreferrer" onClick={openTelegram} className={`${footerLink} mt-2`}><Send size={15} aria-hidden="true" />Telegram qo‘llab-quvvatlash</a>
             <div className="mt-4 border-t border-slate-800 pt-3 text-xs leading-5 text-slate-400">
               <p>Narxlar <span className="font-mono tabular-nums text-slate-300">{currency}</span> da ko‘rsatilmoqda.</p>
-              <a href="https://cbu.uz/oz/arkhiv-kursov-valyut/" target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 rounded underline underline-offset-4 transition-colors hover:text-white">Valyuta kursi ma’lumoti<ArrowUpRight size={13} aria-hidden="true" /></a>
+              <a href="https://cbu.uz/oz/arkhiv-kursov-valyut/" target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 rounded underline underline-offset-4  hover:text-white">Valyuta kursi ma’lumoti<ArrowUpRight size={13} aria-hidden="true" /></a>
             </div>
           </div>
         </div>

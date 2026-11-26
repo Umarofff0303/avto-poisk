@@ -18,3 +18,9 @@ export async function verifyAdminPassword(password: string, encodedHash: string 
   const actual = await scryptAsync(password, salt, expected.length) as Buffer;
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
+
+export async function hashAdminPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const actual = await scryptAsync(password, salt, 64) as Buffer;
+  return `scrypt.${salt}.${actual.toString('hex')}`;
+}

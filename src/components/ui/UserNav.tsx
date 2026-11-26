@@ -75,7 +75,7 @@ export function UserNav({ user, role, adminSession = false, loading }: { user?: 
         <SellerWalletLink />
       </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}
     </NavDropdown>}
-    {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8 animate-pulse rounded bg-slate-100 sm:w-20" />
+    {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8  rounded bg-slate-100 sm:w-20" />
       : adminSession ? <NavDropdown label="Admin" icon={<Settings size={16} aria-hidden="true" />}>
         <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">AvtoPoisk Admin</p><p className="text-xs text-[#86868B]">Administrator</p></div>
         <Link href="/admin" className={menuLink}>Boshqaruv paneli</Link>

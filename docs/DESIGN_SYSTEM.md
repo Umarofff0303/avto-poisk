@@ -2,43 +2,43 @@
 
 ## Visual direction
 
-AvtoPoisk uses a daylight industrial catalog on desktop, mobile, and Telegram Mini App. Search, vehicle fitment, OEM codes, and prices take priority on the home page. The project rules define the palette, technical typography, and 4–6 px corner radii. [Daylight catalog rules](AGENTS.md#kunduzgi-katalog-dizayni)
+AvtoPoisk uses a daylight industrial catalog on desktop, mobile, and Telegram Mini App. Search, vehicle fitment, OEM codes, and prices take priority on the home page. The interface stays locked in light mode regardless of OS or Telegram theme (`color-scheme: light`).
 
 ## Color tokens
 
-| Token | Value | Use |
-| --- | --- | --- |
-| Background | `#F4F5F7` | Page canvas |
-| Surface | `#FFFFFF` | Cards, panels, menus, and inputs |
-| Foreground | `#0F172A` | Primary text on light surfaces |
-| Muted | `#475569` | Secondary text on light surfaces |
-| Border | `#E2E8F0` | 1 px solid card and panel outlines |
-| Border hover | `#CBD5E1` | Interactive card outline on hover |
-| Safety Orange | `#EA580C` | Brand accent and primary buttons with bold white text |
-| Safety Orange hover | `#C2410C` | Primary button hover fill |
-| Deep Slate Steel | `#0F172A` | Vehicle selector bar and banners with white text and white input surfaces |
-| In stock | `#10B981` | Confirmed availability only |
-| Order based | `#3B82F6` | Order based availability only |
+| Token | CSS Variable | Value | Use |
+| --- | --- | --- | --- |
+| Background | `--background` | `#F5F5F7` | Page canvas |
+| Surface | `--surface` | `#FFFFFF` | Cards, panels, menus, and inputs |
+| Foreground | `--foreground` | `#1D1D1F` | Primary text on light surfaces |
+| Muted | `--muted` | `#86868B` | Secondary text and metadata |
+| Border | `--border` | `#E5E5EA` | 1 px solid card and panel outlines |
+| Border hover | `--border-hover` | `#D1D1D6` | Interactive card and input outlines on hover |
+| Brand Accent | `--accent` | `#2F80ED` | Brand mark, primary CTAs, active tabs, focus rings |
+| Accent Hover | `--accent-hover` | `#1F6FD0` | Primary button hover fill and text selection |
+| Accent Soft | `--accent-soft` | `#EEF6FF` | Soft active states, subtle badges, selected highlights |
+| Technical Dark | — | `#1D1D1F` | Vehicle selector panel, request banner, and footer |
+| Success | `--success` | `#34C759` | Confirmed availability and verified status |
+| Danger | `--danger` | `#FF3B30` | Errors, destructive actions, out-of-stock warnings |
 
 Status colors describe data supplied by the API. Show an exact stock quantity only when the API provides one.
 
 ## Typography
 
-- Display headings use Space Grotesk with `letter-spacing: -0.03em`.
-- Apply `font-mono tabular-nums` to every OEM code, VIN, year, and UZS or USD price, including editable values and secondary prices. Use tabular numerals for counts and measurements.
-- Body text uses a neutral system sans stack for quick scanning.
+- Headings and UI body text use the system sans stack (`-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`) via `--font-sans` / `--font-display`.
+- Technical values (every OEM code, VIN, year, and UZS or USD price, including editable values, secondary prices, and result counts) use `JetBrains Mono` with `font-mono tabular-nums`.
 
-## Layout and components
+## Layout, Shape, and Tailwind v3 Rules
 
-- Use flat white cards with crisp borders. Use `rounded` or `rounded-md` on cards, inputs, and controls.
-- Keep part/OEM search and vehicle selection directly accessible from the home page. Exclude decorative WebGL canvases, large blurred shadows, and dark gaming gradients.
-- Base result counts and market metrics on the current search response.
-- Listing results are compact supply cards. Show seller/region, compatible models, condition, OEM code, both stored prices, and direct actions when those fields exist.
-- Responsive layouts collapse to one column without hiding search or seller actions.
+- Use flat white cards with crisp `1px` borders (`border-[var(--border)]`) and subtle `shadow-sm` only when elevation is needed (never `shadow-xl` or `shadow-2xl`).
+- Standardize corner radii to `4px–6px` (`rounded` or `rounded-md`) on cards, inputs, buttons, and modals. Avoid `rounded-3xl` / `rounded-t-3xl` and dark gaming gradients.
+- Keep part/OEM search and vehicle selection directly accessible from the home page. Exclude decorative WebGL canvases.
+- **Light-mode lock:** Do not add Tailwind `dark:` classes — the catalog and dashboards render exclusively in light mode (except dedicated dark surfaces like `#1D1D1F` technical panels and `/admin-login`).
+- **Tailwind v3 compatibility:** This project runs Tailwind CSS v3.4 (`tailwindcss`). Only use valid Tailwind v3 utilities — never Tailwind v4 utilities like `shadow-xs`, `shadow-2xs`, or `outline-hidden`. Use `shadow-sm` / `outline-none` instead.
+- **Notifications:** Never use native browser `alert()`, `confirm()`, or `prompt()`. Use `sonner` toasts and accessible custom confirmation dialogs.
 
 ## Interaction
 
-- Inputs keep visible focus outlines and keyboard access.
-- Keep tab transitions brief and use the border hover color to identify interactive cards.
-- Loading placeholders use low-contrast pulsing surfaces and preserve the result layout.
-- Honor `prefers-reduced-motion` for non-essential transitions.
+- Inputs keep visible focus outlines (`focus-visible` with `var(--accent)`) and keyboard access.
+- All loading spinners (`LoaderCircle`, `Loader2`, `RefreshCw`, border spinners) must include `animate-spin`, and loading skeleton cards must include `animate-pulse`, while respecting `prefers-reduced-motion`.
+- Listing cards prioritize a single primary CTA (`var(--accent)` filled with white text) and secondary outline/ghost actions to keep card density compact.

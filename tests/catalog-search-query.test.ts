@@ -30,4 +30,19 @@ describe('shared catalog search query', () => {
   it('returns no text predicate for an empty query', () => {
     expect(buildCatalogSearchWhere('   ')).toEqual({});
   });
+
+  it('expands Uzbek auto-parts synonyms, colloquial typos, car Cyrillic, and OEM hyphens', () => {
+    const strutWhere = JSON.stringify(buildCatalogSearchWhere('кобальт амартизатор'));
+    expect(strutWhere).toContain('cobalt');
+    expect(strutWhere).toContain('amortizator');
+    expect(strutWhere).toContain('stoyka');
+
+    const bumperWhere = JSON.stringify(buildCatalogSearchWhere('bufer chiroq'));
+    expect(bumperWhere).toContain('bamper');
+    expect(bumperWhere).toContain('fara');
+
+    const oemWhere = JSON.stringify(buildCatalogSearchWhere('9647-3229'));
+    expect(oemWhere).toContain('9647-3229');
+    expect(oemWhere).toContain('96473229');
+  });
 });

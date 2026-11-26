@@ -11,6 +11,42 @@ interface ChatMessage {
   content: string;
 }
 
+type GeminiContent = {
+  role: 'user' | 'model';
+  parts: Array<{ text: string }>;
+};
+
+function formatGeminiConversation(messages: unknown[]): GeminiContent[] {
+  const contents: GeminiContent[] = [];
+
+  for (const message of messages.slice(-8)) {
+    if (!message || typeof message !== 'object') continue;
+    const candidate = message as Partial<ChatMessage>;
+    if (typeof candidate.content !== 'string' || !candidate.content.trim()) continue;
+
+    const role = candidate.role === 'user'
+      ? 'user'
+      : candidate.role === 'assistant' || candidate.role === 'model'
+        ? 'model'
+        : null;
+    if (!role) continue;
+
+    // The widget's initial greeting is an assistant message. Gemini conversations
+    // must begin with a user turn, so discard leading assistant-only entries.
+    if (contents.length === 0 && role !== 'user') continue;
+
+    const previous = contents[contents.length - 1];
+    const text = candidate.content.trim();
+    if (previous?.role === role) {
+      previous.parts[0].text += `\n${text}`;
+    } else {
+      contents.push({ role, parts: [{ text }] });
+    }
+  }
+
+  return contents;
+}
+
 export async function POST(req: NextRequest) {
   try {
     // 1. Anti-DDoS & LLM abuse protection: 20 prompts per min per IP
@@ -47,8 +83,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Xabarlar ro‘yxati talab qilinadi' }, { status: 400 });
     }
 
-    const lastMessage = messages[messages.length - 1];
-    const userQuery = lastMessage?.content || '';
+    const lastUserMessage = [...messages].reverse().find((message: unknown) =>
+      Boolean(message && typeof message === 'object'
+        && (message as Partial<ChatMessage>).role === 'user'
+        && typeof (message as Partial<ChatMessage>).content === 'string')
+    ) as ChatMessage | undefined;
+    const userQuery = lastUserMessage?.content?.trim() || '';
+    const contents = formatGeminiConversation(messages);
+    if (!userQuery || contents.length === 0 || contents[contents.length - 1]?.role !== 'user') {
+      return NextResponse.json({ error: 'Yangi foydalanuvchi xabari talab qilinadi' }, { status: 400 });
+    }
 
     // Search relevant listings from AvtoPoisk database
     let platformProducts: any[] = [];
@@ -122,8 +166,8 @@ ${platformContextText}`;
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({
-        reply: `Assalomu alaykum! Hozirda AI xizmati o‘rnatilmoqda. Ehtiyot qismlarni qidirish uchun bosh sahifadagi qidiruv terminalidan yoki Telegram botimizdan (@AvtoPoiskapp) foydalanishingiz mumkin.`,
-      });
+        reply: 'AI maslahatchi hozircha serverda sozlanmagan. Iltimos, administratorga xabar bering.',
+      }, { status: 503 });
     }
 
     // Call Google Gemini API
@@ -136,15 +180,15 @@ ${platformContextText}`;
       systemInstruction: systemPrompt,
     });
 
-    // Format conversation history for Gemini
-    const contents = messages.slice(-8).map((m: ChatMessage) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
-
-    const result = await model.generateContent({
-      contents,
-    });
+    let result;
+    try {
+      result = await model.generateContent({ contents });
+    } catch (error: any) {
+      // Gemini can briefly reject otherwise valid requests during capacity spikes.
+      if (error?.status !== 503) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      result = await model.generateContent({ contents });
+    }
 
     const replyText = result.response.text();
 
@@ -153,13 +197,27 @@ ${platformContextText}`;
       matchedProducts: platformProducts,
     });
   } catch (error: any) {
-    console.error('[AI Chat API Error]:', error);
+    const apiKey = process.env.GEMINI_API_KEY;
+    const status = typeof error?.status === 'number' ? error.status : null;
+    const message = String(error?.message || 'Unknown Gemini error')
+      .replace(/([?&]key=)[^&\s]+/gi, '$1[redacted]')
+      .replace(apiKey || '\u0000', '[redacted]')
+      .slice(0, 400);
+    console.error('[AI Chat API Error]', {
+      status,
+      code: typeof error?.code === 'string' ? error.code : null,
+      message,
+    });
+    const reply = status === 503
+      ? 'Google Gemini hozir yuqori yuklama sabab vaqtincha javob bermayapti (503). So‘rovingizni birozdan keyin qayta yuboring.'
+      : status === 429
+        ? 'Google Gemini so‘rov limiti yoki kvotasi vaqtincha oshib ketdi (429). Biroz kutib qayta urinib ko‘ring.'
+        : status === 401 || status === 403
+          ? 'Google Gemini API kaliti yoki ruxsati rad etildi. Administrator Gemini API sozlamalarini tekshirishi kerak.'
+          : 'Kechirasiz, AI maslahatchiga hozir ulanib bo‘lmadi. Iltimos, birozdan so‘ng qayta urinib ko‘ring.';
     return NextResponse.json(
-      {
-        reply:
-          'Kechirasiz, hozirda so‘rovingizni qayta ishlashda vaqtinchalik uzilish yuz berdi. Iltimos, bir ozdan so‘ng qayta urinib ko‘ring yoki Telegram botimizga (@AvtoPoiskapp) murojaat qiling.',
-      },
-      { status: 200 }
+      { reply, error: 'GEMINI_REQUEST_FAILED' },
+      { status: status === 429 ? 429 : 503 }
     );
   }
 }

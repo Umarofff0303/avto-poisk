@@ -4,15 +4,10 @@ export const dynamic = 'force-dynamic';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlusCircle, AlertCircle, Info, DollarSign, Car, Check, ArrowRight, Sparkles } from 'lucide-react';
+import { AlertCircle, Info, Sparkles } from 'lucide-react';
 import { ImageUploader } from '@/components/upload/ImageUploader';
 import { useCurrency } from '@/context/CurrencyContext';
-
-interface CarBrandOption {
-  id: string;
-  name: string;
-  models: { id: string; name: string }[];
-}
+import { CarModelPicker, type CarModelOption } from '@/components/search/CarModelPicker';
 
 interface BillingInfo {
   freeQuotaUsed: number;
@@ -39,11 +34,10 @@ export default function NewListingPage() {
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [deliveryDetails, setDeliveryDetails] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [selectedModelIds, setSelectedModelIds] = useState<string[]>([]);
+  const [selectedModels, setSelectedModels] = useState<CarModelOption[]>([]);
   const [images, setImages] = useState<string[]>([]);
 
   // Metadata & catalog states
-  const [catalog, setCatalog] = useState<CarBrandOption[]>([]);
   const [billing, setBilling] = useState<BillingInfo | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAutofilling, setIsAutofilling] = useState(false);
@@ -67,16 +61,13 @@ export default function NewListingPage() {
         if (data.condition) setCondition(data.condition);
         if (data.oemNumber && !oemNumber) setOemNumber(data.oemNumber);
 
-        // Auto-select car model if matched in catalog
-        if (data.suggestedModel && catalog.length > 0) {
-          for (const brand of catalog) {
-            const matched = brand.models.find((m) =>
-              m.name.toLowerCase().includes(data.suggestedModel.toLowerCase())
-            );
-            if (matched && !selectedModelIds.includes(matched.id)) {
-              setSelectedModelIds((prev) => [...prev, matched.id]);
-              break;
-            }
+        // Look up an AI suggestion on the server; never load the full catalog into the browser.
+        if (data.suggestedModel) {
+          const response = await fetch(`/api/cars/search?q=${encodeURIComponent(data.suggestedModel)}`, { cache: 'no-store' });
+          if (response.ok) {
+            const result = await response.json();
+            const matched = Array.isArray(result.items) ? result.items[0] as CarModelOption | undefined : undefined;
+            if (matched) setSelectedModels((previous) => previous.some((item) => item.id === matched.id) ? previous : [...previous, matched]);
           }
         }
       }
@@ -88,19 +79,11 @@ export default function NewListingPage() {
   };
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Load car catalog and billing info
+  // Load listing fees only. Models are queried from PostgreSQL as the seller types.
   useEffect(() => {
     async function loadData() {
       try {
-        const [catRes, billRes] = await Promise.all([
-          fetch('/api/cars/catalog'),
-          fetch('/api/seller/billing-status'),
-        ]);
-
-        if (catRes.ok) {
-          const catData = await catRes.json();
-          setCatalog(catData);
-        }
+        const billRes = await fetch('/api/seller/billing-status');
 
         if (billRes.ok) {
           const billData = await billRes.json();
@@ -142,12 +125,6 @@ export default function NewListingPage() {
     return billing.walletBalance < calculatedFeeUzs;
   }, [billing, calculatedFeeUzs]);
 
-  const toggleModelSelection = (modelId: string) => {
-    setSelectedModelIds((prev) =>
-      prev.includes(modelId) ? prev.filter((id) => id !== modelId) : [...prev, modelId]
-    );
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -163,7 +140,7 @@ export default function NewListingPage() {
       return;
     }
 
-    if (selectedModelIds.length === 0) {
+    if (selectedModels.length === 0) {
       setErrorMsg('Kamida bitta mos keluvchi avtomobil modelini tanlang');
       return;
     }
@@ -182,7 +159,7 @@ export default function NewListingPage() {
           currency,
           price: numericPrice,
           description: description.trim() || null,
-          carModelIds: selectedModelIds,
+          carModelIds: selectedModels.map((model) => model.id),
           images,
           deliveryAvailable,
           deliveryDetails: deliveryDetails.trim() || null,
@@ -210,23 +187,21 @@ export default function NewListingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+        <h1 className="text-2xl font-extrabold text-[var(--foreground)]">
           Yangi e‘lon joylashtirish
         </h1>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Avto ehtiyot qism ma'lumotlarini kiriting va mos keluvchi modellarni tanlang.
+        <p className="mt-1 text-xs text-slate-500">
+          Avto ehtiyot qism ma&apos;lumotlarini kiriting va mos keluvchi modellarni tanlang.
         </p>
       </div>
 
       {/* Dynamic Billing & Quota Warning Banner */}
       {billing && (
         <div
-          className={`mb-6 rounded-lg border p-4 text-xs ${
+          className={`mb-6 rounded-md border p-4 text-xs ${
             calculatedFeeUzs === 0
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-300'
-              : hasInsufficientBalance
-              ? 'border-blue-100 bg-blue-50 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-200'
-              : 'border-blue-100 bg-blue-50 text-blue-800 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-200'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-blue-100 bg-[var(--accent-soft)] text-blue-900'
           }`}
         >
           <div className="flex items-start space-x-2">
@@ -234,18 +209,18 @@ export default function NewListingPage() {
             <div className="space-y-1">
               {calculatedFeeUzs === 0 ? (
                 <span>
-                  Sizning bepul e'lonlar kvotangiz faol (<b>{billing.freeQuotaUsed} / {billing.freeListingLimit}</b> ishlatildi). Ushbu e'lonni joylashtirish <b>MUTLAQO BEPUL</b>!
+                  Sizning bepul e&apos;lonlar kvotangiz faol (<b className="font-mono tabular-nums">{billing.freeQuotaUsed} / {billing.freeListingLimit}</b> ishlatildi). Ushbu e&apos;lonni joylashtirish <b>MUTLAQO BEPUL</b>!
                 </span>
               ) : (
                 <>
                   <div>
-                    Bepul e'lonlar limitingiz tugagan. E'lon joylashtirish narxi:{' '}
-                    <b>{new Intl.NumberFormat('uz-UZ').format(calculatedFeeUzs)} so'm</b> (Hamyon balansi:{' '}
-                    {new Intl.NumberFormat('uz-UZ').format(billing.walletBalance)} so'm).
+                    Bepul e&apos;lonlar limitingiz tugagan. E&apos;lon joylashtirish narxi:{' '}
+                    <b className="font-mono tabular-nums">{new Intl.NumberFormat('uz-UZ').format(calculatedFeeUzs)} so&apos;m</b> (Hamyon balansi:{' '}
+                    <span className="font-mono tabular-nums">{new Intl.NumberFormat('uz-UZ').format(billing.walletBalance)}</span> so&apos;m).
                   </div>
                   {hasInsufficientBalance && (
-                    <div className="font-semibold text-rose-600 dark:text-rose-400">
-                      ⚠️ Balansingiz yetarli emas! E'lon saqlanadi, ammo to'lov qilinmaguncha <b>QORALAMA (DRAFT)</b> holatida qoladi.
+                    <div className="font-semibold text-rose-600">
+                      ⚠️ Balansingiz yetarli emas! E&apos;lon saqlanadi, ammo to&apos;lov qilinmaguncha <b>QORALAMA (DRAFT)</b> holatida qoladi.
                     </div>
                   )}
                 </>
@@ -256,11 +231,11 @@ export default function NewListingPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 rounded-md border border-[var(--border)] bg-white p-6 shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
         <div className="space-y-6">
         {/* Title */}
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="mb-1 block text-xs font-bold text-slate-700">
             Qism nomi (Sarlavha) *
           </label>
           <input
@@ -268,7 +243,7 @@ export default function NewListingPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Masalan: Old tormoz kolodkasi (Brake pads)"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             required
           />
         </div>
@@ -277,14 +252,14 @@ export default function NewListingPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                OEM raqami (Ixtiyoriy)
+              <label className="text-xs font-bold text-slate-700">
+                OEM artikul raqami (bo‘lsa)
               </label>
               <button
                 type="button"
                 disabled={isAutofilling || (!oemNumber.trim() && !title.trim())}
                 onClick={handleAiAutofill}
-                className="inline-flex items-center gap-1 rounded-md bg-blue-600/10 px-2 py-0.5 text-[11px] font-semibold text-blue-500 hover:bg-[#0062CC]/20 disabled:opacity-40 transition-colors"
+                className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)] hover:bg-blue-100 disabled:opacity-40"
               >
                 <Sparkles className="h-3 w-3" />
                 <span>{isAutofilling ? 'AI to‘ldirmoqda…' : 'AI bilan to‘ldirish'}</span>
@@ -295,12 +270,15 @@ export default function NewListingPage() {
               value={oemNumber}
               onChange={(e) => setOemNumber(e.target.value)}
               placeholder="Masalan: 96473229"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm uppercase text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 font-mono text-sm uppercase tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
+            <p className="mt-1 text-[10px] text-slate-500">OEM raqami bo‘lsa kiriting; bilmasangiz bo‘sh qoldiring.</p>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               Kategoriya
             </label>
             <input
@@ -308,7 +286,7 @@ export default function NewListingPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Masalan: Tormoz tizimi, Xodovoy, Motor"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -316,13 +294,13 @@ export default function NewListingPage() {
         {/* Condition & Price */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               Holati
             </label>
             <select
               value={condition}
               onChange={(e) => setCondition(e.target.value as any)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             >
               <option value="NEW">Yangi</option>
               <option value="USED">Ishlatilgan (B/U)</option>
@@ -332,22 +310,22 @@ export default function NewListingPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="mb-1 block text-xs font-bold text-slate-700">
               Valyuta
             </label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as any)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             >
-              <option value="UZS">UZS (So'm)</option>
+              <option value="UZS">UZS (So&apos;m)</option>
               <option value="USD">USD (Dollar $)</option>
             </select>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Narx ({currency}) *
+            <label className="mb-1 block text-xs font-bold text-slate-700">
+              Narx (<span className="font-mono">{currency}</span>) *
             </label>
             <input
               type="text"
@@ -357,58 +335,26 @@ export default function NewListingPage() {
                 setPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
               }}
               placeholder="Masalan: 120 000"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 font-mono text-sm font-bold tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
               required
             />
           </div>
         </div>
 
-        {/* Multi-Select Compatible Car Models */}
-        <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Mos keluvchi avtomobil modellari (Ko'p tanlovli) *
-          </label>
-          <p className="mb-2 text-[11px] text-slate-500">
-            Bir nechta modelni tanlashingiz mumkin (masalan, ehtiyot qism ham Cobalt, ham Gentraga to'g'ri kelsa):
-          </p>
-          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/40">
-            {catalog.map((brand) => (
-              <div key={brand.id} className="space-y-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  {brand.name}
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {brand.models.map((model) => {
-                    const isSelected = selectedModelIds.includes(model.id);
-                    return (
-                      <button
-                        key={model.id}
-                        type="button"
-                        onClick={() => toggleModelSelection(model.id)}
-                        className={`inline-flex items-center space-x-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-                          isSelected
-                            ? 'bg-[#007AFF] text-white'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3.5 w-3.5" />}
-                        <span>{model.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <CarModelPicker
+          selectedModels={selectedModels}
+          onChange={setSelectedModels}
+          label="Mos keluvchi avtomobil modellari *"
+          hint="Bir nechta modelni qidiring. Katalogda topilmasa, brendini tanlab yangi modelni qo‘shing."
+        />
         </div>
 
         <div className="space-y-6">
 
         {/* Images with Client-Side WebP Compression */}
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Qism rasmlari (Avtomatik WebP &lt;150KB)
+          <label className="mb-1 block text-xs font-bold text-slate-700">
+            Qism rasmlari (WebP nusxa, yuqori sifat)
           </label>
           <ImageUploader
             onUploadComplete={(urls) => setImages(urls)}
@@ -417,13 +363,13 @@ export default function NewListingPage() {
           />
         </div>
 
-        <div className="rounded border border-gray-300 bg-white p-4">
-          <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={deliveryAvailable} onChange={e => setDeliveryAvailable(e.target.checked)} className="accent-slate-800" />Viloyatlarga yetkazib berish bor</label>
-          {deliveryAvailable && <label className="mt-3 block text-xs text-gray-600">Yetkazib berish usuli<input value={deliveryDetails} onChange={e => setDeliveryDetails(e.target.value)} maxLength={160} placeholder="Masalan: BTS yoki pochta orqali" className="catalog-input mt-1" /></label>}
+        <div className="rounded border border-[var(--border)] bg-white p-4">
+          <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={deliveryAvailable} onChange={e => setDeliveryAvailable(e.target.checked)} className="accent-[var(--accent)]" />Viloyatlarga yetkazib berish bor</label>
+          {deliveryAvailable && <label className="mt-3 block text-xs text-slate-600">Yetkazib berish usuli<input value={deliveryDetails} onChange={e => setDeliveryDetails(e.target.value)} maxLength={160} placeholder="Masalan: BTS yoki pochta orqali" className="catalog-input mt-1" /></label>}
         </div>
         {/* Description */}
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="mb-1 block text-xs font-bold text-slate-700">
             Batafsil tavsif (Ixtiyoriy)
           </label>
           <textarea
@@ -431,12 +377,12 @@ export default function NewListingPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Qismning holati, ishlab chiqaruvchi mamlakat, kafolat muddati haqida ma'lumot..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:border-[#007AFF] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
           />
         </div>
 
         {errorMsg && (
-          <div className="flex items-center space-x-2 rounded-md bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+          <div className="flex items-center space-x-2 rounded bg-rose-50 p-3 text-xs text-rose-800">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <span>{errorMsg}</span>
           </div>
@@ -446,7 +392,7 @@ export default function NewListingPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-lg bg-[#007AFF] py-4 text-sm font-bold text-zinc-950 transition-all hover:bg-[#0062CC] active:scale-98 disabled:opacity-50"
+          className="w-full rounded bg-[var(--accent)] py-4 text-sm font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
           {isSubmitting ? 'Joylashtirilmoqda...' : 'E‘lonni joylashtirish'}
         </button>

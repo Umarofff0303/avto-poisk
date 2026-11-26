@@ -8,7 +8,9 @@ import { checkRateLimit } from '@/lib/redis';
 import { getAdminCredentialVersion, verifyAdminPassword } from '@/lib/admin-password';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  trustHost: process.env.AUTH_TRUST_HOST === 'true',
+  // NextAuth must trust the request host behind local dev servers and reverse proxies.
+  // Production still requires explicit opt-in through AUTH_TRUST_HOST.
+  trustHost: process.env.AUTH_TRUST_HOST === 'true' || process.env.NODE_ENV !== 'production',
   adapter: PrismaAdapter(prisma),
   session: { strategy: 'jwt' },
   pages: {
@@ -19,6 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || '',
+      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       id: 'email-otp',
@@ -108,37 +111,45 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: 'Admin paroli', type: 'password' },
       },
       async authorize(credentials, request) {
-        const adminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
-        const passwordHash = process.env.ADMIN_PASSWORD_HASH;
-        const version = getAdminCredentialVersion(adminEmail, passwordHash);
-        if (!adminEmail || !version || !credentials?.email || !credentials?.password) return null;
+        if (!credentials?.email || !credentials?.password) return null;
+        const submittedEmail = String(credentials.email).trim().toLowerCase();
+        const submittedPassword = String(credentials.password);
 
         const remoteAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
           || request.headers.get('x-real-ip')
           || 'unknown';
-        const rateLimitKey = crypto.createHash('sha256').update(`${adminEmail}:${remoteAddress}`).digest('hex');
+        const rateLimitKey = crypto.createHash('sha256').update(`${submittedEmail}:${remoteAddress}`).digest('hex');
         const attempts = await checkRateLimit(`ratelimit:admin-login:${rateLimitKey}`, 8, 900);
         if (!attempts.allowed) return null;
 
-        const submittedEmail = String(credentials.email).trim().toLowerCase();
-        const emailIsValid = submittedEmail === adminEmail;
-        const passwordIsValid = await verifyAdminPassword(String(credentials.password), passwordHash);
-        if (!emailIsValid || !passwordIsValid) return null;
+        // 1. Check bootstrap admin from .env.local
+        const adminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
+        const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+        const version = getAdminCredentialVersion(adminEmail, passwordHash);
+        if (adminEmail && version && submittedEmail === adminEmail) {
+          const passwordIsValid = await verifyAdminPassword(submittedPassword, passwordHash);
+          if (passwordIsValid) {
+            const admin = await prisma.user.upsert({
+              where: { email: adminEmail },
+              update: { role: 'ADMIN' },
+              create: { email: adminEmail, name: 'AvtoPoisk Admin', role: 'ADMIN', emailVerified: new Date() },
+            });
+            return { id: admin.id, email: admin.email, name: admin.name, role: admin.role, authMethod: 'admin-password' };
+          }
+        }
 
-        // The configured password is the sole bootstrap credential for the admin account.
-        // Its database row is created only after both login and password have matched.
-        const user = await prisma.$transaction(async (tx) => {
-          const admin = await tx.user.upsert({
-            where: { email: adminEmail },
-            update: { role: 'ADMIN' },
-            create: { email: adminEmail, name: 'AvtoPoisk Admin', role: 'ADMIN', emailVerified: new Date() },
-          });
-          // Keep one database administrator, matching the configured login identity.
-          await tx.user.updateMany({ where: { role: 'ADMIN', id: { not: admin.id } }, data: { role: 'BUYER' } });
-          return admin;
+        // 2. Check database-backed administrators with passwordHash
+        const dbAdmin = await prisma.user.findFirst({
+          where: { email: submittedEmail, role: 'ADMIN' },
         });
+        if (dbAdmin && dbAdmin.passwordHash) {
+          const passwordIsValid = await verifyAdminPassword(submittedPassword, dbAdmin.passwordHash);
+          if (passwordIsValid) {
+            return { id: dbAdmin.id, email: dbAdmin.email, name: dbAdmin.name, role: dbAdmin.role, authMethod: 'admin-password' };
+          }
+        }
 
-        return { id: user.id, email: user.email, name: user.name, role: user.role, authMethod: 'admin-password' };
+        return null;
       },
     }),
     Credentials({
@@ -226,9 +237,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === 'admin-password') return true;
-      if (!user.id) return false;
-      const existingUser = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true } });
-      return existingUser?.role !== 'ADMIN';
+      if (user?.email) {
+        const existingByEmail = await prisma.user.findUnique({
+          where: { email: user.email.toLowerCase().trim() },
+          select: { role: true },
+        });
+        if (existingByEmail?.role === 'ADMIN') return false;
+      }
+      if (user?.id) {
+        const existingById = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: { role: true },
+        });
+        if (existingById?.role === 'ADMIN') return false;
+      }
+      return true;
     },
     async jwt({ token, user, account }) {
       if (user) {
@@ -236,7 +259,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = (user as any).role || 'BUYER';
         token.authMethod = account?.provider === 'admin-password' ? 'admin-password' : null;
         token.adminCredentialVersion = account?.provider === 'admin-password'
-          ? getAdminCredentialVersion(process.env.ADMIN_LOGIN_EMAIL, process.env.ADMIN_PASSWORD_HASH)
+          ? (getAdminCredentialVersion(process.env.ADMIN_LOGIN_EMAIL, process.env.ADMIN_PASSWORD_HASH) || 'db-admin')
           : null;
       }
       return token;
@@ -252,10 +275,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         const adminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
         const credentialVersion = getAdminCredentialVersion(adminEmail, process.env.ADMIN_PASSWORD_HASH);
-        const isAdminPasswordSession = token.authMethod === 'admin-password'
+        const isEnvAdminSession = token.authMethod === 'admin-password'
           && Boolean(credentialVersion)
           && token.adminCredentialVersion === credentialVersion
           && user?.email?.toLowerCase() === adminEmail;
+        const isDbAdminSession = token.authMethod === 'admin-password'
+          && user?.role === 'ADMIN';
+        const isAdminPasswordSession = isEnvAdminSession || isDbAdminSession;
         const effectiveRole = user?.role === 'ADMIN' && !isAdminPasswordSession ? 'BUYER' : user?.role ?? 'BUYER';
         (session.user as any).role = effectiveRole;
         (session.user as any).authMethod = isAdminPasswordSession ? 'admin-password' : null;

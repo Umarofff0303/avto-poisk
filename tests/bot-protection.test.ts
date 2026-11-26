@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { NextRequest } from 'next/server';
 import { isScraperUserAgent, checkMemoryRateLimit } from '@/lib/bot-protection';
+import { middleware } from '@/middleware';
 
 describe('Anti-DDoS & Web Scraping Protection System', () => {
   describe('isScraperUserAgent', () => {
@@ -73,6 +75,47 @@ describe('Anti-DDoS & Web Scraping Protection System', () => {
       expect(blocked.allowed).toBe(false);
       expect(blocked.remaining).toBe(0);
       expect(blocked.resetInSeconds).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Visual QA anti-scraper exception', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('allows headless Playwright QA with x-visual-qa header on loopback outside production', async () => {
+      vi.stubEnv('NODE_ENV', 'test');
+      const req = new NextRequest('http://127.0.0.1:3000/api/search?limit=6', {
+        headers: {
+          'user-agent': 'Mozilla/5.0 HeadlessChrome/120.0.0.0 Safari/537.36',
+          'x-visual-qa': '1',
+        },
+      });
+      const res = await middleware(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    });
+
+    it('still blocks headless requests with x-visual-qa header in production or off-loopback hosts', async () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      const prodReq = new NextRequest('http://127.0.0.1:3000/api/search?limit=6', {
+        headers: {
+          'user-agent': 'Mozilla/5.0 HeadlessChrome/120.0.0.0 Safari/537.36',
+          'x-visual-qa': '1',
+        },
+      });
+      const prodRes = await middleware(prodReq);
+      expect(prodRes.status).toBe(403);
+
+      vi.stubEnv('NODE_ENV', 'test');
+      const remoteReq = new NextRequest('https://avtopoisk.uz/api/search?limit=6', {
+        headers: {
+          'user-agent': 'Mozilla/5.0 HeadlessChrome/120.0.0.0 Safari/537.36',
+          'x-visual-qa': '1',
+        },
+      });
+      const remoteRes = await middleware(remoteReq);
+      expect(remoteRes.status).toBe(403);
     });
   });
 });

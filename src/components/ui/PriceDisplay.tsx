@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useCurrency } from '@/context/CurrencyContext';
+import { formatSpaceGroupedNumber, isNegotiablePrice, parsePriceNumber } from '@/lib/format-price';
 
 interface PriceDisplayProps {
   priceUzs: number | string | null | undefined;
@@ -20,16 +21,29 @@ export function PriceDisplay({
 }: PriceDisplayProps) {
   const { currency, formatPrice } = useCurrency();
 
+  const negotiable = isNegotiablePrice(priceUzs, priceUsd, currency);
+  if (negotiable) {
+    return (
+      <span className="inline-flex items-center rounded border border-[#E5E5EA] bg-[#F5F5F7] px-2 py-0.5 font-sans text-xs font-semibold text-[#52525B]">
+        Kelishiladi
+      </span>
+    );
+  }
+
   const primaryText = formatPrice(priceUzs, priceUsd);
 
   let secondaryText = '';
   if (showSecondary) {
-    if (currency === 'UZS' && priceUsd) {
-      const numUsd = typeof priceUsd === 'string' ? parseFloat(priceUsd) : priceUsd;
-      secondaryText = `($${numUsd.toFixed(2)})`;
-    } else if (currency === 'USD' && priceUzs) {
-      const numUzs = typeof priceUzs === 'string' ? parseFloat(priceUzs) : priceUzs;
-      secondaryText = `(${new Intl.NumberFormat('uz-UZ').format(Math.round(numUzs))} so'm)`;
+    if (currency === 'UZS') {
+      const numUsd = parsePriceNumber(priceUsd);
+      if (numUsd !== null && numUsd > 0) {
+        secondaryText = `($${numUsd.toFixed(2)})`;
+      }
+    } else {
+      const numUzs = parsePriceNumber(priceUzs);
+      if (numUzs !== null && numUzs > 0) {
+        secondaryText = `(${formatSpaceGroupedNumber(numUzs)} so'm)`;
+      }
     }
   }
 
@@ -42,4 +56,3 @@ export function PriceDisplay({
     </span>
   );
 }
-

@@ -3,17 +3,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Copy, MapPin, Package, Phone, Send, Truck, ShieldCheck } from 'lucide-react';
+import { CarFront, Check, Copy, MapPin, Phone, Send, Truck, ShieldCheck } from 'lucide-react';
 import { LISTING_CONDITIONS, sellerTelegramLink } from '@/lib/catalog';
 import { telegramWebApp } from '@/context/TelegramContext';
+import { useCurrency } from '@/context/CurrencyContext';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
+import { requiresUnoptimizedImage } from '@/lib/image-variants';
+import { PartListButton } from '@/components/listings/PartListButton';
+import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
+import { formatListingFreshness } from '@/lib/listing-freshness';
+import { toast } from 'sonner';
 
 export interface ListingItem {
   id: string;
   title: string;
   normalizedTitle?: string | null;
   oemNumber?: string | null;
+  category?: string | null;
   condition: 'NEW' | 'USED' | 'ORIGINAL' | 'ANALOG';
   priceUzs: number;
   priceUsd: number;
@@ -39,6 +46,8 @@ export interface ListingItem {
   deliveryAvailable?: boolean;
   deliveryDetails?: string | null;
   location?: string | null;
+  updatedAt?: string | null;
+  sellerLastActiveAt?: string | null;
 }
 
 interface ListingCardProps {
@@ -48,6 +57,7 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing, featured = false, eager = false }: ListingCardProps) {
+  const { formatPrice } = useCurrency();
   const [copied, setCopied] = useState(false);
   const [revealedPhone, setRevealedPhone] = useState<string | null>(null);
   const [isLoadingContact, setIsLoadingContact] = useState(false);
@@ -69,10 +79,12 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
     try {
       await navigator.clipboard.writeText(listing.oemNumber);
       setCopied(true);
+      toast.success('OEM kodi nusxalandi');
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       setError('Nusxalash ishlamadi. OEM kodini belgilab nusxalang.');
+      toast.error('OEM kodini nusxalab bo‘lmadi');
     }
   };
 
@@ -118,7 +130,12 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
       const response = await fetch(`/api/listings/${listing.id}/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: 'telegram' }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || data.error || 'Aloqa ma’lumotlari yuklanmadi.');
-      const link = sellerTelegramLink(data.seller, listing.title, listing.oemNumber);
+      const link = sellerTelegramLink(
+        data.seller,
+        listing.title,
+        listing.oemNumber,
+        formatPrice(listing.priceUzs, listing.priceUsd)
+      );
       if (!link) throw new Error('Sotuvchining Telegram manzili ko‘rsatilmagan.');
       if (tg?.initData && tg.openTelegramLink) tg.openTelegramLink(link);
       else if (popup) popup.location.replace(link);
@@ -130,67 +147,86 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
 
   return (
     <article
-      className={`group flex min-w-0 flex-col justify-between rounded border border-border bg-white p-3 transition-colors duration-150 hover:border-[#D1D1D6] ${
+      className={`group flex min-h-[300px] min-w-0 flex-col justify-between rounded border border-border bg-white p-3 hover:border-[#D1D1D6] ${
         featured ? 'md:col-span-2' : ''
       }`}
     >
       <div>
-        {/* Top Badges: Condition + Delivery */}
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+        {/* Top Row: Condition Badge (distinct Yangi vs B/U color) + Delivery */}
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5">
           <span
-            className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold ${conditionBadge.className}`}
+            className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-[10px] font-semibold tracking-tight ${conditionBadge.className}`}
           >
             {conditionBadge.label}
           </span>
-
-
+          {listing.deliveryAvailable && (
+            <span
+              title={listing.deliveryDetails || 'Viloyatlarga yetkazib berish bor'}
+              className="inline-flex items-center gap-1 rounded-sm bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800"
+            >
+              <Truck className="h-3 w-3 shrink-0" />
+              <span>Yetkazib berish</span>
+            </span>
+          )}
         </div>
 
-        {/* Image & Title Block */}
+        {/* Anchor 1 & 2: Part Thumbnail + Title + Vehicle Compatibility + OEM */}
         <div className="flex gap-2.5">
           <Link
             href={`/listings/${listing.id}`}
             aria-label={`${listing.title} tafsilotlarini ochish`}
-            className="relative block h-[76px] w-[76px] shrink-0 overflow-hidden rounded border border-border bg-gray-50"
+            className="relative block h-[76px] w-[76px] shrink-0 overflow-hidden rounded border border-border bg-[#F5F5F7]"
           >
             {primaryImage ? (
               <Image
                 src={primaryImage}
                 alt={listing.title}
                 fill
+                unoptimized={requiresUnoptimizedImage(primaryImage)}
                 sizes="76px"
-                className="object-contain p-1"
+                quality={90}
+                className={primaryImage.toLowerCase().endsWith('.svg') ? 'object-contain p-1' : 'object-cover'}
                 priority={eager}
                 onError={() => setImageError(true)}
               />
             ) : (
-              <span className="flex h-full items-center justify-center text-zinc-600">
-                <Package className="h-8 w-8" strokeWidth={1.2} />
-              </span>
+              <PartImagePlaceholder category={listing.category} title={listing.title} size="sm" />
             )}
           </Link>
 
           <div className="min-w-0 flex-1">
             <Link href={`/listings/${listing.id}`} className="group/title block">
-              <h3 className="line-clamp-2 text-[13px] font-semibold leading-[18px] text-foreground group-hover/title:text-[#0062CC]">
+              <h3 className="line-clamp-2 text-sm font-bold leading-[19px] text-[#1D1D1F] group-hover/title:text-[var(--accent-hover)]">
                 {listing.title}
               </h3>
             </Link>
 
+            {/* Compatible Cars Pill */}
+            <div className="mt-1.5 flex items-center">
+              <span className="inline-flex max-w-full items-center gap-1 rounded border border-[#E5E5EA] bg-[#F5F5F7] px-1.5 py-0.5 text-[11px] font-semibold text-[#1D1D1F]">
+                <CarFront className="h-3 w-3 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                <span className="truncate">
+                  {listing.carModels && listing.carModels.length > 0
+                    ? `${listing.carModels.slice(0, 2).join(', ')}${listing.carModels.length > 2 ? ` +${listing.carModels.length - 2}` : ''}`
+                    : 'Universal detal'}
+                </span>
+              </span>
+            </div>
+
             {/* OEM Kod: 1 bosishda nusxalash */}
             {listing.oemNumber ? (
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <button
                   type="button"
                   onClick={copyOem}
                   title="OEM kodini nusxalash"
                   aria-label="OEM kodini nusxalash"
                   aria-live="polite"
-                  className="inline-flex max-w-full items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-muted hover:bg-gray-200"
+                  className="inline-flex max-w-full items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#52525B] hover:bg-slate-200"
                 >
-                  <span className="truncate uppercase font-semibold">{listing.oemNumber}</span>
+                  <span className="truncate font-semibold uppercase">{listing.oemNumber}</span>
                   {copied ? (
-                    <span className="flex items-center gap-1 text-emerald-700 font-semibold">
+                    <span className="flex items-center gap-1 font-semibold text-emerald-700">
                       <Check className="h-3 w-3 shrink-0" />
                       <span className="text-[10px]">Nusxalandi!</span>
                     </span>
@@ -200,45 +236,54 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
                 </button>
               </div>
             ) : (
-              <div className="mt-2 font-mono tabular-nums text-[10px] text-zinc-600">OEM KODI YO‘Q</div>
-            )}
-
-            {/* Mos modellar */}
-            {listing.carModels && listing.carModels.length > 0 && (
-              <div className="mt-2 truncate text-[11px] text-muted">
-                <span className="text-muted">Mos: </span>
-                {listing.carModels.slice(0, 3).join(', ')}
-              </div>
+              <div className="mt-1.5 font-mono text-[10px] tabular-nums text-[#86868B]">OEM KODI YO‘Q</div>
             )}
           </div>
         </div>
 
-        {/* Narx & Hudud */}
-        <div className="mt-2.5 border-t border-border pt-2">
-          <div>
-            <div className="text-[10px] uppercase tracking-wider text-muted">Narxi</div>
+        {/* Anchor 4: Narx & Hudud */}
+        <div className="mt-3 border-t border-border pt-2.5">
+          <div className="min-h-[28px]">
             <PriceDisplay
               priceUzs={listing.priceUzs}
               priceUsd={listing.priceUsd}
               showSecondary
-              className="font-mono text-[17px] font-semibold tabular-nums text-foreground"
-              secondaryClassName="ml-1.5 font-mono tabular-nums text-[10px] text-muted"
+              className="font-mono text-[18px] font-bold tracking-tight tabular-nums text-[#1D1D1F]"
+              secondaryClassName="ml-1.5 font-mono text-[11px] font-normal tabular-nums text-[#86868B]"
             />
           </div>
 
-          <div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
-            <MapPin className="h-3 w-3 text-muted shrink-0" />
-            <span className="truncate" title={[listing.region, listing.location].filter(Boolean).join(', ')}>{[listing.region, listing.location].filter(Boolean).join(', ') || 'Hudud ko‘rsatilmagan'}</span>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-medium text-[#52525B]">
+            <span className="flex min-w-0 items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#86868B]" aria-hidden="true" />
+              <span className="truncate" title={[listing.region, listing.location].filter(Boolean).join(', ')}>
+                {[listing.region, listing.location].filter(Boolean).join(', ') || 'Hudud ko‘rsatilmagan'}
+              </span>
+            </span>
+            {(() => {
+              const freshness = formatListingFreshness(listing.updatedAt, listing.sellerLastActiveAt);
+              if (!freshness) return null;
+              return (
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 text-[10px] font-medium ${
+                    freshness.isRecent ? 'text-emerald-700' : freshness.isStale ? 'text-amber-700' : 'text-[#86868B]'
+                  }`}
+                >
+                  {freshness.isRecent && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />}
+                  <span>{freshness.label}</span>
+                </span>
+              );
+            })()}
           </div>
         </div>
       </div>
 
-      <div className="mt-1 flex items-center justify-between text-[11px] text-muted">
-        <span className="truncate font-medium flex items-center gap-1">
+      <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted">
+        <span className="flex items-center gap-1 truncate font-medium">
           {listing.storeName || listing.sellerName || 'Sotuvchi'}
           {listing.isVerified && (
             <span title="Tasdiqlangan do‘kon">
-              <ShieldCheck className="h-3 w-3 text-sky-500 inline shrink-0" />
+              <ShieldCheck className="inline h-3 w-3 shrink-0 text-[var(--accent)]" />
             </span>
           )}
         </span>
@@ -260,14 +305,13 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
           />
         )}
       </div>
-      {listing.deliveryAvailable && <p className="mt-1 flex items-center gap-1 text-[10px] text-emerald-800"><Truck size={12} /><span className="truncate">{listing.deliveryDetails || 'Viloyatlarga yetkazib berish bor'}</span></p>}
-      {/* Ikki bosqichli Aloqa tugmalari */}
-      <div className="mt-2.5 flex gap-1.5 border-t border-border pt-2.5">
+      {/* Single primary CTA + compact secondary outline actions */}
+      <div className="mt-2.5 flex items-center gap-1.5 border-t border-border pt-2.5">
         <button
           type="button"
           onClick={handlePhoneCall}
           disabled={isLoadingContact}
-          className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded border border-[#007AFF] bg-[#007AFF] px-1 text-[11px] font-bold text-white hover:bg-[#0062CC] disabled:opacity-50"
+          className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] px-2.5 text-[11px] font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
           <Phone className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{revealedPhone ? revealedPhone : 'Qo‘ng‘iroq qilish'}</span>
@@ -277,11 +321,27 @@ export function ListingCard({ listing, featured = false, eager = false }: Listin
           type="button"
           onClick={handleTelegramChat}
           disabled={isLoadingContact}
-          className="flex h-9 shrink-0 items-center justify-center gap-1 rounded border border-border px-2 text-[11px] font-medium text-muted hover:bg-gray-50 disabled:opacity-50"
+          aria-label="Telegram orqali bog‘lanish"
+          title="Telegram orqali bog‘lanish"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-white text-[var(--accent)] hover:border-[var(--border-hover)] hover:bg-slate-50 disabled:opacity-50"
         >
-          <Send className="h-3.5 w-3.5 shrink-0" />
-          <span>Telegram</span>
+          <Send className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
+
+        <PartListButton
+          compact
+          part={{
+            id: listing.id,
+            title: listing.title,
+            category: listing.category,
+            oemNumber: listing.oemNumber,
+            condition: listing.condition,
+            priceUzs: listing.priceUzs,
+            priceUsd: listing.priceUsd,
+            images: listing.images || [],
+            carModels: listing.carModels,
+          }}
+        />
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </article>

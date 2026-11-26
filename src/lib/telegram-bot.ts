@@ -1,6 +1,8 @@
 import { Bot, InlineKeyboard, Keyboard } from 'grammy';
 import { prisma } from '@/lib/prisma';
 import { queryCatalogDatabase } from '@/lib/catalog-search-service';
+import { removeListingFromIndex } from '@/lib/meilisearch';
+import { formatSpaceGroupedNumber } from '@/lib/format-price';
 import { getRedisClient } from '@/lib/redis';
 import { parseOfferPrice } from '@/lib/offer-parser';
 import { publishRealtimeEvent } from '@/lib/realtime';
@@ -1510,5 +1512,132 @@ export async function notifySellersAboutPartRequest(params: PartRequestNotificat
     } else {
       console.error(`Failed to send Telegram notification to ${params.sellerTelegramId}:`, error);
     }
+  }
+}
+
+// 7. Weekly seller availability check callbacks (`[✅ Ha, aktiv]` / `[🔴 Sotildi]`)
+bot.callbackQuery(/^listing_ack:(.+)$/, async (ctx) => {
+  const listingId = ctx.match[1];
+  const telegramId = ctx.from?.id;
+  if (!telegramId) return;
+
+  try {
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+      include: { seller: { select: { id: true, telegramId: true } } },
+    });
+
+    if (!listing || listing.seller.telegramId !== BigInt(telegramId)) {
+      await ctx.answerCallbackQuery({ text: 'E’lon topilmadi yoki sizga tegishli emas', show_alert: true });
+      return;
+    }
+
+    const now = new Date();
+    await Promise.all([
+      prisma.listing.update({
+        where: { id: listing.id },
+        data: { status: 'ACTIVE', updatedAt: now },
+      }),
+      prisma.user.update({
+        where: { id: listing.seller.id },
+        data: { updatedAt: now },
+      }),
+    ]);
+
+    await ctx.answerCallbackQuery({ text: '✅ E’lon faol deb tasdiqlandi!' });
+    await ctx.editMessageText(
+      `✅ <b>Tasdiqlandi!</b>\n\n` +
+        `🔧 <b>${escapeHtml(listing.title)}</b> — faol e’lon sifatida yangilandi. Xaridorlarga bugun yangilangan deb ko‘rinadi.`,
+      { parse_mode: 'HTML' }
+    ).catch(() => {});
+  } catch (err) {
+    console.error('Error handling listing_ack callback:', err);
+    await ctx.answerCallbackQuery({ text: 'Xatolik yuz berdi' }).catch(() => {});
+  }
+});
+
+bot.callbackQuery(/^listing_sold:(.+)$/, async (ctx) => {
+  const listingId = ctx.match[1];
+  const telegramId = ctx.from?.id;
+  if (!telegramId) return;
+
+  try {
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+      include: { seller: { select: { id: true, telegramId: true } } },
+    });
+
+    if (!listing || listing.seller.telegramId !== BigInt(telegramId)) {
+      await ctx.answerCallbackQuery({ text: 'E’lon topilmadi yoki sizga tegishli emas', show_alert: true });
+      return;
+    }
+
+    await Promise.all([
+      prisma.listing.update({
+        where: { id: listing.id },
+        data: { status: 'SOLD', updatedAt: new Date() },
+      }),
+      prisma.user.update({
+        where: { id: listing.seller.id },
+        data: { updatedAt: new Date() },
+      }),
+      removeListingFromIndex(listing.id),
+    ]);
+
+    await ctx.answerCallbackQuery({ text: '🔴 E’lon sotilgan deb belgilandi' });
+    await ctx.editMessageText(
+      `🔴 <b>Sotildi deb belgilandi</b>\n\n` +
+        `🔧 <b>${escapeHtml(listing.title)}</b> katalogdan yashirildi. Rahmat!`,
+      { parse_mode: 'HTML' }
+    ).catch(() => {});
+  } catch (err) {
+    console.error('Error handling listing_sold callback:', err);
+    await ctx.answerCallbackQuery({ text: 'Xatolik yuz berdi' }).catch(() => {});
+  }
+});
+
+export async function sendSellerListingFreshnessPrompt(params: {
+  sellerTelegramId: string;
+  listingId: string;
+  title: string;
+  priceUzs: number;
+}): Promise<boolean> {
+  if (!isBotConfigured) {
+    console.log('[BOT DISABLED] Skipping freshness reminder for listing', params.listingId);
+    return false;
+  }
+
+  try {
+    const keyboard = new InlineKeyboard()
+      .text('✅ Ha, aktiv', `listing_ack:${params.listingId}`)
+      .text('🔴 Sotildi', `listing_sold:${params.listingId}`)
+      .row()
+      .webApp('📱 E’lonlarni boshqarish', `${APP_URL}/seller/listings`);
+
+    const priceLine = params.priceUzs > 0
+      ? `${formatSpaceGroupedNumber(params.priceUzs)} so‘m`
+      : 'Kelishiladi';
+
+    const text =
+      `📦 <b>E’lon dolzarbligini tekshirish</b>\n\n` +
+      `🔧 <b>${escapeHtml(params.title)}</b>\n` +
+      `💰 <b>Narxi:</b> ${priceLine}\n\n` +
+      `<i>Ushbu ehtiyot qism hali ham sotuvda bormi? Bir tugma bilan tasdiqlang:</i>`;
+
+    await bot.api.sendMessage(params.sellerTelegramId, text, {
+      parse_mode: 'HTML',
+      reply_markup: keyboard,
+    });
+    return true;
+  } catch (error: any) {
+    if (error?.error_code === 403) {
+      await prisma.user.updateMany({
+        where: { telegramId: BigInt(params.sellerTelegramId) },
+        data: { telegramId: null },
+      }).catch(() => {});
+    } else {
+      console.error(`Failed to send freshness reminder to ${params.sellerTelegramId}:`, error);
+    }
+    return false;
   }
 }

@@ -6,6 +6,7 @@ export const listingInclude = {
     id: true, name: true, phone: true, telegramUsername: true, region: true,
     storeName: true, marketName: true, marketRow: true, shopNumber: true,
     marketAddress: true, locationUrl: true, latitude: true, longitude: true, isVerified: true,
+    updatedAt: true,
     sellerApplications: {
       where: { status: 'APPROVED' as const }, orderBy: { reviewedAt: 'desc' as const }, take: 1,
       select: { storeName: true, address: true, marketName: true, marketRow: true, shopNumber: true, locationUrl: true, latitude: true, longitude: true },
@@ -82,7 +83,8 @@ export function serializeListing(
     carBrands: Array.from(new Set(item.compatibleModels.map(cm => cm.carModel.brand.name))),
     carModels: item.compatibleModels.map(cm => cm.carModel.name),
     carModelIds: item.compatibleModels.map(cm => cm.carModelId),
-    createdAt: item.createdAt.getTime(),
-    updatedAt: item.updatedAt.toISOString(),
+    createdAt: item.createdAt ? item.createdAt.getTime() : Date.now(),
+    updatedAt: item.updatedAt ? item.updatedAt.toISOString() : null,
+    sellerLastActiveAt: item.seller.updatedAt ? item.seller.updatedAt.toISOString() : null,
   };
 }

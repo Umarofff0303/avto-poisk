@@ -6,29 +6,21 @@ import { Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Upload
 import { useCurrency } from '@/context/CurrencyContext';
 import { LISTING_CONDITIONS } from '@/lib/catalog';
 import type { ListingItem } from '@/components/listings/ListingCard';
+import { CarModelPicker, type CarModelOption } from '@/components/search/CarModelPicker';
 
 interface SellerListing extends ListingItem { currency: 'UZS' | 'USD'; status: string; updatedAt: string }
 
-interface CarBrandCatalog {
-  id: string;
-  name: string;
-  models: Array<{ id: string; name: string }>;
-}
-
 function InventoryRow({
   listing,
-  catalog,
   onUpdate,
 }: {
   listing: SellerListing;
-  catalog: CarBrandCatalog[];
   onUpdate: (listing: SellerListing) => void;
 }) {
   const { formatPrice } = useCurrency();
   const [editing, setEditing] = useState(false);
   const [selectingModel, setSelectingModel] = useState(false);
-  const [selectedBrandId, setSelectedBrandId] = useState('');
-  const [selectedModelId, setSelectedModelId] = useState('');
+  const [selectedModels, setSelectedModels] = useState<CarModelOption[]>([]);
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState<'UZS' | 'USD'>(listing.currency);
   const [busy, setBusy] = useState(false);
@@ -78,14 +70,12 @@ function InventoryRow({
   };
 
   const activateWithModel = () => {
-    if (!selectedModelId) {
+    if (!selectedModels[0]) {
       setError('Iltimos, avval avtomobil modelini tanlang.');
       return;
     }
-    void patch({ carModelIds: [selectedModelId], status: 'ACTIVE' });
+    void patch({ carModelIds: [selectedModels[0].id], status: 'ACTIVE' });
   };
-
-  const activeBrand = catalog.find((b) => b.id === selectedBrandId);
 
   return (
     <tr className="border-b border-gray-200 align-top last:border-b-0 hover:bg-gray-50/70">
@@ -114,42 +104,13 @@ function InventoryRow({
           <div className="mt-2 rounded border border-amber-200 bg-amber-50/60 p-2 text-xs">
             {selectingModel ? (
               <div className="space-y-2">
-                <div className="flex gap-1.5">
-                  <select
-                    value={selectedBrandId}
-                    onChange={(e) => {
-                      setSelectedBrandId(e.target.value);
-                      setSelectedModelId('');
-                    }}
-                    className="h-7 flex-1 rounded border border-gray-300 bg-white px-1 text-xs"
-                  >
-                    <option value="">Brend tanlang...</option>
-                    {catalog.map((brand) => (
-                      <option key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={selectedModelId}
-                    onChange={(e) => setSelectedModelId(e.target.value)}
-                    disabled={!selectedBrandId}
-                    className="h-7 flex-1 rounded border border-gray-300 bg-white px-1 text-xs"
-                  >
-                    <option value="">Model tanlang...</option>
-                    {activeBrand?.models.map((model) => (
-                      <option key={model.id} value={model.id}>
-                        {model.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <CarModelPicker selectedModels={selectedModels} onChange={setSelectedModels} multiple={false}
+                  label="Avtomobil modeli" hint="Modelni qidiring yoki katalogda bo‘lmasa qo‘shing." compact />
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={busy || !selectedModelId}
+                    disabled={busy || !selectedModels[0]}
                     onClick={activateWithModel}
                     className="inline-flex h-7 items-center gap-1 rounded bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
@@ -314,7 +275,6 @@ function InventoryRow({
 
 export default function SellerListingsPage() {
   const [listings, setListings] = useState<SellerListing[]>([]);
-  const [catalog, setCatalog] = useState<CarBrandCatalog[]>([]);
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -324,14 +284,6 @@ export default function SellerListingsPage() {
   const [error, setError] = useState('');
   const [accessStatus, setAccessStatus] = useState(200);
   const [retry, setRetry] = useState(0);
-
-  // Fetch car catalog for inline model selection
-  useEffect(() => {
-    fetch('/api/cars/catalog')
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setCatalog(data))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -396,7 +348,7 @@ export default function SellerListingsPage() {
           </Link>
           <Link
             href="/seller/listings/new"
-            className="flex h-9 items-center gap-1.5 rounded bg-[#007AFF] px-3 text-xs font-semibold text-white"
+            className="flex h-9 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
           >
             <Plus size={14} />
             E’lon qo‘shish
@@ -488,7 +440,6 @@ export default function SellerListingsPage() {
                 <InventoryRow
                   key={listing.id}
                   listing={listing}
-                  catalog={catalog}
                   onUpdate={(updated) =>
                     setListings((previous) =>
                       previous.map((item) => (item.id === updated.id ? updated : item))

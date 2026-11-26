@@ -1,4 +1,5 @@
 import { PrismaClient, Role, ChargeMode, Condition, ListingStatus } from '@prisma/client';
+import { UZBEKISTAN_MARKET_MODELS } from './uzbekistan-market-models';
 
 const prisma = new PrismaClient();
 
@@ -111,6 +112,17 @@ async function main() {
     },
   ];
 
+  const marketCatalog = UZBEKISTAN_MARKET_MODELS.map((brand) => ({
+    name: brand.name,
+    slug: brand.slug,
+    models: brand.models.map((name) => ({
+      name,
+      slug: name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'model',
+      years: [] as number[],
+      vinPrefixes: [] as string[],
+    })),
+  }));
+
   for (const b of catalog) {
     const brand = await prisma.carBrand.upsert({
       where: { slug: b.slug },
@@ -129,6 +141,22 @@ async function main() {
           years: m.years,
           vinPrefixes: m.vinPrefixes,
         },
+      });
+    }
+  }
+
+  // Add a broad, idempotent market catalog without replacing verified years or VIN prefixes.
+  for (const b of marketCatalog) {
+    const brand = await prisma.carBrand.upsert({
+      where: { slug: b.slug },
+      update: { name: b.name },
+      create: { name: b.name, slug: b.slug },
+    });
+    for (const m of b.models) {
+      await prisma.carModel.upsert({
+        where: { brandId_name: { brandId: brand.id, name: m.name } },
+        update: {},
+        create: { brandId: brand.id, name: m.name, slug: m.slug, years: m.years, vinPrefixes: m.vinPrefixes },
       });
     }
   }
@@ -165,24 +193,63 @@ async function main() {
   const demoListings = [
     {
       id: 'demo-andijan-cobalt-headlight-v1', sellerId: andijanSeller.id, carModelId: cobalt.id,
-      title: 'Cobalt fara chap original', normalizedTitle: 'cobalt fara chap', oemNumber: '94788159',
-      category: 'Faralar va Elektr', description: 'Andijon do‘konida mavjud, original chap fara.',
+      title: 'Cobalt fara chap (demo)', normalizedTitle: 'cobalt fara chap demo', oemNumber: '94788159',
+      category: 'Faralar va Elektr', description: 'Demo e’lon: Andijon do‘konidagi chap fara namunasi.',
       priceUsd: 58, priceUzs: 740000, image: '/images/parts/cobalt-headlight.svg',
     },
     {
       id: 'demo-sergeli-cobalt-brake-v1', sellerId: seller.id, carModelId: cobalt.id,
-      title: 'Cobalt old tormoz kolodkasi', normalizedTitle: 'cobalt tormoz kolodka',
-      category: 'Tormoz tizimi', description: 'Cobalt uchun yangi old kolodka.',
+      title: 'Cobalt old tormoz kolodkasi (demo)', normalizedTitle: 'cobalt tormoz kolodka demo',
+      category: 'Tormoz tizimi', description: 'Demo e’lon: Cobalt uchun old kolodka namunasi.',
       priceUsd: 24, priceUzs: 310000, image: '/images/parts/brake-pads.svg',
     },
     {
       id: 'demo-sergeli-lacetti-suspension-v1', sellerId: seller.id, carModelId: lacetti.id,
-      title: 'Gentra / Lacetti old amortizator', normalizedTitle: 'gentra lacetti amortizator',
-      category: 'Xodovoy / Podveska', description: 'Gentra va Lacetti uchun old amortizator.',
+      title: 'Gentra / Lacetti old amortizator (demo)', normalizedTitle: 'gentra lacetti amortizator demo',
+      category: 'Xodovoy / Podveska', description: 'Demo e’lon: Gentra va Lacetti uchun old amortizator namunasi.',
       priceUsd: 42, priceUzs: 540000, image: '/images/parts/suspension.svg',
     },
   ];
-  for (const item of demoListings) {
+  const demoModelNames = ['Cobalt', 'Gentra', 'Nexia 3', 'Spark', 'Tracker', 'Onix', 'Malibu 2', 'Captiva', 'Damas'];
+  const demoModels = await prisma.carModel.findMany({
+    where: { brand: { slug: 'chevrolet' }, name: { in: demoModelNames } },
+    select: { id: true, name: true, slug: true },
+  });
+  const modelByName = new Map(demoModels.map(model => [model.name, model]));
+  if (demoModels.length !== demoModelNames.length) throw new Error('Demo e’lonlar uchun Chevrolet modellari katalogda topilmadi.');
+
+  const demoPartTemplates = [
+    { slug: 'engine-spark-plug', title: 'uchqun shamlar to‘plami', oemBase: 25186680, category: 'Dvigatel va Motor', priceUsd: 18, image: '/images/parts/engine.svg', note: 'Dvigatel uchun demo namuna.' },
+    { slug: 'front-bumper', title: 'old bamper', oemBase: 95188210, category: 'Kuzov va Bamper', priceUsd: 75, image: '/images/parts/body.svg', note: 'Kuzov uchun demo namuna.' },
+    { slug: 'alloy-wheel', title: 'yengil qotishmali disk', oemBase: 95912210, category: 'Balon va Diskalar', priceUsd: 89, image: '/images/parts/wheel.svg', note: 'G‘ildirak uchun demo namuna.' },
+    { slug: 'headlight', title: 'chap fara', oemBase: 94788159, category: 'Faralar va Elektr', priceUsd: 58, image: '/images/parts/cobalt-headlight.svg', note: 'Yoritish tizimi uchun demo namuna.' },
+    { slug: 'brake-pads', title: 'old tormoz kolodkasi', oemBase: 96300001, category: 'Tormoz tizimi', priceUsd: 24, image: '/images/parts/brake-pads.svg', note: 'Tormoz tizimi uchun demo namuna.' },
+    { slug: 'shock-absorber', title: 'old amortizator', oemBase: 96400002, category: 'Xodovoy / Podveska', priceUsd: 42, image: '/images/parts/suspension.svg', note: 'Xodovoy tizimi uchun demo namuna.' },
+  ];
+  const generatedDemoListings = demoModelNames.flatMap((modelName, modelIndex) => {
+    const model = modelByName.get(modelName)!;
+    const partsForModel = [0, 1, 2].map(slot => demoPartTemplates[(modelIndex * 3 + slot) % demoPartTemplates.length]);
+    return partsForModel.map(part => {
+      const partIndex = demoPartTemplates.indexOf(part);
+      const priceUsd = part.priceUsd + modelIndex * 2 + partIndex;
+      return {
+        id: `demo-${model.slug}-${part.slug}-v1`,
+        sellerId: (modelIndex + partIndex) % 2 === 0 ? seller.id : andijanSeller.id,
+        carModelId: model.id,
+        title: `${model.name} ${part.title} (demo)`,
+        normalizedTitle: `${model.name} ${part.title} demo`.toLowerCase(),
+        oemNumber: String(part.oemBase + modelIndex).padStart(8, '0'),
+        category: part.category,
+        description: `Demo e’lon. ${part.note} Haqiqiy mahsulot va mavjudlikni bildirmaydi.`,
+        priceUsd,
+        priceUzs: Math.round(priceUsd * 12800),
+        image: part.image,
+      };
+    });
+  });
+  const allDemoListings = [...demoListings, ...generatedDemoListings];
+
+  for (const item of allDemoListings) {
     const data = {
       sellerId: item.sellerId,
       title: item.title,
@@ -213,8 +280,8 @@ async function main() {
       },
     });
   }
-  console.log('Demo listings seeded with local images, including Andijon Cobalt headlight.');
-  console.log('Vehicle catalog seeded successfully.');
+  console.log(`Demo listings seeded: ${allDemoListings.length} sample listings with local images.`);
+  console.log(`Vehicle catalog seeded successfully (${UZBEKISTAN_MARKET_MODELS.length} market brand groups plus legacy aliases).`);
 }
 
 main()

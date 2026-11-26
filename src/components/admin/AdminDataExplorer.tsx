@@ -11,7 +11,8 @@ const TABLES = [
   { id: 'sellerApplications', label: 'Sotuvchi arizalari' },
   { id: 'topUps', label: 'Hamyon to‘ldirishlar' },
   { id: 'walletTransactions', label: 'Hamyon amaliyotlari' },
-  { id: 'catalog', label: 'Brend va modellar' },
+  { id: 'brands', label: 'Avtomobil brendlari' },
+  { id: 'catalog', label: 'Avtomobil modellari' },
   { id: 'reviews', label: 'Sharhlar' },
   { id: 'systemConfig', label: 'Tizim sozlamalari' },
 ] as const;
@@ -26,7 +27,7 @@ const COLUMN_LABELS: Record<string, string> = {
   requestId: 'So‘rov ID', requestStatus: 'So‘rov holati', comment: 'Izoh', deliveryDays: 'Yetkazish kuni', isAccepted: 'Qabul qilindi',
   applicant: 'Ariza beruvchi', innOrTaxId: 'STIR', address: 'Manzil', brands: 'Brendlar', notes: 'Izoh', rejectionReason: 'Rad etish sababi', accountRole: 'Akkaunt roli', reviewedAt: 'Ko‘rilgan',
   amountUzs: 'Miqdor (UZS)', receiptImage: 'Chek manzili', transactionRef: 'To‘lov raqami', adminNotes: 'Admin izohi', user: 'Foydalanuvchi', type: 'Turi', balanceAfterUzs: 'Keyingi balans', topUpRequestId: 'To‘ldirish ID', referenceId: 'Bog‘liq ID',
-  brand: 'Brend', slug: 'Slug', modelCount: 'Model soni', models: 'Modellar', rating: 'Baho',
+  brand: 'Brend', brandSlug: 'Brend slug', model: 'Model', slug: 'Slug', modelCount: 'Model soni', years: 'Yillar', vinPrefixes: 'VIN prefikslari', rating: 'Baho',
   freeListingLimit: 'Bepul e’lon limiti', chargeMode: 'To‘lov tartibi', fixedFeeAmount: 'E’lon haqi (UZS)', percentageRate: 'Foiz', usdToUzsRate: 'USD kursi', rateUpdatedAt: 'Kurs yangilangan', manualOverride: 'Qo‘lda kiritilgan', adminCardNumber: 'To‘lov kartasi', adminCardName: 'Karta egasi', supportTelegram: 'Yordam Telegram', updatedAt: 'Yangilangan',
 };
 
@@ -81,15 +82,15 @@ export function AdminDataExplorer() {
   const currentLabel = TABLES.find(item => item.id === table)?.label;
 
   return <section className="space-y-4">
-    <div className="flex items-start gap-3 rounded border border-slate-200 bg-white p-4">
-      <Database className="mt-0.5 shrink-0 text-blue-600" size={20} />
+    <div className="flex items-start gap-3 rounded border border-[var(--border)] bg-white p-4">
+      <Database className="mt-0.5 shrink-0 text-[var(--accent)]" size={20} />
       <div><h2 className="text-base font-bold">Loyiha bazasi</h2><p className="mt-1 text-xs leading-5 text-slate-500">PostgreSQL’dagi loyiha ma’lumotlari. Login tokenlari va OTP maxfiy qiymatlari bu oynada ko‘rsatilmaydi.</p></div>
     </div>
 
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {TABLES.map(item => <button key={item.id} type="button" onClick={() => { setTable(item.id); setPage(1); }} aria-pressed={table === item.id}
-        className={`flex min-h-16 items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs font-semibold ${table === item.id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}>
-        <span>{item.label}</span><span className="font-mono tabular-nums text-slate-500">{totals[item.id] ?? (item.id === 'catalog' ? totals.brands : undefined) ?? '—'}</span>
+        className={`flex min-h-16 items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs font-semibold ${table === item.id ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-hover)]' : 'border-[var(--border)] bg-white text-slate-700 hover:border-[var(--border-hover)]'}`}>
+        <span>{item.label}</span><span className="font-mono tabular-nums text-slate-500">{totals[item.id] ?? (item.id === 'catalog' ? totals.models : undefined) ?? '—'}</span>
       </button>)}
     </div>
 
@@ -104,7 +105,7 @@ export function AdminDataExplorer() {
             : <div className="max-h-[70vh] overflow-auto">
               <table className="min-w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-slate-600"><tr>{columns.map(key => <th key={key} className="whitespace-nowrap border-b border-slate-200 px-3 py-2.5 font-semibold">{COLUMN_LABELS[key] || key}</th>)}</tr></thead>
-                <tbody>{items.map((item, index) => <tr key={String(item.id ?? index)} className="align-top odd:bg-white even:bg-slate-50/60">{columns.map(key => <td key={key} title={displayValue(item[key])} className="max-w-72 border-b border-slate-100 px-3 py-2.5 text-slate-700"><span className={key === 'id' ? 'block max-w-36 truncate font-mono text-[10px]' : 'block max-w-72 whitespace-pre-wrap break-words'}>{displayValue(item[key])}</span></td>)}</tr>)}</tbody>
+                <tbody>{items.map((item, index) => <tr key={String(item.id ?? index)} className="align-top odd:bg-white even:bg-slate-50/60">{columns.map(key => <td key={key} title={displayValue(item[key])} className="max-w-72 border-b border-slate-100 px-3 py-2.5 text-slate-700"><span className={key === 'id' ? 'block max-w-36 truncate font-mono text-[10px]' : /^(price|amount|balance)/i.test(key) ? 'block max-w-72 whitespace-pre-wrap break-words font-mono tabular-nums' : 'block max-w-72 whitespace-pre-wrap break-words'}>{displayValue(item[key])}</span></td>)}</tr>)}</tbody>
               </table>
             </div>}
       <div className="flex items-center justify-between border-t border-slate-200 p-3 text-xs text-slate-600">

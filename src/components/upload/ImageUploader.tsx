@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import imageCompression from 'browser-image-compression';
 import { Camera, Upload, X, Loader2, AlertCircle } from 'lucide-react';
 
 interface ImageUploaderProps {
@@ -51,10 +50,8 @@ export function ImageUploader({ onUploadComplete, initialImages = [], maxImages 
     setItems(previous => [...previous, ...batch.map(item => item.item)]);
     for (const { file, item } of batch) {
       try {
-        const compressed = await imageCompression(file, { maxSizeMB: 0.15, maxWidthOrHeight: 1200, useWebWorker: false, fileType: 'image/webp', initialQuality: 0.8 });
-        if (!mounted.current) break;
         const body = new FormData();
-        body.append('file', compressed, `part-${item.id}.webp`);
+        body.append('file', file, file.name || `part-${item.id}`);
         if (uploadEndpoint.includes('receipt')) body.append('type', 'receipt');
         const response = await fetch(uploadEndpoint, { method: 'POST', body });
         const data = await response.json();
@@ -80,7 +77,7 @@ export function ImageUploader({ onUploadComplete, initialImages = [], maxImages 
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`flex flex-1 items-center justify-center gap-2 text-sm font-medium text-gray-700 disabled:opacity-50 ${compact ? 'px-3' : 'min-h-24 w-full flex-col'}`}>
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
         {busy ? 'Yuklanmoqda…' : compact ? 'Rasm yuklash' : 'Rasmni tashlang yoki fayl tanlang'}
-        {!compact && <span className="text-xs font-normal text-gray-500">Ustaning namunasi yoki detal surati</span>}
+        {!compact && <span className="text-xs font-normal text-gray-500">Rasm serverda WebP formatida siqiladi, asl nusxasi ham saqlanadi</span>}
       </button>
       <button type="button" disabled={busy} onClick={() => camera.current?.click()} aria-label="Kameradan surat olish" className={`flex items-center justify-center gap-2 text-xs text-gray-600 ${compact ? 'border-l border-gray-200 px-3' : 'mt-2 w-full border-t border-gray-200 pt-3'}`}><Camera size={16} />{!compact && 'Kameradan olish'}</button>
     </div>}

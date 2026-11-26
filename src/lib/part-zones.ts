@@ -11,7 +11,7 @@ export const PART_ZONES = [
 
 export type PartZoneId = (typeof PART_ZONES)[number]['id'];
 
-/** Only catalog-supported zones may cross the 3D viewer / URL boundary. */
+/** Only catalog-supported part zones are accepted in filter URLs. */
 export function parsePartZone(value: string | null | undefined): PartZoneId {
   return PART_ZONES.find(zone => zone.id === value)?.id || 'all';
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export interface TelegramUser {
   id: number;
@@ -123,7 +124,7 @@ export function useTelegramWebApp(): UseTelegramWebAppResult {
     if (webApp?.showAlert) {
       webApp.showAlert(message);
     } else {
-      alert(message);
+      toast.info(message);
     }
   }, []);
 
@@ -134,7 +135,8 @@ export function useTelegramWebApp(): UseTelegramWebAppResult {
         webApp.showConfirm(message, (confirmed: boolean) => resolve(confirmed));
       });
     }
-    return Promise.resolve(confirm(message));
+    toast.info(message);
+    return Promise.resolve(false);
   }, []);
 
   const hapticFeedback = useCallback(

@@ -31,6 +31,7 @@ export async function GET(
             latitude: true,
             longitude: true,
             isVerified: true,
+            updatedAt: true,
           },
         },
         compatibleModels: {
@@ -84,6 +85,8 @@ export async function GET(
       status: listing.status,
       contactClicks: listing.contactClicks,
       createdAt: listing.createdAt.toISOString(),
+      updatedAt: listing.updatedAt.toISOString(),
+      sellerLastActiveAt: listing.seller.updatedAt.toISOString(),
       seller: {
         ...listing.seller,
         latitude,

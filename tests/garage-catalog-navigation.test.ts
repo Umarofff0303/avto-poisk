@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PART_ZONES, catalogZoneHref, parsePartZone, getPartZoneCategoryAliases } from '@/lib/part-zones';
 
-describe('3D garage catalog navigation', () => {
+describe('vehicle catalog navigation', () => {
   it.each(PART_ZONES)('keeps the $id part category through the URL boundary', ({ id }) => {
     const url = new URL(catalogZoneHref(id), 'https://avtopoisk.test');
     expect(url.pathname).toBe('/');
