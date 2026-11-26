@@ -27,6 +27,7 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+      - NODE_OPTIONS=--max-old-space-size=2048 --no-network-family-autoselection --dns-result-order=ipv4first
       - PORT=3000
       - HOSTNAME=0.0.0.0
       - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public
