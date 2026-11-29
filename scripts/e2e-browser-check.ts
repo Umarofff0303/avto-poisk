@@ -9,7 +9,12 @@ import { join } from 'node:path';
 
 loadEnvConfig(process.cwd());
 
-const baseUrl = 'http://localhost:3000';
+const baseUrl = (process.env.E2E_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const e2eBaseUrl = new URL(baseUrl);
+if (!['localhost', '127.0.0.1'].includes(e2eBaseUrl.hostname)) {
+  throw new Error('E2E_BASE_URL must point to localhost or 127.0.0.1.');
+}
+const e2ePort = e2eBaseUrl.port || '3000';
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) throw new Error('DATABASE_URL is required for E2E');
 const dbHost = new URL(dbUrl).hostname;
@@ -53,7 +58,7 @@ async function ensureServer(): Promise<void> {
   }
   server = spawn(process.execPath, [
     join(process.cwd(), 'node_modules/next/dist/bin/next'),
-    'dev', '--hostname', '127.0.0.1', '--port', '3000',
+    'dev', '--hostname', '127.0.0.1', '--port', e2ePort,
   ], { cwd: process.cwd(), env: process.env, stdio: 'inherit' });
   startedServer = true;
   await waitForServer();
@@ -64,7 +69,14 @@ async function createRoleUser(role: Role) {
   const user = await prisma.user.create({ data: { email, name: 'E2E ' + role, role } });
   testUsers.push({ id: user.id, name: 'E2E ' + role, role, email });
   const value = await encode({
-    token: { sub: user.id, id: user.id, role, name: 'E2E ' + role, email },
+    token: {
+      sub: user.id,
+      id: user.id,
+      role,
+      name: 'E2E ' + role,
+      email,
+      ...(role === Role.ADMIN ? { authMethod: 'admin-password', adminCredentialVersion: 'db-admin' } : {}),
+    },
     secret,
     salt: 'authjs.session-token',
     maxAge: 60 * 60,
@@ -131,6 +143,19 @@ async function main() {
       if (role === Role.BUYER && path.startsWith('/seller/')) {
         assert.equal(new URL(page.url()).pathname, '/seller/register', 'Buyer must be redirected out of seller-only pages');
       }
+      if (role === Role.BUYER && path === '/listings/' + listingId) {
+        const accuracyBadge = page.getByText('Taxminiy avtobozor markazi (GPS aniqlanmagan)', { exact: true });
+        await accuracyBadge.first().waitFor({ state: 'visible', timeout: 15000 });
+        assert((await page.locator('.macos-capsule-marker').innerText()).includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'),
+          'Listing map pin must say the location is estimated when the seller has no GPS pin');
+      }
+      if (role === Role.BUYER && path === '/garage') {
+        assert(await page.getByRole('img', { name: 'Avto ehtiyot qismlari xaritasi' }).isVisible(), 'Garage must show the lightweight parts map');
+        await page.screenshot({ path: '/tmp/avtopoisk-garage-e2e.png', fullPage: false });
+        await page.getByRole('link', { name: 'Dvigatel qismlarini ko‘rish' }).click();
+        await page.waitForURL(url => url.pathname === '/' && url.searchParams.get('zone') === 'engine', { timeout: 15000 });
+        routeReport.push('BUYER garage engine hotspot -> /?zone=engine');
+      }
     }
 
     if (role === Role.SELLER || role === Role.BUYER) {
@@ -154,38 +179,33 @@ async function main() {
 
   const buyer = sessions.get(Role.BUYER)!;
   const { context, page } = await openRoleContext(buyer.value);
-  const catalogApiResponse = page.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/cars/catalog' && response.status() === 200, { timeout: 30000 });
   await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-  const brand = page.getByRole('combobox', { name: 'Brend' }).first();
-  await brand.waitFor({ state: 'visible', timeout: 20000 });
-  await brand.waitFor({ state: 'attached' });
   await page.waitForFunction(() => {
-    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Brend');
-    return Boolean(field && !(field as HTMLSelectElement).disabled);
-  });
-  await brand.selectOption({ label: 'Chevrolet' });
-  const model = page.getByRole('combobox', { name: 'Model' }).first();
-  await page.waitForFunction(() => {
-    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Model');
-    return Boolean(field && !(field as HTMLSelectElement).disabled);
-  });
-  await model.selectOption({ label: 'Cobalt' });
-  const year = page.getByRole('combobox', { name: 'Yil' }).first();
-  await page.waitForFunction(() => {
-    const field = Array.from(document.querySelectorAll('select')).find(item => item.getAttribute('aria-label') === 'Yil');
-    return Boolean(field && !(field as HTMLSelectElement).disabled);
-  });
+    const input = document.querySelector('input[aria-label="Brend yoki avtomobil modelini qidirish"]');
+    return Boolean(input && Object.keys(input).some(key => key.startsWith('__reactProps$')));
+  }, undefined, { timeout: 20000 });
+  const modelSearch = page.locator('#catalog-filters').getByRole('combobox', { name: 'Brend yoki avtomobil modelini qidirish' });
+  await modelSearch.waitFor({ state: 'visible', timeout: 20000 });
+  const modelSearchResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/cars/search' && url.searchParams.get('q')?.toLowerCase() === 'cobalt';
+  }, { timeout: 30000 });
+  await modelSearch.fill('Cobalt');
+  assert.equal((await modelSearchResponse).status(), 200, 'Car model search must return the database-backed catalog result');
+  const cobaltOption = page.getByRole('option').filter({ hasText: 'Chevrolet' }).filter({ hasText: 'Cobalt' }).first();
+  await cobaltOption.waitFor({ state: 'visible', timeout: 20000 });
+  await cobaltOption.getByRole('button').click();
+  const year = page.getByRole('spinbutton', { name: 'Avtomobil yili' }).first();
+  assert.equal(await year.isEnabled(), true, 'Year input must enable after choosing a catalog model');
   const filteredRequest = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.pathname === '/api/search' && Boolean(url.searchParams.get('modelId')) && url.searchParams.get('year') === '2024';
   }, { timeout: 30000 });
-  await year.selectOption('2024');
+  await year.fill('2024');
   const filteredResponse = await filteredRequest;
   assert.equal(filteredResponse.status(), 200, 'Vehicle-filtered catalog search must succeed');
   const filteredData = await filteredResponse.json() as { hits: Array<{ id: string; title: string }> };
   assert(filteredData.hits.some(hit => hit.id === listingId), 'Cobalt/year filter must show the seeded Cobalt listing');
-  await catalogApiResponse;
 
   const mapApi = await context.request.get(baseUrl + '/api/map?region=Andijon&q=Cobalt+fara&lat=40.75&lng=72.36');
   assert.equal(mapApi.status(), 200, '/api/map must return 200 for an Andijon Cobalt query');
@@ -279,7 +299,7 @@ async function main() {
     authProviders: ['google', 'email-otp'],
     miniApp: '390x844 responsive catalog with Telegram WebApp shim loaded',
     pageErrors,
-    screenshots: ['/tmp/avtopoisk-map-e2e.png'],
+    screenshots: ['/tmp/avtopoisk-map-e2e.png', '/tmp/avtopoisk-garage-e2e.png'],
   }, null, 2));
 }
 

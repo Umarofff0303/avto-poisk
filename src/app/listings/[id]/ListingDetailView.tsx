@@ -504,6 +504,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                               title: storeTitle,
                               storeName: storeTitle,
                               priceText: '📍 Do‘kon',
+                              coordinateSource: listing.seller.coordinateSource,
                             },
                           ]}
                         />

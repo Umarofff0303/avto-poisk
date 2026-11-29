@@ -42,21 +42,26 @@ export default function PartsMapInner({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerGroupRef = useRef<L.LayerGroup | null>(null);
+  const latestMapOptionsRef = useRef({ center, zoom, readOnly });
+  latestMapOptionsRef.current = { center, zoom, readOnly };
+  const centerLat = center[0];
+  const centerLng = center[1];
 
   // Initialize Map
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
+      const { center: initialCenter, zoom: initialZoom, readOnly: initialReadOnly } = latestMapOptionsRef.current;
       const map = L.map(mapContainerRef.current, {
-        center,
-        zoom,
-        zoomControl: !readOnly,
-        dragging: !readOnly,
-        touchZoom: !readOnly,
-        scrollWheelZoom: !readOnly,
-        doubleClickZoom: !readOnly,
-        boxZoom: !readOnly,
+        center: initialCenter,
+        zoom: initialZoom,
+        zoomControl: !initialReadOnly,
+        dragging: !initialReadOnly,
+        touchZoom: !initialReadOnly,
+        scrollWheelZoom: !initialReadOnly,
+        doubleClickZoom: !initialReadOnly,
+        boxZoom: !initialReadOnly,
         attributionControl: false,
       });
 
@@ -83,8 +88,6 @@ export default function PartsMapInner({
   }, []);
 
   // Update Center & Zoom
-  const centerLat = center[0];
-  const centerLng = center[1];
   useEffect(() => {
     if (!mapInstanceRef.current) return;
     mapInstanceRef.current.setView([centerLat, centerLng], zoom, { animate: true });
@@ -105,8 +108,8 @@ export default function PartsMapInner({
         : [
             {
               id: 'center-pin',
-              lat: center[0],
-              lng: center[1],
+              lat: centerLat,
+              lng: centerLng,
               title: 'Do‘kon lokatsiyasi',
             },
           ];
@@ -181,7 +184,7 @@ export default function PartsMapInner({
       const bounds = L.latLngBounds(effectiveMarkers.map((m) => [m.lat, m.lng]));
       mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
     }
-  }, [markers, selectedId, readOnly, onSelectMarker]);
+  }, [markers, selectedId, readOnly, onSelectMarker, centerLat, centerLng]);
 
   return (
     <div

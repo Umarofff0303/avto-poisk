@@ -7,7 +7,7 @@ import { useCatalog } from '@/context/CatalogContext';
 import { CarSelector } from '@/components/search/CarSelector';
 import { CategoryIcon } from '@/components/search/CategoryIcon';
 import { PartRequestForm } from '@/components/requests/PartRequestForm';
-import { PART_ZONES, catalogZoneHref } from '@/lib/part-zones';
+import { catalogZoneHref } from '@/lib/part-zones';
 
 export default function GaragePage() {
   const { selectedCar, selectCar, query, setQuery } = useCatalog();
@@ -49,10 +49,44 @@ export default function GaragePage() {
         </section>
 
         <section className="rounded-md border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="garage-category-title">
-          <h2 id="garage-category-title" className="mb-3 text-base font-bold">Ehtiyot qism toifalari</h2>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {PART_ZONES.filter(zone => zone.id !== 'oil_filters').map(zone => <Link key={zone.id} href={catalogZoneHref(zone.id)} className="flex min-h-12 items-center gap-3 rounded border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-              <CategoryIcon category={zone.id} className="h-6 w-6 shrink-0" />{zone.label}
+          <h2 id="garage-category-title" className="text-base font-bold">Avtomobil qismlari xaritasi</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Qismni tanlang — katalog shu toifa bo‘yicha darhol filtrlanadi.</p>
+          <div className="mt-4 overflow-x-auto rounded border border-slate-200 bg-[#F8F9FB] p-2 sm:p-4">
+            <div className="relative mx-auto aspect-[76/31] min-w-[620px] max-w-[760px]">
+            <svg viewBox="0 0 760 310" role="img" aria-labelledby="garage-map-title garage-map-description" className="pointer-events-none absolute inset-0 h-full w-full">
+              <title id="garage-map-title">Avto ehtiyot qismlari xaritasi</title>
+              <desc id="garage-map-description">Dvigatel, xodovoy, tormoz, kuzov va faralar qismlari belgilangan avtomobil chizmasi.</desc>
+              <g pointerEvents="none">
+              <path d="M66 204 96 169q9-11 31-15l114-12 65-62q18-17 49-17h123q32 0 56 23l48 57 77 14q27 5 43 28l16 24v34h-42q-3-47-48-47t-49 47H277q-4-47-49-47t-49 47H66z" fill="#EEF4FC" stroke="#64748B" strokeWidth="4" strokeLinejoin="round" />
+              <path d="m259 140 57-55q12-11 34-11h66v65zm175-66h44q22 0 39 16l42 50H434z" fill="#DBEAFE" stroke="#94A3B8" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M382 75v67m-125 2h283M66 204h611" stroke="#94A3B8" strokeWidth="3" />
+              <path d="M75 183h27m544 0 20 9" stroke="#3B82F6" strokeWidth="8" strokeLinecap="round" />
+              <circle cx="228" cy="232" r="34" fill="#FFFFFF" stroke="#475569" strokeWidth="8" />
+              <circle cx="228" cy="232" r="12" fill="#CBD5E1" stroke="#64748B" strokeWidth="3" />
+              <circle cx="573" cy="232" r="34" fill="#FFFFFF" stroke="#475569" strokeWidth="8" />
+              <circle cx="573" cy="232" r="12" fill="#CBD5E1" stroke="#64748B" strokeWidth="3" />
+              <path d="M182 223q-8 9 0 18m369-18q-8 9 0 18" stroke="#F59E0B" strokeWidth="7" strokeLinecap="round" />
+              </g>
+            </svg>
+              {([
+                ['engine', 'Dvigatel', '17%', '59%'],
+                ['body', 'Kuzov', '51%', '48%'],
+                ['electrics', 'Faralar', '88%', '59%'],
+                ['chassis', 'Xodovoy', '52%', '78%'],
+                ['brakes', 'Tormoz', '75%', '78%'],
+              ] as const).map(([zone, label, left, top]) => <Link key={zone} href={catalogZoneHref(zone)} aria-label={`${label} qismlarini ko‘rish`} style={{ left, top }} className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-blue-600 bg-white text-blue-700 shadow-sm transition hover:bg-blue-50">
+                  <CategoryIcon category={zone} className="h-5 w-5" />
+                </span>
+                <span className="whitespace-nowrap rounded border border-blue-100 bg-white/95 px-2 py-1 text-[11px] font-bold text-slate-800 shadow-sm">{label}</span>
+              </Link>)}
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {([
+              ['engine', 'Dvigatel'], ['chassis', 'Xodovoy'], ['brakes', 'Tormoz'], ['body', 'Kuzov'], ['electrics', 'Faralar'],
+            ] as const).map(([zone, label]) => <Link key={zone} href={catalogZoneHref(zone)} className="flex min-h-11 items-center gap-2 rounded border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50">
+              <CategoryIcon category={zone} className="h-5 w-5 shrink-0 text-blue-700" />{label}
             </Link>)}
           </div>
           <div className="mt-5 rounded-md border border-blue-100 bg-blue-50 p-4">
