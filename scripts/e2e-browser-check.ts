@@ -204,8 +204,10 @@ async function main() {
   await year.fill('2024');
   const filteredResponse = await filteredRequest;
   assert.equal(filteredResponse.status(), 200, 'Vehicle-filtered catalog search must succeed');
-  const filteredData = await filteredResponse.json() as { hits: Array<{ id: string; title: string }> };
+  const filteredData = await filteredResponse.json() as { hits: Array<{ id: string; title: string; coordinateSource?: string }> };
   assert(filteredData.hits.some(hit => hit.id === listingId), 'Cobalt/year filter must show the seeded Cobalt listing');
+  assert.equal(filteredData.hits.find(hit => hit.id === listingId)?.coordinateSource, 'market_estimate',
+    'Search API must preserve the seller location accuracy source for map pins');
 
   const mapApi = await context.request.get(baseUrl + '/api/map?region=Andijon&q=Cobalt+fara&lat=40.75&lng=72.36');
   assert.equal(mapApi.status(), 200, '/api/map must return 200 for an Andijon Cobalt query');
@@ -270,6 +272,15 @@ async function main() {
   }
   await page.screenshot({ path: '/tmp/avtopoisk-map-e2e.png', fullPage: false });
 
+  await page.getByRole('button', { name: /^Ehtiyot qismlar \(/ }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.macos-capsule-marker').length > 0, undefined, { timeout: 15000 });
+  const listingPinText = await page.locator('.macos-capsule-marker').evaluateAll(nodes =>
+    nodes.map(node => node.textContent || '').join(' '));
+  assert(listingPinText.includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'),
+    'Listing map pins must show estimated coordinates when the seller has no exact pin');
+  assert(!listingPinText.includes('Aniq do‘kon manzili'),
+    'An estimated market location must never be shown as an exact store address on listing pins');
+
   // Telegram Mini App surface is the same responsive catalog, with Telegram WebApp present.
   const miniContext = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36' });
   await miniContext.addInitScript(() => {
@@ -290,7 +301,7 @@ async function main() {
     roles: roles,
     routesChecked: routeReport,
     carFilter: 'Chevrolet Cobalt 2024 returned the seeded listing',
-    map: 'Andijon listing, price, image, estimated coordinates, distance and no API KEY REQUIRED verified (' + tileProvider + ', ' + tileImageUrls.length + ' loaded tiles)',
+    map: 'Andijon listing, price, image, estimated coordinates, distance, store and listing pin badges and no API KEY REQUIRED verified (' + tileProvider + ', ' + tileImageUrls.length + ' loaded tiles)',
     tileNetwork,
     tileFailures,
     tileOpacity,

@@ -13,6 +13,7 @@ import { requiresUnoptimizedImage } from '@/lib/image-variants';
 import { PartListButton } from '@/components/listings/PartListButton';
 import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
 import { formatListingFreshness } from '@/lib/listing-freshness';
+import type { CoordinateSource } from '@/lib/coordinate-source';
 import { toast } from 'sonner';
 
 export interface ListingItem {
@@ -38,6 +39,7 @@ export interface ListingItem {
   locationUrl?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  coordinateSource?: CoordinateSource;
   distanceKm?: number | null;
   isVerified?: boolean;
   sellerRating?: number;

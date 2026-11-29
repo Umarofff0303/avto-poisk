@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
+import type { CoordinateSource } from '@/lib/coordinate-source';
 
 export const listingInclude = {
   seller: { select: {
@@ -33,15 +34,27 @@ export function serializeListing(
   const shopNumber = item.seller.shopNumber || app?.shopNumber || null;
   const locationUrl = item.seller.locationUrl || app?.locationUrl || null;
 
-  let lat = item.seller.latitude ? Number(item.seller.latitude) : (app?.latitude ? Number(app.latitude) : null);
-  let lng = item.seller.longitude ? Number(item.seller.longitude) : (app?.longitude ? Number(app.longitude) : null);
+  const hasSellerPin = item.seller.latitude != null && item.seller.longitude != null;
+  const hasApprovedApplicationPin = app?.latitude != null && app.longitude != null;
+  let lat = hasSellerPin
+    ? Number(item.seller.latitude)
+    : hasApprovedApplicationPin ? Number(app.latitude) : null;
+  let lng = hasSellerPin
+    ? Number(item.seller.longitude)
+    : hasApprovedApplicationPin ? Number(app.longitude) : null;
+  let coordinateSource: CoordinateSource = hasSellerPin || hasApprovedApplicationPin
+    ? 'exact_pin'
+    : 'market_estimate';
 
   // If no explicit coordinates, attempt to resolve from address / market / region
-  if ((lat === null || lng === null) && (marketAddress || item.seller.region)) {
+  if ((lat === null || lng === null) && (locationUrl || marketAddress || item.seller.region)) {
     const parsed = parseCoordinatesFromInput(locationUrl, marketAddress || item.seller.region);
     if (parsed) {
       lat = parsed.lat;
       lng = parsed.lng;
+      coordinateSource = ['direct', 'google_url', 'yandex_url'].includes(parsed.source)
+        ? 'shared_map_link'
+        : 'market_estimate';
     }
   }
 
@@ -72,6 +85,7 @@ export function serializeListing(
     locationUrl,
     latitude: lat,
     longitude: lng,
+    coordinateSource,
     distanceKm,
     isVerified: item.seller.isVerified || false,
     sellerId: item.sellerId,

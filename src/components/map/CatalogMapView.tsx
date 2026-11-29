@@ -134,7 +134,7 @@ export function CatalogMapView({
           addressNote: item.addressNote || null,
           latitude: lat,
           longitude: lng,
-          coordinateSource: item.latitude != null && item.longitude != null ? 'exact_pin' : 'market_estimate',
+          coordinateSource: item.coordinateSource || 'market_estimate',
           distanceKm: item.distanceKm,
           isVerified: item.isVerified,
           rating: 5.0,
@@ -228,7 +228,7 @@ export function CatalogMapView({
         priceText: priceFormatted,
         storeName: item.storeName || item.sellerName || 'Do‘kon',
         addressNote: item.marketAddress || item.region || 'O‘zbekiston',
-        coordinateSource: item.latitude != null && item.longitude != null ? 'exact_pin' : 'market_estimate',
+        coordinateSource: item.coordinateSource || 'market_estimate',
         raw: item,
       };
     });
