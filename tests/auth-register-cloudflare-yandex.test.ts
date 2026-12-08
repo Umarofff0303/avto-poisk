@@ -244,18 +244,23 @@ describe('Registration (OTP-free), Phone-based Recovery, and Send-OTP intents', 
     });
   });
 
-  it('redirects ADMIN emails in send-otp login intent to /admin-login cleanly', async () => {
+  it('blocks overwriting an existing ADMIN email in /api/auth/register without leaking /admin-login', async () => {
     mocks.findUnique.mockResolvedValue({ id: 'adm-1', role: 'ADMIN', passwordHash: 'scrypt.a.b' });
-    const { POST } = await import('@/app/api/auth/send-otp/route');
-    const req = new NextRequest('http://localhost:3000/api/auth/send-otp', {
+    const { POST } = await import('@/app/api/auth/register/route');
+    const req = new NextRequest('http://localhost:3000/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'umarovbahtiyor53@gmail.com', intent: 'login' }),
+      body: JSON.stringify({
+        name: 'Hijack Attempt',
+        email: 'admin@example.uz',
+        phone: '+998901112233',
+        password: 'StrongPassword123',
+      }),
     });
     const res = await POST(req);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(409);
     const json = await res.json();
-    expect(json.isAdminAccount).toBe(true);
-    expect(json.redirectTo).toBe('/admin-login');
+    expect(json.redirectTo).toBeUndefined();
+    expect(json.alreadyRegistered).toBe(true);
   });
 });

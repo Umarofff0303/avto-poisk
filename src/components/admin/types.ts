@@ -5,8 +5,7 @@ export type AdminTabId =
   | 'SELLERS'
   | 'CATALOG'
   | 'ANALYTICS'
-  | 'DATABASE'
-  | 'ADMINS';
+  | 'DATABASE';
 
 export interface SystemConfigState {
   chargeMode: 'FREE' | 'FIXED_FEE' | 'PERCENTAGE';

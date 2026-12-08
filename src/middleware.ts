@@ -98,9 +98,8 @@ export async function middleware(req: NextRequest) {
     });
 
     if (!token?.id) {
-      const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
-      const loginUrl = new URL(isAdminRoute ? '/admin-login' : '/login', req.nextUrl.origin);
-      if (!isAdminRoute) loginUrl.searchParams.set('callbackUrl', pathname + req.nextUrl.search);
+      const loginUrl = new URL('/login', req.nextUrl.origin);
+      loginUrl.searchParams.set('callbackUrl', pathname + req.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
   }

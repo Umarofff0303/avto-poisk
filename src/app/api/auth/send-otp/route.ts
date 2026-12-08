@@ -30,17 +30,6 @@ export async function POST(req: NextRequest) {
         select: { id: true, role: true, passwordHash: true },
       });
 
-      if (existingUser?.role === 'ADMIN') {
-        return NextResponse.json(
-          {
-            error: 'Bu email administrator hisobiga ulangan. Iltimos, Admin kirish sahifasi (/admin-login) orqali parol bilan kiring.',
-            isAdminAccount: true,
-            redirectTo: '/admin-login',
-          },
-          { status: 403 }
-        );
-      }
-
       if (intent === 'login' && !existingUser) {
         return NextResponse.json(
           {

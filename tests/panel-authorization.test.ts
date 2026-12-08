@@ -32,7 +32,7 @@ beforeEach(() => vi.clearAllMocks());
 describe('server panel authorization', () => {
   it.each([null, { user: { role: 'ADMIN' } }])('requires an authenticated user ID', async (session) => {
     authMock.mockResolvedValue(session);
-    await expect(AdminLayout({ children: 'private content' })).rejects.toThrow('/admin-login?callbackUrl=%2Fadmin');
+    await expect(AdminLayout({ children: 'private content' })).rejects.toThrow('/login?callbackUrl=%2Fadmin');
   });
 
   it('allows an administrator into the admin panel', async () => {

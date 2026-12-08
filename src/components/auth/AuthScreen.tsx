@@ -66,7 +66,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [adminRedirectHint, setAdminRedirectHint] = useState(false);
   const [registerSwitchHint, setRegisterSwitchHint] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -82,10 +81,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
     if (error === 'OAuthAccountNotLinked') {
       setErrorMsg('Ushbu email boshqa usul orqali ro‘yxatdan o‘tgan. Email va parol bilan kiring.');
     } else if (error === 'AccessDenied') {
-      setErrorMsg(
-        'Kirish rad etildi. Agar bu Administrator hisobi bo‘lsa, Administrator kirish sahifasidan (/admin-login) parolingiz bilan kiring.'
-      );
-      setAdminRedirectHint(true);
+      setErrorMsg('Kirish rad etildi. Iltimos, email va parolingizni tekshiring.');
     } else if (error === 'OAuthSignin' || error === 'OAuthCallback') {
       setErrorMsg('Google orqali kirishda xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.');
     } else if (error === 'Configuration') {
@@ -101,7 +97,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
         router.push(callbackUrl);
       } else {
         const userRole = (session.user as { role?: string })?.role;
-        if ((session.user as { authMethod?: string })?.authMethod === 'admin-password') {
+        if (userRole === 'ADMIN') {
           router.push('/admin');
         } else if (userRole === 'SELLER') {
           router.push('/seller/listings');
@@ -143,7 +139,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
     setMode(nextMode);
     setErrorMsg(null);
     setSuccessMsg(null);
-    setAdminRedirectHint(false);
     setRegisterSwitchHint(false);
   };
 
@@ -157,10 +152,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
       if (sessionRes.ok) {
         const sessionData = await sessionRes.json();
         const userRole = sessionData?.user?.role;
-        if (
-          sessionData?.user?.authMethod === 'admin-password' &&
-          (target === '/' || target.includes('/login'))
-        ) {
+        if (userRole === 'ADMIN' && (target === '/' || target.includes('/login'))) {
           target = '/admin';
         } else if (userRole === 'SELLER' && (target === '/' || target.includes('/login'))) {
           target = '/seller/listings';
@@ -188,7 +180,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-    setAdminRedirectHint(false);
     setRegisterSwitchHint(false);
 
     try {
@@ -203,7 +194,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
         setTurnstileReset((v) => v + 1);
         setRegisterSwitchHint(true);
         throw new Error(
-          'Email yoki parol noto‘g‘ri. Akkauntingiz bo‘lmasa «Ro‘yxatdan o‘tish» orqali oching (Administrator bo‘lsangiz /admin-login orqali kiring).'
+          'Email yoki parol noto‘g‘ri. Akkauntingiz bo‘lmasa «Ro‘yxatdan o‘tish» orqali oching.'
         );
       }
 
@@ -246,7 +237,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-    setAdminRedirectHint(false);
 
     try {
       const res = await fetch('/api/auth/register', {
@@ -264,7 +254,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
       const data = await res.json();
       if (!res.ok) {
         setTurnstileReset((v) => v + 1);
-        if (data.redirectTo === '/admin-login') setAdminRedirectHint(true);
         throw new Error(data.error || 'Ro‘yxatdan o‘tishda xatolik yuz berdi');
       }
 
@@ -299,7 +288,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-    setAdminRedirectHint(false);
 
     try {
       const res = await fetch('/api/auth/forgot-password', {
@@ -315,7 +303,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
       const data = await res.json();
       if (!res.ok) {
         setTurnstileReset((v) => v + 1);
-        if (data.redirectTo === '/admin-login') setAdminRedirectHint(true);
         throw new Error(data.error || 'Ma’lumotlarni tekshirishda xatolik yuz berdi');
       }
 
@@ -474,16 +461,6 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
-            {adminRedirectHint && (
-              <Link
-                href={`/admin-login${email ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`}
-                className="inline-flex items-center gap-1 rounded bg-red-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-800"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Administrator kirish sahifasiga o‘tish</span>
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </Link>
-            )}
             {registerSwitchHint && mode === 'login' && (
               <button
                 type="button"
@@ -1056,17 +1033,8 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
           </div>
         )}
 
-        {/* Footer links & Security note */}
-        <div className="mt-6 space-y-2 border-t border-[#E5E5EA] pt-4 text-center">
-          <div className="text-xs text-[#86868B]">
-            Admin panelga kirish kerakmi?{' '}
-            <Link
-              href="/admin-login"
-              className="font-semibold text-[var(--accent)] hover:underline"
-            >
-              Administrator kirishi
-            </Link>
-          </div>
+        {/* Security note */}
+        <div className="mt-6 border-t border-[#E5E5EA] pt-4 text-center">
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#86868B]">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             <span>Shifrlangan parol va xavfsiz avtorizatsiya</span>

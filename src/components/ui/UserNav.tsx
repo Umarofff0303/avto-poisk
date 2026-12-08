@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { ChevronDown, LogOut, Settings, Store, User } from 'lucide-react';
+import { ChevronDown, LogOut, Settings, ShieldCheck, Store, User } from 'lucide-react';
 import { useIsTelegram } from '@/context/TelegramContext';
 
 const menuLink = 'block rounded px-3 py-2.5 text-sm text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]';
@@ -41,7 +41,7 @@ function NavDropdown({ label, icon, children, seller = false }: { label: string;
         setOpen(false);
         trigger.current?.focus();
       }
-    }} className="absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-24px)] rounded border border-[#E5E5EA] bg-white p-1">
+    }} className="absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-24px)] rounded border border-[#E5E5EA] bg-white p-1 shadow-sm">
       {open && children}
     </div>
   </div>;
@@ -62,11 +62,12 @@ function SellerWalletLink() {
   return <Link href="/seller/wallet" className={menuLink}>Hamyon{balance !== null && <span className="mt-0.5 block font-mono text-xs tabular-nums">{balance.toLocaleString('uz-UZ')} UZS</span>}</Link>;
 }
 
-export function UserNav({ user, role, adminSession = false, loading }: { user?: { name?: string | null }; role?: string; adminSession?: boolean; loading: boolean }) {
+export function UserNav({ user, role, adminWorkspace = false, loading }: { user?: { name?: string | null }; role?: string; adminWorkspace?: boolean; loading: boolean }) {
   const isTma = useIsTelegram();
-  const seller = role === 'SELLER' || role === 'ADMIN';
+  const isAdmin = role === 'ADMIN';
+  const seller = role === 'SELLER' || isAdmin;
   return <>
-    {!adminSession && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
+    {!adminWorkspace && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
@@ -76,15 +77,21 @@ export function UserNav({ user, role, adminSession = false, loading }: { user?: 
         <SellerWalletLink />
       </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}
     </NavDropdown>}
-    {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8  rounded bg-slate-100 sm:w-20" />
-      : adminSession ? <NavDropdown label="Admin" icon={<Settings size={16} aria-hidden="true" />}>
-        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">AvtoPoisk Admin</p><p className="text-xs text-[#86868B]">Administrator</p></div>
+    {loading ? <span role="status" aria-label="Profil yuklanmoqda" className="h-9 w-8 rounded bg-slate-100 sm:w-20" />
+      : adminWorkspace ? <NavDropdown label={user?.name?.trim() || 'Admin'} icon={<Settings size={16} aria-hidden="true" />}>
+        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2">
+          <p className="truncate text-sm font-bold text-[#1D1D1F]">{user?.name || 'Administrator'}</p>
+          <p className="text-xs text-[#86868B]">Administrator</p>
+        </div>
         <Link href="/admin" className={menuLink}>Boshqaruv paneli</Link>
+        <Link href="/" className={menuLink}>Xaridor bozori</Link>
+        <Link href="/profile" className={menuLink}>Mening profilim</Link>
         <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>
       </NavDropdown>
       : !user ? <Link href="/login" aria-label="Kirish" className={`${control} w-8 border border-[#E5E5EA] hover:border-[#D1D1D6] sm:w-auto sm:px-3`}><User size={16} aria-hidden="true" /><span className="hidden sm:inline">Kirish</span></Link>
       : <NavDropdown label="Profil" icon={<User size={16} aria-hidden="true" />}>
-        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className="text-xs text-[#86868B]">{role === 'ADMIN' ? 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
+        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className="text-xs text-[#86868B]">{isAdmin ? 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
+        {isAdmin && <Link href="/admin" className="flex items-center gap-2 rounded px-3 py-2.5 text-sm font-semibold text-[var(--accent-hover)] hover:bg-[var(--accent-soft)]"><ShieldCheck size={15} aria-hidden="true" />Admin paneli</Link>}
         <Link href="/profile" className={menuLink}>Mening profilim</Link>
         <Link href="/requests" className={menuLink}>So‘rovlarim</Link>
         {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>}

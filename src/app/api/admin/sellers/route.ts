@@ -213,12 +213,27 @@ export async function PATCH(req: NextRequest) {
 
     const { userId, ...updateData } = parsed.data;
 
+    if (userId === session.user.id && updateData.role && updateData.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'O‘zingizning administrator rolingizni pasaytira olmaysiz' },
+        { status: 400 }
+      );
+    }
+
     // Financial Audit & Double-Entry Ledger Protection:
     // If admin modifies walletBalance, it MUST be recorded in WalletTransaction
     const updated = await prisma.$transaction(async (tx) => {
       const existingUser = await tx.user.findUnique({
         where: { id: userId },
-        select: { id: true, walletBalance: true },
+        select: {
+          id: true,
+          walletBalance: true,
+          storeName: true,
+          contractNumber: true,
+          phone: true,
+          region: true,
+          specializationBrands: true,
+        },
       });
 
       if (!existingUser) {
@@ -244,9 +259,44 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
+      const nextData: typeof updateData & {
+        storeName?: string | null;
+        phone?: string | null;
+        region?: string | null;
+      } = { ...updateData };
+
+      if (updateData.role === 'SELLER') {
+        const pendingApp = await tx.sellerApplication.findFirst({
+          where: { userId, status: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+        });
+        if (pendingApp) {
+          await tx.sellerApplication.update({
+            where: { id: pendingApp.id },
+            data: {
+              status: 'APPROVED',
+              reviewedAt: new Date(),
+              reviewedBy: session.user.id,
+            },
+          });
+          if (!existingUser.storeName && !nextData.name) {
+            nextData.storeName = pendingApp.storeName;
+          }
+          if (!existingUser.phone && !nextData.phone) {
+            nextData.phone = pendingApp.phone;
+          }
+          if (!existingUser.region && !nextData.region) {
+            nextData.region = pendingApp.region;
+          }
+          if ((!existingUser.specializationBrands || existingUser.specializationBrands.length === 0) && !nextData.specializationBrands) {
+            nextData.specializationBrands = pendingApp.specializationBrands;
+          }
+        }
+      }
+
       return tx.user.update({
         where: { id: userId },
-        data: updateData,
+        data: nextData,
       });
     });
 

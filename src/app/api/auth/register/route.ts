@@ -54,22 +54,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: turnstile.error }, { status: 400 });
     }
 
+    const envAdminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
       select: { id: true, role: true, passwordHash: true, name: true, phone: true },
     });
 
-    if (existing?.role === 'ADMIN') {
-      return NextResponse.json(
-        {
-          error: 'Bu email administrator hisobiga tegishli. Admin panelga /admin-login orqali kiring.',
-          redirectTo: '/admin-login',
-        },
-        { status: 403 }
-      );
-    }
-
-    if (existing?.passwordHash) {
+    if (existing?.role === 'ADMIN' || (envAdminEmail && cleanEmail === envAdminEmail) || existing?.passwordHash) {
       return NextResponse.json(
         {
           error: 'Bu email bilan allaqachon akkaunt ochilgan. «Kirish» bo‘limidan kiring.',

@@ -62,8 +62,8 @@ describe('panel session authentication', () => {
   });
 
   it.each([
-    { path: '/admin', expectedLogin: '/admin-login', cookie: undefined },
-    { path: '/admin', expectedLogin: '/admin-login', cookie: '__Secure-authjs.session-token=invalid' },
+    { path: '/admin', expectedLogin: '/login', cookie: undefined },
+    { path: '/admin', expectedLogin: '/login', cookie: '__Secure-authjs.session-token=invalid' },
     { path: '/seller/listings?status=DRAFT', expectedLogin: '/login', cookie: undefined },
     { path: '/seller/listings?status=DRAFT', expectedLogin: '/login', cookie: '__Secure-authjs.session-token=invalid' },
   ])('redirects unauthenticated panel route $path to $expectedLogin', async ({ path, expectedLogin, cookie }) => {
@@ -72,6 +72,6 @@ describe('panel session authentication', () => {
     }));
     const destination = new URL(response.headers.get('location')!);
     expect(destination.pathname).toBe(expectedLogin);
-    expect(destination.searchParams.get('callbackUrl')).toBe(path.includes('?') ? path : null);
+    expect(destination.searchParams.get('callbackUrl')).toBe(path);
   });
 });

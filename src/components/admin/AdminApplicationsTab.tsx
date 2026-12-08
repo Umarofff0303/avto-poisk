@@ -228,19 +228,19 @@ export function AdminApplicationsTab({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-[#F5F5F7] font-bold uppercase tracking-wider text-[var(--muted)]">
               <tr>
-                <th className="px-6 py-4">Do‘kon / Ariza Beruvchi</th>
-                <th className="px-6 py-4">STIR (INN) / JSHSHIR</th>
-                <th className="px-6 py-4">Aloqa & Manzil</th>
-                <th className="px-6 py-4">Telegram</th>
-                <th className="px-6 py-4">Brendlar</th>
-                <th className="px-6 py-4">Sana & Holat</th>
-                <th className="px-6 py-4 text-right">Moderatsiya</th>
+                <th className="px-4 py-3">Do‘kon / Ariza Beruvchi</th>
+                <th className="px-4 py-3">STIR / JSHSHIR</th>
+                <th className="px-4 py-3">Aloqa & Manzil</th>
+                <th className="px-4 py-3">Telegram</th>
+                <th className="px-4 py-3">Brendlar</th>
+                <th className="px-4 py-3">Sana & Holat</th>
+                <th className="px-4 py-3 text-right">Moderatsiya</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((app) => (
                 <tr key={app.id} className="hover:bg-slate-50/70">
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5 font-extrabold text-[var(--foreground)]">
                       <Store className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                       <span>{app.storeName}</span>
@@ -258,7 +258,7 @@ export function AdminApplicationsTab({
                       </div>
                     )}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     {app.innOrTaxId ? (
                       <span className="inline-block rounded bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold tabular-nums text-[var(--foreground)]">
                         {app.innOrTaxId}
@@ -267,7 +267,7 @@ export function AdminApplicationsTab({
                       <span className="text-[var(--muted)]">Kiritilmagan</span>
                     )}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-1 font-mono font-bold tabular-nums text-[var(--foreground)]">
                       <Phone className="h-3 w-3 text-[var(--muted)]" />
                       <span>{app.phone}</span>
@@ -279,7 +279,7 @@ export function AdminApplicationsTab({
                       </span>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     {app.user.telegramUsername ? (
                       <div className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-hover)]">
                         <Send className="h-3 w-3" />
@@ -293,7 +293,7 @@ export function AdminApplicationsTab({
                       <span className="font-normal text-[var(--muted)]">Ulanmagan</span>
                     )}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex max-w-[180px] flex-wrap gap-1">
                       {app.specializationBrands.map((b) => (
                         <span
@@ -305,7 +305,7 @@ export function AdminApplicationsTab({
                       ))}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <div className="mb-1 font-mono text-[11px] tabular-nums text-[var(--muted)]">
                       {new Date(app.createdAt).toLocaleDateString('uz-UZ', {
                         day: '2-digit',
@@ -339,7 +339,7 @@ export function AdminApplicationsTab({
                       </div>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-4 py-3 text-right">
                     {app.status === 'PENDING' ? (
                       <div className="flex items-center justify-end space-x-2">
                         <button

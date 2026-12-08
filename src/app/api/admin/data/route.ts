@@ -11,8 +11,7 @@ const TableSchema = z.enum([
 export async function GET(req: NextRequest) {
   try {
     const session = await auth();
-    if (!session?.user?.id || (session.user as { role?: string }).role !== 'ADMIN'
-      || (session.user as { authMethod?: string }).authMethod !== 'admin-password') {
+    if (!session?.user?.id || (session.user as { role?: string }).role !== 'ADMIN') {
       return NextResponse.json({ error: 'Ruxsat berilmagan' }, { status: 403 });
     }
 

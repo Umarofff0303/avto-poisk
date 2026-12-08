@@ -105,13 +105,6 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (parsed.data.newPassword) {
-    if (user.role === 'ADMIN' && (session.user as { authMethod?: string }).authMethod !== 'admin-password') {
-      return NextResponse.json(
-        { error: 'Administrator parolini o‘zgartirish uchun Admin panelidan kiring' },
-        { status: 403 }
-      );
-    }
-
     if (user.passwordHash) {
       if (!parsed.data.currentPassword) {
         return NextResponse.json(

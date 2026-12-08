@@ -53,16 +53,6 @@ export async function POST(req: NextRequest) {
       select: { id: true, email: true, name: true, phone: true, role: true },
     });
 
-    if (user?.role === 'ADMIN') {
-      return NextResponse.json(
-        {
-          error: 'Administrator hisobi uchun parolni tiklash /admin-login va server sozlamalari orqali amalga oshiriladi.',
-          redirectTo: '/admin-login',
-        },
-        { status: 403 }
-      );
-    }
-
     if (!user || !user.phone || !phonesMatch(user.phone, phone)) {
       return NextResponse.json(
         {
