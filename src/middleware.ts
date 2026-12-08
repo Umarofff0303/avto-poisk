@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { checkMemoryRateLimit, isScraperUserAgent } from '@/lib/bot-protection';
 import { isAllowedAuthHost } from '@/lib/auth-host';
+import { getClientIp } from '@/lib/request-ip';
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -18,8 +19,7 @@ export async function middleware(req: NextRequest) {
     }
   }
   const userAgent = req.headers.get('user-agent') || '';
-  const forwardedFor = req.headers.get('x-forwarded-for');
-  const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+  const clientIp = getClientIp(req.headers);
 
   // 1. L7 DDoS & Flood Rate Limiting (In-Memory Token Bucket)
   // Sensitive API routes: max 80 requests per minute
@@ -106,6 +106,10 @@ export async function middleware(req: NextRequest) {
   }
 
   const response = NextResponse.next();
+
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=()');
 
   // Add Anti-Scraping headers on API responses
   if (isApiRoute) {

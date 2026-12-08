@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({ redirect: redirectMock }));
 import AdminLayout from '@/app/admin/layout';
 import SellerImportLayout from '@/app/seller/import/layout';
 import SellerListingsLayout from '@/app/seller/listings/layout';
+import SellerLocationLayout from '@/app/seller/location/layout';
 import SellerProfileLayout from '@/app/seller/profile/layout';
 import SellerWalletLayout from '@/app/seller/wallet/layout';
 import SellerPage from '@/app/seller/page';
@@ -21,6 +22,7 @@ import { requireRole } from '@/lib/require-role';
 const sellerLayouts = [
   { path: '/seller/import', layout: SellerImportLayout },
   { path: '/seller/listings', layout: SellerListingsLayout },
+  { path: '/seller/location', layout: SellerLocationLayout },
   { path: '/seller/profile', layout: SellerProfileLayout },
   { path: '/seller/wallet', layout: SellerWalletLayout },
 ];

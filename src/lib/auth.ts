@@ -6,6 +6,8 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/redis';
 import { getAdminCredentialVersion, verifyAdminPassword } from '@/lib/admin-password';
+import { getClientIp } from '@/lib/request-ip';
+import { verifyTurnstileToken } from '@/lib/cloudflare-turnstile';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // NextAuth must trust the request host behind local dev servers and reverse proxies.
@@ -104,20 +106,66 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
     Credentials({
-      id: 'admin-password',
-      name: 'Admin password',
+      id: 'user-password',
+      name: 'Email va Parol',
       credentials: {
-        email: { label: 'Admin login', type: 'email' },
-        password: { label: 'Admin paroli', type: 'password' },
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Parol', type: 'password' },
+        turnstileToken: { label: 'Turnstile', type: 'text' },
       },
       async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
         const submittedEmail = String(credentials.email).trim().toLowerCase();
         const submittedPassword = String(credentials.password);
 
-        const remoteAddress = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-          || request.headers.get('x-real-ip')
-          || 'unknown';
+        const remoteAddress = getClientIp(request.headers);
+        const turnstile = await verifyTurnstileToken({
+          token: credentials.turnstileToken ? String(credentials.turnstileToken) : null,
+          remoteIp: remoteAddress,
+        });
+        if (!turnstile.ok) return null;
+
+        const rateLimitKey = crypto.createHash('sha256').update(`${submittedEmail}:${remoteAddress}`).digest('hex');
+        const attempts = await checkRateLimit(`ratelimit:user-login:${rateLimitKey}`, 10, 900);
+        if (!attempts.allowed) return null;
+
+        const user = await prisma.user.findUnique({
+          where: { email: submittedEmail },
+        });
+        // Admins must authenticate exclusively via /admin-login (admin-password).
+        if (!user || user.role === 'ADMIN' || !user.passwordHash) return null;
+
+        const passwordIsValid = await verifyAdminPassword(submittedPassword, user.passwordHash);
+        if (!passwordIsValid) return null;
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        };
+      },
+    }),
+    Credentials({
+      id: 'admin-password',
+      name: 'Admin password',
+      credentials: {
+        email: { label: 'Admin login', type: 'email' },
+        password: { label: 'Admin paroli', type: 'password' },
+        turnstileToken: { label: 'Turnstile', type: 'text' },
+      },
+      async authorize(credentials, request) {
+        if (!credentials?.email || !credentials?.password) return null;
+        const submittedEmail = String(credentials.email).trim().toLowerCase();
+        const submittedPassword = String(credentials.password);
+
+        const remoteAddress = getClientIp(request.headers);
+        const turnstile = await verifyTurnstileToken({
+          token: credentials.turnstileToken ? String(credentials.turnstileToken) : null,
+          remoteIp: remoteAddress,
+        });
+        if (!turnstile.ok) return null;
+
         const rateLimitKey = crypto.createHash('sha256').update(`${submittedEmail}:${remoteAddress}`).digest('hex');
         const attempts = await checkRateLimit(`ratelimit:admin-login:${rateLimitKey}`, 8, 900);
         if (!attempts.allowed) return null;

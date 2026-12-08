@@ -16,7 +16,10 @@ import {
   Star,
   Layers,
   Sparkles,
+  Copy,
+  Check,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import type { ListingItem } from '@/components/listings/ListingCard';
 import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
@@ -77,6 +80,20 @@ export function CatalogMapView({
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
   const [mapStores, setMapStores] = useState<StoreMapItem[] | null>(null);
   const [selectedStoreInventory, setSelectedStoreInventory] = useState<StoreMapItem['listings'] | null>(null);
+  const [copiedStoreId, setCopiedStoreId] = useState<string | null>(null);
+
+  const handleCopyStoreYandexUrl = async (store: StoreMapItem) => {
+    const link = store.yandexUrl || store.yandexRouteUrl;
+    if (!link) return;
+    try {
+      await navigator.clipboard?.writeText(link);
+      setCopiedStoreId(store.sellerId);
+      toast.success('Yandex Maps havolasi nusxalandi!');
+      setTimeout(() => setCopiedStoreId(null), 2000);
+    } catch {
+      toast.error('Havolani nusxalab bo‘lmadi');
+    }
+  };
 
   // Load store pins and inventory from the same database-backed map API used by store details.
   useEffect(() => {
@@ -527,22 +544,44 @@ export function CatalogMapView({
                   )}
 
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {/* Yandex Navigator deeplink */}
+                    {/* Yandex Maps direct deeplink */}
                     <a
-                      href={activeStore.yandexRouteUrl}
+                      href={activeStore.yandexUrl || activeStore.yandexRouteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-3 py-1 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
                     >
                       <Navigation2 className="h-3.5 w-3.5" />
-                      <span>Yandex Navigator’da ochish</span>
+                      <span>Yandex Maps’da ochish</span>
                     </a>
 
-                    {activeStore.googleUrl && (
-                      <a href={activeStore.googleUrl} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-3 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]">
-                        <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
-                        <span>Google Maps’da yo‘nalish</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyStoreYandexUrl(activeStore)}
+                      className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                    >
+                      {copiedStoreId === activeStore.sellerId ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Nusxalandi</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-[#86868B]" />
+                          <span>Linkni nusxalash</span>
+                        </>
+                      )}
+                    </button>
+
+                    {activeStore.yandexRouteUrl && (
+                      <a
+                        href={activeStore.yandexRouteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                      >
+                        <Compass className="h-3.5 w-3.5 text-[#FF3B30]" />
+                        <span>Navigator</span>
                       </a>
                     )}
 

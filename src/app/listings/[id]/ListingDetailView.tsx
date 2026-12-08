@@ -33,8 +33,9 @@ import { triggerHaptic } from '@/lib/tma-haptic';
 import { StoreLocationBadge } from '@/components/map/StoreLocationBadge';
 import { PartsMap } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
-import { Compass, Navigation } from 'lucide-react';
+import { Compass, Map as MapIcon, Navigation } from 'lucide-react';
 import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-source';
+import { resolveStoreYandexUrl } from '@/lib/geo-map';
 import { getOriginalUploadUrl, requiresUnoptimizedImage } from '@/lib/image-variants';
 import { PartListButton } from '@/components/listings/PartListButton';
 import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
@@ -101,6 +102,8 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedOem, setCopiedOem] = useState(false);
+  const [copiedStoreLink, setCopiedStoreLink] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(false);
 
   useEffect(() => {
     setOriginalImageFailed(false);
@@ -486,68 +489,119 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   .filter(Boolean)
                   .join(', ');
 
-                return (
-                  <div className="mt-3.5 space-y-2">
-                    <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-[#F5F5F7] shadow-sm">
-                      {/* Mini-map 190px */}
-                      <div className="relative h-[190px] w-full">
-                        <PartsMap
-                          center={[lat, lng]}
-                          zoom={15}
-                          readOnly
-                          height={190}
-                          markers={[
-                            {
-                              id: 'seller-shop',
-                              lat,
-                              lng,
-                              title: storeTitle,
-                              storeName: storeTitle,
-                              priceText: '📍 Do‘kon',
-                              coordinateSource: listing.seller.coordinateSource,
-                            },
-                          ]}
-                        />
-                      </div>
+                const yandexDirectUrl =
+                  resolveStoreYandexUrl({
+                    locationUrl: listing.seller.locationUrl,
+                    latitude: lat,
+                    longitude: lng,
+                    title: storeTitle,
+                  }) || `https://yandex.uz/maps/?pt=${lng},${lat}&z=17&l=map&text=${encodeURIComponent(storeTitle)}`;
 
-                      {/* Location text description */}
-                      <div className="border-t border-[#E5E5EA] bg-white p-2.5">
+                const handleCopyStoreLink = async () => {
+                  try {
+                    await navigator.clipboard?.writeText(yandexDirectUrl);
+                    setCopiedStoreLink(true);
+                    toast.success('Yandex Maps havolasi nusxalandi!');
+                    setTimeout(() => setCopiedStoreLink(false), 2000);
+                  } catch {
+                    toast.error('Havolani nusxalab bo‘lmadi');
+                  }
+                };
+
+                return (
+                  <div className="mt-3.5 space-y-2.5">
+                    <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-[#F5F5F7] shadow-sm">
+                      <div className="bg-white p-3">
                         <div className="flex items-start gap-2">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-[#1D1D1F]">
+                            <p className="text-xs font-bold text-[#1D1D1F]">
                               {fullLocationText}
                             </p>
-                            <p className="text-[11px] text-[#86868B]">
+                            <p className="mt-0.5 text-[11px] text-[#86868B]">
                               {coordinateSourceLabel(listing.seller.coordinateSource)}
                             </p>
                           </div>
                         </div>
+
+                        <div className="mt-2.5 flex items-center gap-2 rounded border border-[#E5E5EA] bg-[#F5F5F7] px-2.5 py-1.5">
+                          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#86868B]">
+                            {yandexDirectUrl}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyStoreLink()}
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] hover:bg-slate-50"
+                          >
+                            {copiedStoreLink ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                                <span>Nusxalandi</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3 text-[#86868B]" aria-hidden="true" />
+                                <span>Nusxalash</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowMiniMap((v) => !v)}
+                          className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                        >
+                          <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{showMiniMap ? 'Xaritani yopish' : 'Bepul xaritada ko‘rish (OSM)'}</span>
+                        </button>
                       </div>
+
+                      {showMiniMap && (
+                        <div className="relative h-[190px] w-full border-t border-[#E5E5EA]">
+                          <PartsMap
+                            center={[lat, lng]}
+                            zoom={15}
+                            readOnly
+                            height={190}
+                            markers={[
+                              {
+                                id: 'seller-shop',
+                                lat,
+                                lng,
+                                title: storeTitle,
+                                storeName: storeTitle,
+                                priceText: 'Do‘kon',
+                                coordinateSource: listing.seller.coordinateSource,
+                              },
+                            ]}
+                          />
+                        </div>
+                      )}
                     </div>
 
-                    {/* Navigation Buttons: Yandex Maps & Google Maps */}
-                    <div className="grid grid-cols-2 gap-2">
+                    {/* Direct Yandex Maps & Navigation Buttons */}
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <a
-                        href={`https://yandex.com/maps/?rtext=~${lat},${lng}&rtt=auto`}
+                        href={yandexDirectUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 rounded border border-[#D1D1D6] bg-white px-3 py-2 text-xs font-semibold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
+                        className="flex min-h-10 items-center justify-center gap-1.5 rounded bg-[var(--accent)] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
                       >
-                        <Navigation className="h-3.5 w-3.5 text-[#FF3B30]" />
-                        <span className="truncate">Yandex Navigator’da ochish</span>
-                        <ExternalLink className="h-3 w-3 text-[#86868B]" />
+                        <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="truncate">Yandex Maps’da ochish</span>
+                        <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
                       </a>
 
                       <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                        href={`https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 rounded border border-[#D1D1D6] bg-white px-3 py-2 text-xs font-semibold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
+                        className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-[#D1D1D6] bg-white px-3 py-2 text-xs font-semibold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
                       >
-                        <Compass className="h-3.5 w-3.5 text-[var(--accent)]" />
-                        <span className="truncate">Google Maps’da yo‘nalish</span>
-                        <ExternalLink className="h-3 w-3 text-[#86868B]" />
+                        <Compass className="h-3.5 w-3.5 text-[#FF3B30]" aria-hidden="true" />
+                        <span className="truncate">Yandex Navigator (Yo‘nalish)</span>
+                        <ExternalLink className="h-3 w-3 text-[#86868B]" aria-hidden="true" />
                       </a>
                     </div>
                   </div>

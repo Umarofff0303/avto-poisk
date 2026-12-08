@@ -245,8 +245,10 @@ export function parseCoordinatesFromInput(
     }
   }
 
-  // 3. Yandex Maps URL: ll=69.2154%2C41.2235 (Note: Yandex uses lng,lat in ll and pt query params)
-  const yandexMatch = raw.match(/[?&](?:ll|pt)=(-?\d{1,3}\.\d+)(?:%2C|,)(-?\d{1,2}\.\d+)/);
+  // 3. Yandex Maps URL: ll=69.2154%2C41.2235, pt=69.2154,41.2235, or whatshere[point]=69.2154,41.2235
+  const yandexMatch = raw.match(
+    /(?:[?&](?:ll|pt|whatshere(?:%5B|\[)point(?:%5D|\]))=)(-?\d{1,3}\.\d+)(?:%2C|,)(-?\d{1,2}\.\d+)/i
+  );
   if (yandexMatch) {
     const lng = parseFloat(yandexMatch[1]);
     const lat = parseFloat(yandexMatch[2]);
@@ -316,6 +318,57 @@ export function getYandexMapWidgetUrl(params: {
   )}&z=${zoom}&pt=${lng.toFixed(6)},${lat.toFixed(6)},pm2rdm&lang=uz_UZ`;
 }
 
+/** Generates a direct free Yandex Maps deep link without any paid JS Map API keys. */
+export function buildYandexLocationUrl(params: {
+  lat: number;
+  lng: number;
+  title?: string | null;
+  zoom?: number;
+}): string {
+  const { lat, lng, title, zoom = 17 } = params;
+  const label = encodeURIComponent(title || 'AvtoPoisk Do‘koni');
+  return `https://yandex.uz/maps/?pt=${lng},${lat}&z=${zoom}&l=map&text=${label}`;
+}
+
+/**
+ * Resolves the authoritative Yandex Maps URL for a store: preserves explicit Yandex share URLs
+ * entered by the shopkeeper, or falls back to a clean pt=lng,lat Yandex Maps link.
+ */
+export function resolveStoreYandexUrl(params: {
+  locationUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  title?: string | null;
+  zoom?: number;
+}): string | null {
+  const rawUrl = params.locationUrl?.trim();
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'https:' && /(?:^|\.)yandex\.(uz|com|ru|by|kz)$/i.test(parsed.hostname)) {
+        return parsed.toString();
+      }
+    } catch {
+      /* Ignore non-URL strings (such as raw coordinate text) and use lat/lng below. */
+    }
+  }
+
+  if (
+    typeof params.latitude === 'number' &&
+    typeof params.longitude === 'number' &&
+    isValidLatLng(params.latitude, params.longitude)
+  ) {
+    return buildYandexLocationUrl({
+      lat: params.latitude,
+      lng: params.longitude,
+      title: params.title,
+      zoom: params.zoom,
+    });
+  }
+
+  return null;
+}
+
 /**
  * Generates direct navigation and embedding URLs without requiring third-party API keys.
  */
@@ -326,10 +379,9 @@ export function getMapNavigationUrls(params: {
   zoom?: number;
 }): MapNavigationUrls {
   const { lat, lng, title, zoom = 17 } = params;
-  const label = encodeURIComponent(title || 'AvtoPoisk Do‘koni');
 
   return {
-    yandexUrl: `https://yandex.uz/maps/?pt=${lng},${lat}&z=${zoom}&l=map&text=${label}`,
+    yandexUrl: buildYandexLocationUrl({ lat, lng, title, zoom }),
     yandexWidgetUrl: getYandexMapWidgetUrl({ lat, lng, zoom, markerText: title }),
     yandexRouteUrl: `https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`,
     yandexMobileScheme: `yandexnavi://build_route_on_map?lat_to=${lat}&lon_to=${lng}`,

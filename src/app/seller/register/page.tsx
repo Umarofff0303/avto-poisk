@@ -21,7 +21,7 @@ import {
   FileCheck,
   RefreshCw,
 } from 'lucide-react';
-import { LocationPickerMap } from '@/components/map/LocationPickerMap';
+import { StoreLocationLinkBuilder } from '@/components/map/StoreLocationLinkBuilder';
 
 const REGIONS = [
   'Toshkent shahar',
@@ -78,6 +78,7 @@ export default function SellerRegisterPage() {
   const [innOrTaxId, setInnOrTaxId] = useState('');
   const [address, setAddress] = useState('');
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationUrl, setLocationUrl] = useState<string | null>(null);
   const [addressNote, setAddressNote] = useState('');
   const [region, setRegion] = useState('Toshkent shahar');
   const [specializationBrands, setSpecializationBrands] = useState<string[]>(['Chevrolet', 'Daewoo']);
@@ -145,6 +146,7 @@ export default function SellerRegisterPage() {
           region: region.trim(),
           latitude: coords?.lat ?? null,
           longitude: coords?.lng ?? null,
+          locationUrl: locationUrl?.trim() || null,
           addressNote: addressNote.trim() || null,
           specializationBrands,
           notes: notes.trim() || null,
@@ -185,13 +187,19 @@ export default function SellerRegisterPage() {
         <p className="mt-2 text-sm text-[#86868B]">
           Do‘koningizni ro‘yxatdan o‘tkazish va sotuvchi bo‘lish uchun avval tizimga kiring.
         </p>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/login?callbackUrl=/seller/register"
-            className="inline-flex items-center gap-2 rounded bg-[var(--accent)] px-6 py-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-11 items-center gap-2 rounded bg-[var(--accent)] px-6 py-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
           >
             <LogIn className="h-4 w-4" />
-            <span>Tizimga kirish (Google yoki Email)</span>
+            <span>Tizimga kirish</span>
+          </Link>
+          <Link
+            href="/register?callbackUrl=/seller/register"
+            className="inline-flex min-h-11 items-center gap-2 rounded border border-[#D1D1D6] bg-white px-6 py-3 text-xs font-bold text-[#1D1D1F] hover:bg-slate-50"
+          >
+            <span>Yangi akkaunt ochish</span>
           </Link>
         </div>
       </div>
@@ -464,19 +472,21 @@ export default function SellerRegisterPage() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#86868B]">
-              Do‘kon geolokatsiyasi (Xaritadan tanlang)
-            </label>
-            <LocationPickerMap
-              value={coords}
-              onChange={(c) => {
-                setCoords({ lat: c.lat, lng: c.lng });
-                if (c.marketName && !address) {
-                  setAddress(c.marketName);
+          <div className="sm:col-span-2">
+            <StoreLocationLinkBuilder
+              value={{ lat: coords?.lat ?? null, lng: coords?.lng ?? null, locationUrl }}
+              storeTitle={storeName || 'Yangi avto ehtiyot qismlar do‘koni'}
+              onChange={(next) => {
+                setCoords(
+                  next.lat !== null && next.lng !== null
+                    ? { lat: next.lat, lng: next.lng }
+                    : null
+                );
+                setLocationUrl(next.locationUrl);
+                if (next.marketName && !address) {
+                  setAddress(next.marketName);
                 }
               }}
-              height={220}
             />
           </div>
         </div>

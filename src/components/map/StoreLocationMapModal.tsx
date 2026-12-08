@@ -12,15 +12,12 @@ import {
   Navigation,
   Compass,
   Store,
-  Layers,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
+  Map as MapIcon,
   Package,
   ShieldCheck,
   Phone,
 } from 'lucide-react';
-import { getMapNavigationUrls, parseCoordinatesFromInput } from '@/lib/geo-map';
+import { getMapNavigationUrls, parseCoordinatesFromInput, resolveStoreYandexUrl } from '@/lib/geo-map';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
 import { requiresUnoptimizedImage } from '@/lib/image-variants';
@@ -71,7 +68,8 @@ export function StoreLocationMapModal({
   sellerPhone,
 }: StoreLocationMapModalProps) {
   const [copiedCoords, setCopiedCoords] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState<number>(17);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showOsmPreview, setShowOsmPreview] = useState(false);
   const [storeListings, setStoreListings] = useState<StorePartItem[]>([]);
   const [loadingListings, setLoadingListings] = useState(false);
 
@@ -91,8 +89,27 @@ export function StoreLocationMapModal({
     typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng);
 
   const navUrls = hasCoordinates
-    ? getMapNavigationUrls({ lat: lat!, lng: lng!, title: storeName, zoom: zoomLevel })
+    ? getMapNavigationUrls({ lat: lat!, lng: lng!, title: storeName, zoom: 17 })
     : null;
+
+  const fullAddress = [
+    marketName || marketAddress,
+    marketRow,
+    shopNumber,
+    region,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const primaryYandexUrl =
+    resolveStoreYandexUrl({
+      locationUrl,
+      latitude: hasCoordinates ? lat! : null,
+      longitude: hasCoordinates ? lng! : null,
+      title: storeName,
+    }) ||
+    navUrls?.yandexUrl ||
+    `https://yandex.uz/maps/?text=${encodeURIComponent(fullAddress || storeName)}`;
 
   // Fetch what's available in this store ("Nimalar ilinadi")
   useEffect(() => {
@@ -134,17 +151,12 @@ export function StoreLocationMapModal({
     }
   };
 
-  const fullAddress = [
-    marketName || marketAddress,
-    marketRow,
-    shopNumber,
-    region,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-  const handleZoom = (delta: number) => {
-    setZoomLevel((prev) => Math.min(19, Math.max(14, prev + delta)));
+  const handleCopyYandexLink = () => {
+    navigator.clipboard?.writeText(primaryYandexUrl).then(() => {
+      setCopiedLink(true);
+      toast.success('Yandex Maps havolasi nusxalandi!');
+      setTimeout(() => setCopiedLink(false), 2000);
+    }).catch(() => toast.error('Havolani nusxalab bo‘lmadi'));
   };
 
   return (
@@ -196,87 +208,18 @@ export function StoreLocationMapModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto">
-          {/* Yandex Map View */}
-          <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E5E5EA] bg-slate-100">
-            {hasCoordinates && navUrls?.yandexWidgetUrl ? (
-              <iframe
-                title={`Yandex Xaritada: ${storeName}`}
-                src={navUrls.yandexWidgetUrl}
-                className="h-full w-full border-0"
-                loading="lazy"
-                allowFullScreen
-              />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="rounded-md bg-slate-200 p-3 text-[var(--accent)]">
-                  <MapPin className="h-7 w-7" />
-                </div>
-                <h4 className="mt-2 text-sm font-bold text-[#1D1D1F]">
-                  {marketName || 'Avtomobil bozori'}
-                </h4>
-                <p className="mt-1 max-w-sm text-xs text-[#86868B]">
-                  {fullAddress || 'Do‘konning manzili belgilangan'}
-                </p>
-              </div>
-            )}
-
-            {/* Yandex Brand Overlay */}
-            <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded border border-[#E5E5EA] bg-white/95 px-2 py-1 text-[11px] font-semibold text-[#1D1D1F] shadow-sm">
-              <Layers className="h-3 w-3 text-[var(--accent)]" />
-              <span>Yandex Xaritalar 1:1</span>
-            </div>
-
-            {/* In-Map Zoom Controls */}
-            {hasCoordinates && (
-              <div className="absolute right-2.5 top-2.5 flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleZoom(1)}
-                  title="Yaqinlashtirish (Do‘kon / Bino darajasi)"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white font-bold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleZoom(-1)}
-                  title="Uzoqlashtirish (Bozor / Hudud darajasi)"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white font-bold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <a
-                  href={navUrls?.yandexUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="To‘liq ekranda Yandex Maps’da ochish"
-                  className="flex h-7 w-7 items-center justify-center rounded border border-[#E5E5EA] bg-white text-[#1D1D1F] shadow-sm hover:bg-slate-50"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            )}
-
-            {/* Zoom Indicator */}
-            {hasCoordinates && (
-              <div className="absolute bottom-2 left-2.5 rounded border border-[#E5E5EA] bg-white/90 px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#86868B]">
-                Masshtab: {zoomLevel === 19 ? 'Do‘kon (19x)' : zoomLevel === 17 ? 'Qator/Bozor (17x)' : `${zoomLevel}x`}
-              </div>
-            )}
-          </div>
-
           {/* Details & Location Info */}
           <div className="space-y-4 p-4">
             {/* Address Banner */}
-            <div className="rounded border border-[#E5E5EA] bg-[#F5F5F7] p-3">
+            <div className="rounded border border-[#E5E5EA] bg-[#F5F5F7] p-3.5">
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                <div className="space-y-1 text-xs">
+                <div className="min-w-0 flex-1 space-y-1.5 text-xs">
                   <div className="font-bold text-[#1D1D1F]">
                     {fullAddress || 'Manzil ko‘rsatilmagan'}
                   </div>
                   {(marketRow || shopNumber) && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {marketRow && (
                         <span className="rounded border border-[#D1D1D6] bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#1D1D1F]">
                           Qator: {marketRow}
@@ -289,16 +232,48 @@ export function StoreLocationMapModal({
                       )}
                     </div>
                   )}
+                  <div className="rounded border border-[#E5E5EA] bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#86868B] break-all">
+                    {primaryYandexUrl}
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Quick 1-Click Navigation Actions */}
-            <div className="space-y-1.5">
+            {/* Quick 1-Click Navigation & Copy Actions */}
+            <div className="space-y-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">
-                Marshrut chizish va borish:
+                Yandex Maps havolasi va marshrut:
               </span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <a
+                  href={primaryYandexUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-10 items-center justify-center gap-2 rounded bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+                >
+                  <Navigation className="h-4 w-4" />
+                  <span>Yandex Maps’da ochish</span>
+                  <ExternalLink className="h-3 w-3 opacity-80" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyYandexLink}
+                  className="flex min-h-10 items-center justify-center gap-2 rounded border border-[#D1D1D6] bg-white px-4 py-2 text-xs font-semibold text-[#1D1D1F] hover:bg-slate-50"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-600" />
+                      <span>Havola nusxalandi!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-[#86868B]" />
+                      <span>Yandex havolani nusxalash</span>
+                    </>
+                  )}
+                </button>
+
                 <a
                   href={
                     navUrls?.yandexRouteUrl ||
@@ -306,11 +281,11 @@ export function StoreLocationMapModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+                  className="flex min-h-10 items-center justify-center gap-2 rounded border border-[#E5E5EA] bg-white px-4 py-2 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50"
                 >
-                  <Navigation className="h-4 w-4" />
-                  <span>Yandex Go / Navigator</span>
-                  <ExternalLink className="h-3 w-3 opacity-80" />
+                  <Navigation className="h-4 w-4 text-[#FF3B30]" />
+                  <span>Yandex Navigator (Yo‘nalish)</span>
+                  <ExternalLink className="h-3 w-3 opacity-60" />
                 </a>
 
                 <a
@@ -322,14 +297,37 @@ export function StoreLocationMapModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded border border-[#E5E5EA] bg-white px-4 py-2.5 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50"
+                  className="flex min-h-10 items-center justify-center gap-2 rounded border border-[#E5E5EA] bg-white px-4 py-2 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50"
                 >
                   <Compass className="h-4 w-4 text-[#86868B]" />
-                  <span>Google Xaritalar</span>
+                  <span>Google Maps</span>
                   <ExternalLink className="h-3 w-3 opacity-60" />
                 </a>
               </div>
             </div>
+
+            {hasCoordinates && navUrls?.embedMapUrl && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowOsmPreview((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                >
+                  <MapIcon className="h-3.5 w-3.5" />
+                  <span>{showOsmPreview ? 'Xaritani yopish' : 'Bepul xarita ko‘rinishini ochish (OSM)'}</span>
+                </button>
+                {showOsmPreview && (
+                  <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded border border-[#E5E5EA] bg-slate-100">
+                    <iframe
+                      title={`Xaritada: ${storeName}`}
+                      src={navUrls.embedMapUrl}
+                      className="h-full w-full border-0"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* "Nimalar ilinadi" - Available Parts in This Store */}
             {storeListings.length > 0 && (

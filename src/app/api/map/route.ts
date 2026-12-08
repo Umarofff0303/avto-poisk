@@ -6,6 +6,7 @@ import {
   calculateDistanceKm,
   parseCoordinatesFromInput,
   getMapNavigationUrls,
+  resolveStoreYandexUrl,
   formatStoreLocation,
   REGION_COORDINATES,
 } from '@/lib/geo-map';
@@ -197,6 +198,13 @@ export async function GET(req: NextRequest) {
         lng,
         title: seller.storeName || seller.name || 'AvtoPoisk Do‘koni',
       });
+      const resolvedYandexUrl =
+        resolveStoreYandexUrl({
+          locationUrl: seller.locationUrl,
+          latitude: lat,
+          longitude: lng,
+          title: seller.storeName || seller.name || 'AvtoPoisk Do‘koni',
+        }) || navUrls.yandexUrl;
 
       const formattedListing = {
         id: item.id,
@@ -224,7 +232,7 @@ export async function GET(req: NextRequest) {
           new Set(item.compatibleModels.map((cm) => cm.carModel.brand.name))
         ),
         carModels: item.compatibleModels.map((cm) => cm.carModel.name),
-        yandexUrl: navUrls.yandexUrl,
+        yandexUrl: resolvedYandexUrl,
         yandexRouteUrl: navUrls.yandexRouteUrl,
         googleUrl: navUrls.googleUrl,
       };
@@ -271,7 +279,7 @@ export async function GET(req: NextRequest) {
           reviewsCount: reviews.length,
           listingsCount: 0,
           listings: [],
-          yandexUrl: navUrls.yandexUrl,
+          yandexUrl: resolvedYandexUrl,
           yandexRouteUrl: navUrls.yandexRouteUrl,
           googleUrl: navUrls.googleUrl,
         });

@@ -70,7 +70,8 @@ export function UserNav({ user, role, adminSession = false, loading }: { user?: 
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
-        <Link href="/seller/profile" className={menuLink}>Do‘kon manzili & Xarita</Link>
+        <Link href="/seller/location" className={menuLink}>Lokatsiya (Yandex link)</Link>
+        <Link href="/seller/profile" className={menuLink}>Do‘kon manzili</Link>
         <Link href="/seller/import" className={menuLink}>Ommaviy yuklash</Link>
         <SellerWalletLink />
       </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}

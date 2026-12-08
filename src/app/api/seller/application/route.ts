@@ -13,6 +13,7 @@ const CreateApplicationSchema = z.object({
   notes: z.string().optional().nullable(),
   latitude: z.number().min(-90).max(90).optional().nullable(),
   longitude: z.number().min(-180).max(180).optional().nullable(),
+  locationUrl: z.string().max(1000).optional().nullable(),
   addressNote: z.string().optional().nullable(),
 });
 
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest) {
         region: data.region.trim(),
         latitude: data.latitude ?? null,
         longitude: data.longitude ?? null,
+        locationUrl: data.locationUrl?.trim() || null,
         addressNote: data.addressNote?.trim() || null,
         specializationBrands: data.specializationBrands,
         notes: data.notes?.trim() || null,

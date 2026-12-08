@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { CarFront, ClipboardList, Plus, Search, Send, Store, User, LayoutDashboard, PackagePlus, Upload, Wallet, Settings2 } from 'lucide-react';
+import { CarFront, ClipboardList, MapPin, Plus, Search, Send, Store, User, LayoutDashboard, PackagePlus, Upload, Wallet, Settings2 } from 'lucide-react';
 import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 import { telegramWebApp, useIsTelegram } from '@/context/TelegramContext';
 import { useMobileKeyboardOpen } from '@/hooks/useMobileKeyboardOpen';
@@ -34,6 +34,7 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
     { href: '/seller/listings/new', label: 'Yangi e’lon', Icon: PackagePlus },
     { href: '/seller/import', label: 'Excel import', Icon: Upload },
     { href: '/seller/wallet', label: 'Hamyon va limit', Icon: Wallet },
+    { href: '/seller/location', label: 'Lokatsiya (Yandex link)', Icon: MapPin },
     { href: '/seller/profile', label: 'Do‘kon profili', Icon: Settings2 },
   ];
   const links = [
