@@ -15,8 +15,10 @@ import SellerImportLayout from '@/app/seller/import/layout';
 import SellerListingsLayout from '@/app/seller/listings/layout';
 import SellerLocationLayout from '@/app/seller/location/layout';
 import SellerProfileLayout from '@/app/seller/profile/layout';
+import SellerRequestsLayout from '@/app/seller/requests/layout';
 import SellerWalletLayout from '@/app/seller/wallet/layout';
 import SellerPage from '@/app/seller/page';
+import { SellerDashboard } from '@/components/seller/SellerDashboard';
 import { requireRole } from '@/lib/require-role';
 
 const sellerLayouts = [
@@ -24,6 +26,7 @@ const sellerLayouts = [
   { path: '/seller/listings', layout: SellerListingsLayout },
   { path: '/seller/location', layout: SellerLocationLayout },
   { path: '/seller/profile', layout: SellerProfileLayout },
+  { path: '/seller/requests', layout: SellerRequestsLayout },
   { path: '/seller/wallet', layout: SellerWalletLayout },
 ];
 
@@ -79,9 +82,11 @@ describe('server panel authorization', () => {
     expect(authMock).toHaveBeenCalledTimes(3);
   });
 
-  it.each(['ADMIN', 'SELLER'])('routes %s from the seller root to listings', async (role) => {
+  it.each(['ADMIN', 'SELLER'])('shows the seller dashboard for %s', async (role) => {
     authMock.mockResolvedValue({ user: { id: 'user-1', role } });
-    await expect(SellerPage()).rejects.toThrow('Redirect: /seller/listings');
+    const page = await SellerPage();
+    expect(page.type).toBe(SellerDashboard);
+    expect(redirectMock).not.toHaveBeenCalled();
   });
 
   it('sends a buyer at the seller root to the application', async () => {

@@ -10,11 +10,8 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
   RefreshCw,
   ArrowRight,
-  Sparkles,
-  FileText,
   AlertTriangle,
 } from 'lucide-react';
 
@@ -49,7 +46,7 @@ export default function CsvImportPage() {
 
   const handleDownloadTemplate = () => {
     const csvContent =
-      'Part Name,Price,Currency,OEM,Category\n' +
+      'Qism nomi,Narx,Valyuta,OEM,Kategoriya\n' +
       'Cobalt old fara original,450000,UZS,96473229,Optika\n' +
       'Lacetti radiator,50,USD,,Sovutish\n' +
       'Gentra orqa bamper,350000,UZS,,Kuzov\n' +
@@ -108,24 +105,24 @@ export default function CsvImportPage() {
       setSummary(data.summary);
       setSkippedRows(data.skippedRows || []);
       setNeedsReviewRows(data.needsReviewRows || []);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Xatolik yuz berdi');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Xatolik yuz berdi');
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="w-full">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-black text-[var(--foreground)]">
-            <FileSpreadsheet className="h-7 w-7 text-emerald-600" />
-            <span>Excel / CSV Ommaviy Import</span>
+          <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-[var(--foreground)]">
+            <FileSpreadsheet className="h-6 w-6 text-[var(--accent)]" />
+            <span>Ro‘yxatni fayldan yuklash</span>
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Minglab ehtiyot qismlarni Excel orqali bir zumda yuklang. Google Gemini AI qismlar modelini avtomatik ajratadi.
+            CSV yoki Excel faylidan ehtiyot qismlarni birgalikda qo‘shing.
           </p>
         </div>
 
@@ -133,16 +130,16 @@ export default function CsvImportPage() {
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex items-center gap-1.5 rounded border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-100"
+            className="inline-flex h-10 items-center gap-1.5 rounded border border-[var(--border)] bg-white px-3.5 text-sm font-medium text-[var(--foreground)] hover:bg-slate-50"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
-            <span>Namuna shablonni yuklab olish (.csv)</span>
+            <span>Shablonni yuklab olish</span>
           </button>
           <Link
             href="/seller/listings/new"
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded border border-[var(--border)] bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            <span>Qo‘lda 1 ta e&apos;lon qo‘shish</span>
+            <span>Bitta e’lon yaratish</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -151,34 +148,34 @@ export default function CsvImportPage() {
       {/* Guide Card */}
       <div className="mb-8 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-5">
         <div className="flex items-start gap-3">
-          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+          <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
           <div className="space-y-2 text-xs text-slate-700">
             <p className="text-sm font-semibold text-[var(--accent-hover)]">
               Qanday ustunlar kerak?
             </p>
             <p>
-              Jadvalingizda quyidagi ustunlar bo‘lishi tavsiya etiladi (katta-kichik harf farqsiz):
+              Faylda quyidagi ustunlardan foydalaning. Ustun nomlarida katta-kichik harf farq qilmaydi:
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] sm:grid-cols-4">
               <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
-                <span className="font-bold text-[var(--accent)]">Part Name *</span>
+                <span className="font-bold text-[var(--accent)]">Qism nomi *</span>
                 <p className="font-sans text-[10px] text-slate-500">Cobalt old fara original</p>
               </div>
               <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
-                <span className="font-bold text-[var(--accent)]">Price *</span>
+                <span className="font-bold text-[var(--accent)]">Narx *</span>
                 <p className="font-sans text-[10px] text-slate-500">450000 yoki 35</p>
               </div>
               <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
-                <span className="font-bold text-slate-700">Currency</span>
-                <p className="font-sans text-[10px] text-slate-500">UZS yoki USD (default UZS)</p>
+                <span className="font-bold text-slate-700">Valyuta</span>
+                <p className="font-sans text-[10px] text-slate-500">UZS yoki USD (odatda UZS)</p>
               </div>
               <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
-                <span className="font-bold text-slate-700">OEM / Code</span>
+                <span className="font-bold text-slate-700">OEM kodi</span>
                 <p className="font-sans text-[10px] text-slate-500">96473229 (ixtiyoriy)</p>
               </div>
             </div>
             <p className="pt-1 text-[11px] text-slate-500">
-              ⚡ <b>Smart Gatekeeper:</b> Narxi bo‘lmagan yoki 0 bo‘lgan qatorlar avtomatik filtrlanadi va hisobingizdan mablag‘ olinmaydi.
+              Narxi yoki nomi kiritilmagan qatorlar o‘tkazib yuboriladi.
             </p>
           </div>
         </div>
@@ -257,23 +254,23 @@ export default function CsvImportPage() {
             </div>
           )}
 
-          {/* Needs Review (Gemini Safety Filtered Rows) */}
+          {/* Import tekshiruvida ajratilgan qatorlar */}
           {needsReviewRows.length > 0 && (
-            <div className="mt-5 rounded-md border border-lime-200 bg-lime-50/60 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-lime-900">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-lime-600" />
+            <div className="mt-5 rounded-md border border-amber-200 bg-amber-50 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
                 <span>
-                  Qo‘lda ko‘rib chiqish kerak ({needsReviewRows.length} ta) — Gemini xavfsizlik filtri bloklagan, lekin import to‘xtamadi:
+                Tekshirish kerak bo‘lgan qatorlar: {needsReviewRows.length} ta.
                 </span>
               </div>
               <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto text-[11px] text-slate-700">
                 {needsReviewRows.map((r, idx) => (
                   <li key={idx} className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-lime-700">
+                    <span className="font-mono font-bold text-amber-800">
                       {r.row}-qator:
                     </span>
                     <span className="font-medium text-[var(--foreground)]">{r.title}</span>
-                    <span className="rounded bg-lime-100 px-1.5 py-0.5 text-[10px] font-semibold text-lime-800">
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                       Sabab: {r.reason}
                     </span>
                   </li>
@@ -284,10 +281,10 @@ export default function CsvImportPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href="/"
+              href="/seller/listings"
               className="rounded bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
             >
-              E&apos;lonlarni bozorda ko‘rish
+              E’lonlarimni ko‘rish
             </Link>
             <button
               onClick={() => {
@@ -338,17 +335,17 @@ export default function CsvImportPage() {
             <button
               type="submit"
               disabled={!file || isUploading}
-              className="flex items-center gap-2 rounded bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
             >
               {isUploading ? (
                 <>
                   <RefreshCw className="h-5 w-5 animate-spin" />
-                  <span>AI bilan tahlil qilinmoqda (50 tadan partiya)...</span>
+                  <span>Fayl tekshirilmoqda…</span>
                 </>
               ) : (
                 <>
                   <Upload className="h-5 w-5" />
-                  <span>Importni boshlash</span>
+                  <span>Yuklashni boshlash</span>
                 </>
               )}
             </button>

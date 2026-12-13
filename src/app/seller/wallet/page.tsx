@@ -106,8 +106,8 @@ export default function SellerWalletPage() {
       setTopUpAmount('');
       setReceiptUrls([]);
       loadWallet();
-    } catch (err: any) {
-      const msg = err.message || 'Xatolik yuz berdi';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Xatolik yuz berdi';
       setSubmitError(msg);
       toast.error(msg);
     } finally {
@@ -130,37 +130,37 @@ export default function SellerWalletPage() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <div className="w-full space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[var(--foreground)]">
-          Sotuvchi hamyoni & Bepul limitlar
+        <h1 className="text-[26px] font-semibold tracking-tight text-[var(--foreground)]">
+          Hamyon va to‘lovlar
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Hisobingizni to‘ldiring va e‘lonlar joylashtirish kvotasini boshqaring.
+          E’lon joylash to‘lovlari va bepul e’lon limitini boshqaring.
         </p>
       </div>
 
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Balance Card */}
-        <div className="rounded-md border border-slate-800 bg-[#1D1D1F] p-6 text-white">
+        <div className="rounded-md border border-[var(--border)] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Joriy hisob balansi
+            <span className="text-xs font-medium text-slate-500">
+              Hamyon balansi
             </span>
-            <Wallet className="h-6 w-6 text-[var(--accent)]" />
+            <Wallet className="h-5 w-5 text-[var(--accent)]" />
           </div>
-          <div className="mt-3 font-mono text-3xl font-black tabular-nums">
+          <div className="mt-3 font-mono text-2xl font-semibold tabular-nums text-[var(--foreground)]">
             {new Intl.NumberFormat('uz-UZ').format(data?.walletBalance || 0)}{' '}
-            <span className="font-sans text-lg font-medium text-slate-300">so&apos;m</span>
+            <span className="font-sans text-base font-medium text-slate-500">so&apos;m</span>
           </div>
-          <p className="mt-2 text-xs text-slate-300">
+          <p className="mt-2 text-xs text-slate-500">
             Balans pullik e&apos;lonlar va CSV import jarayonidagi xizmat haqlariga sarflanadi.
           </p>
         </div>
 
         {/* Free Quota Card */}
-        <div className="rounded-md border border-[var(--border)] bg-white p-6 shadow-sm">
+        <div className="rounded-md border border-[var(--border)] bg-white p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Bepul e&apos;lonlar kvotasi
@@ -192,16 +192,15 @@ export default function SellerWalletPage() {
 
       {/* Manual Top-Up Form */}
       <div className="rounded-md border border-[var(--border)] bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-[var(--foreground)]">
-          Humo / Uzcard orqali hisobni to‘ldirish
+        <h2 className="text-base font-semibold text-[var(--foreground)]">
+          Hamyonni to‘ldirish
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Quyidagi ma&apos;muriyat kartasiga to‘lov qiling va to‘lov skrinshotini yuklang. Admin
-          tasdiqlagach, pul bir necha daqiqada balansingizga tushadi.
+          Kartaga o‘tkazma qiling, so‘ng chek rasmini yuboring. Tasdiqlangandan keyin mablag‘ hamyonga qo‘shiladi.
         </p>
 
         {/* Admin Card Box */}
-        <div className="mt-4 flex flex-col justify-between rounded-md border border-blue-100 bg-[var(--accent-soft)] p-4 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-col justify-between rounded-md border border-[var(--border)] bg-[#F0F2F5] p-4 sm:flex-row sm:items-center">
           <div className="flex items-center space-x-3">
             <div className="rounded bg-[var(--accent)] p-2.5 text-white">
               <CreditCard className="h-6 w-6" />
@@ -219,7 +218,7 @@ export default function SellerWalletPage() {
           <button
             type="button"
             onClick={handleCopyCard}
-            className="mt-3 inline-flex items-center justify-center space-x-1.5 rounded border border-[var(--border)] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50 sm:mt-0"
+            className="mt-3 inline-flex items-center justify-center space-x-1.5 rounded border border-[var(--border)] bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:mt-0"
           >
             {copiedCard ? (
               <>
@@ -235,7 +234,7 @@ export default function SellerWalletPage() {
           </button>
         </div>
 
-        {/* Tezkor P2P To‘lov havolalari (Click va Payme) */}
+        {/* Mavjud Click va Payme to‘lov yo‘llari */}
         <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <a
             href={`https://my.click.uz/clickp2p?card=${(data?.adminCardNumber || '8600000000000000').replace(/\s+/g, '')}${
@@ -243,7 +242,7 @@ export default function SellerWalletPage() {
             }`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center space-x-2 rounded bg-[var(--accent)] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+            className="flex h-10 items-center justify-center space-x-2 rounded border border-[var(--border)] bg-white px-4 text-sm font-medium text-[var(--foreground)] hover:bg-slate-50"
           >
             <span>Click orqali to‘lash</span>
             <ExternalLink className="h-3.5 w-3.5 opacity-80" />
@@ -255,7 +254,7 @@ export default function SellerWalletPage() {
             }`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center space-x-2 rounded bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+            className="flex h-10 items-center justify-center space-x-2 rounded border border-[var(--border)] bg-white px-4 text-sm font-medium text-[var(--foreground)] hover:bg-slate-50"
           >
             <span>Payme orqali to‘lash</span>
             <ExternalLink className="h-3.5 w-3.5 opacity-80" />
@@ -276,7 +275,7 @@ export default function SellerWalletPage() {
                 setTopUpAmount(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
               }}
               placeholder="Masalan: 50 000"
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 font-mono text-sm font-semibold tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 font-mono text-sm font-semibold tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -310,7 +309,7 @@ export default function SellerWalletPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded bg-[var(--accent)] py-3.5 text-sm font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="h-11 rounded bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             {isSubmitting ? 'Yuborilmoqda...' : 'Tasdiqlash uchun yuborish'}
           </button>

@@ -62,12 +62,12 @@ function SellerWalletLink() {
   return <Link href="/seller/wallet" className={menuLink}>Hamyon{balance !== null && <span className="mt-0.5 block font-mono text-xs tabular-nums">{balance.toLocaleString('uz-UZ')} UZS</span>}</Link>;
 }
 
-export function UserNav({ user, role, adminWorkspace = false, loading }: { user?: { name?: string | null }; role?: string; adminWorkspace?: boolean; loading: boolean }) {
+export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = false, loading }: { user?: { name?: string | null }; role?: string; adminWorkspace?: boolean; sellerWorkspace?: boolean; loading: boolean }) {
   const isTma = useIsTelegram();
   const isAdmin = role === 'ADMIN';
   const seller = role === 'SELLER' || isAdmin;
   return <>
-    {!adminWorkspace && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
+    {!adminWorkspace && !sellerWorkspace && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>

@@ -6,7 +6,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Info, Sparkles } from 'lucide-react';
 import { ImageUploader } from '@/components/upload/ImageUploader';
-import { useCurrency } from '@/context/CurrencyContext';
 import { CarModelPicker, type CarModelOption } from '@/components/search/CarModelPicker';
 
 interface BillingInfo {
@@ -21,8 +20,6 @@ interface BillingInfo {
 
 export default function NewListingPage() {
   const router = useRouter();
-  const { currency: globalCurrency } = useCurrency();
-
   // Form states
   const [title, setTitle] = useState('');
   const [oemNumber, setOemNumber] = useState('');
@@ -177,17 +174,17 @@ export default function NewListingPage() {
       }
 
       router.push('/seller/listings');
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Xatolik yuz berdi');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Xatolik yuz berdi');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="w-full">
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-[var(--foreground)]">
+          <h1 className="text-[26px] font-semibold tracking-tight text-[var(--foreground)]">
           Yangi e‘lon joylashtirish
         </h1>
         <p className="mt-1 text-xs text-slate-500">
@@ -209,18 +206,18 @@ export default function NewListingPage() {
             <div className="space-y-1">
               {calculatedFeeUzs === 0 ? (
                 <span>
-                  Sizning bepul e&apos;lonlar kvotangiz faol (<b className="font-mono tabular-nums">{billing.freeQuotaUsed} / {billing.freeListingLimit}</b> ishlatildi). Ushbu e&apos;lonni joylashtirish <b>MUTLAQO BEPUL</b>!
+                  Bepul e’lon limiti: <b className="font-mono tabular-nums">{billing.freeQuotaUsed} / {billing.freeListingLimit}</b> ta ishlatilgan. Ushbu e’lon uchun to‘lov olinmaydi.
                 </span>
               ) : (
                 <>
                   <div>
-                    Bepul e&apos;lonlar limitingiz tugagan. E&apos;lon joylashtirish narxi:{' '}
+                    Bepul e’lon limiti tugagan. Joylashtirish narxi:{' '}
                     <b className="font-mono tabular-nums">{new Intl.NumberFormat('uz-UZ').format(calculatedFeeUzs)} so&apos;m</b> (Hamyon balansi:{' '}
                     <span className="font-mono tabular-nums">{new Intl.NumberFormat('uz-UZ').format(billing.walletBalance)}</span> so&apos;m).
                   </div>
                   {hasInsufficientBalance && (
                     <div className="font-semibold text-rose-600">
-                      ⚠️ Balansingiz yetarli emas! E&apos;lon saqlanadi, ammo to&apos;lov qilinmaguncha <b>QORALAMA (DRAFT)</b> holatida qoladi.
+                      Balansingiz yetarli emas. E’lon joylash uchun hamyonni to‘ldiring.
                     </div>
                   )}
                 </>
@@ -231,7 +228,7 @@ export default function NewListingPage() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 rounded-md border border-[var(--border)] bg-white p-6 shadow-sm lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 rounded-md border border-[var(--border)] bg-white p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
         <div className="space-y-6">
         {/* Title */}
         <div>
@@ -243,7 +240,7 @@ export default function NewListingPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Masalan: Old tormoz kolodkasi (Brake pads)"
-            className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+            className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             required
           />
         </div>
@@ -262,7 +259,7 @@ export default function NewListingPage() {
                 className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)] hover:bg-blue-100 disabled:opacity-40"
               >
                 <Sparkles className="h-3 w-3" />
-                <span>{isAutofilling ? 'AI to‘ldirmoqda…' : 'AI bilan to‘ldirish'}</span>
+                <span>{isAutofilling ? 'Ma’lumot olinmoqda…' : 'Avtomatik to‘ldirish'}</span>
               </button>
             </div>
             <input
@@ -272,7 +269,7 @@ export default function NewListingPage() {
               placeholder="Masalan: 96473229"
               autoCapitalize="characters"
               spellCheck={false}
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 font-mono text-sm uppercase tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 font-mono text-sm uppercase tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
             <p className="mt-1 text-[10px] text-slate-500">OEM raqami bo‘lsa kiriting; bilmasangiz bo‘sh qoldiring.</p>
           </div>
@@ -286,7 +283,7 @@ export default function NewListingPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Masalan: Tormoz tizimi, Xodovoy, Motor"
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -299,8 +296,8 @@ export default function NewListingPage() {
             </label>
             <select
               value={condition}
-              onChange={(e) => setCondition(e.target.value as any)}
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              onChange={(e) => setCondition(e.target.value as 'NEW' | 'USED' | 'ORIGINAL' | 'ANALOG')}
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             >
               <option value="NEW">Yangi</option>
               <option value="USED">Ishlatilgan (B/U)</option>
@@ -315,8 +312,8 @@ export default function NewListingPage() {
             </label>
             <select
               value={currency}
-              onChange={(e) => setCurrency(e.target.value as any)}
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              onChange={(e) => setCurrency(e.target.value as 'UZS' | 'USD')}
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             >
               <option value="UZS">UZS (So&apos;m)</option>
               <option value="USD">USD (Dollar $)</option>
@@ -335,7 +332,7 @@ export default function NewListingPage() {
                 setPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
               }}
               placeholder="Masalan: 120 000"
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 font-mono text-sm font-bold tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 font-mono text-sm font-bold tabular-nums text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
               required
             />
           </div>
@@ -377,7 +374,7 @@ export default function NewListingPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Qismning holati, ishlab chiqaruvchi mamlakat, kafolat muddati haqida ma'lumot..."
-            className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+            className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
           />
         </div>
 

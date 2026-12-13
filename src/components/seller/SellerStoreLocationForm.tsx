@@ -121,7 +121,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12 text-center text-xs text-[#86868B]">
+      <div className="mx-auto max-w-2xl py-12 text-center text-xs text-[#667085]">
         <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
         <p className="mt-2 font-medium">Do‘kon ma’lumotlari yuklanmoqda…</p>
       </div>
@@ -151,8 +151,8 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] px-4 py-8">
-      <div className="mx-auto max-w-2xl">
+    <div className="w-full">
+      <div className="max-w-3xl">
         <div className="mb-4 flex items-center justify-between">
           <Link
             href="/seller/listings"
@@ -170,9 +170,9 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
           )}
         </div>
 
-        <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-white shadow-sm">
-          <div className="border-b border-[#E5E5EA] bg-[#FAFAFC] px-5 py-4">
-            <h1 className="flex items-center gap-2 text-base font-bold text-[#1D1D1F]">
+        <div className="overflow-hidden rounded-md border border-[#E2E5EA] bg-white shadow-sm">
+          <div className="border-b border-[#E2E5EA] bg-[#F0F2F5] px-5 py-4">
+            <h1 className="flex items-center gap-2 text-xl font-semibold text-[#182230]">
               <Store className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
               <span>
                 {focusLocation
@@ -180,8 +180,8 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   : 'Do‘kon Manzili va Yandex Maps Lokatsiyasi'}
               </span>
             </h1>
-            <p className="mt-0.5 text-xs text-[#86868B]">
-              Lokatsiyangizdan bepul Yandex Maps havolasi yarating, nusxalang va do‘koningizga biriktiring — xaridorlar bosganda to‘g‘ridan-to‘g‘ri Yandex Maps’ga o‘tadi.
+            <p className="mt-0.5 text-xs text-[#667085]">
+              Do‘kon joylashuvini belgilang va xaridorlar bilan Yandex Maps havolasini ulashing.
             </p>
           </div>
 
@@ -214,7 +214,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               <div>
                 <label
                   htmlFor="seller-store-name"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Do‘kon nomi *
                 </label>
@@ -224,7 +224,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
                   placeholder="Masalan: GM Original Parts…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   required
                 />
               </div>
@@ -232,7 +232,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               <div>
                 <label
                   htmlFor="seller-phone"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Aloqa telefoni *
                 </label>
@@ -242,7 +242,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+998 90 123 45 67…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 font-mono text-xs tabular-nums text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 font-mono text-xs tabular-nums text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   required
                 />
               </div>
@@ -252,7 +252,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               <div>
                 <label
                   htmlFor="seller-region"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Viloyat / Shahar *
                 </label>
@@ -260,7 +260,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   id="seller-region"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] bg-white px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] bg-white px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                 >
                   {REGIONS.map((r) => (
                     <option key={r} value={r}>
@@ -273,7 +273,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               <div>
                 <label
                   htmlFor="seller-market-address"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Bozor / Ko‘cha nomi *
                 </label>
@@ -283,7 +283,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={marketAddress}
                   onChange={(e) => setMarketAddress(e.target.value)}
                   placeholder="Masalan: Sergeli avtomobil bozori…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   required
                 />
               </div>
@@ -293,7 +293,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               <div>
                 <label
                   htmlFor="seller-market-row"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Bozor qatori / Blok
                 </label>
@@ -303,14 +303,14 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={marketRow}
                   onChange={(e) => setMarketRow(e.target.value)}
                   placeholder="Masalan: 4-qator…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="seller-shop-number"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Do‘kon raqami
                 </label>
@@ -320,14 +320,14 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={shopNumber}
                   onChange={(e) => setShopNumber(e.target.value)}
                   placeholder="Masalan: 18-do‘kon…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="seller-address-note"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Mo‘ljal (ixtiyoriy)
                 </label>
@@ -337,18 +337,18 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                   value={addressNote}
                   onChange={(e) => setAddressNote(e.target.value)}
                   placeholder="Masalan: Asosiy kirish yonida…"
-                  className="min-h-10 w-full rounded border border-[#D1D1D6] px-3 py-2 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                  className="min-h-10 w-full rounded border border-[#E2E5EA] px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
 
             {!focusLocation && locationBuilderSection}
 
-            <div className="flex justify-end border-t border-[#E5E5EA] pt-3">
-              <button
+            <div className="flex justify-end border-t border-[#E2E5EA] pt-3">
+                <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex min-h-11 items-center gap-2 rounded bg-[var(--accent)] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                className="inline-flex min-h-10 items-center gap-2 rounded bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
                 <span>{saving ? 'Saqlanmoqda…' : 'Saqlash'}</span>
