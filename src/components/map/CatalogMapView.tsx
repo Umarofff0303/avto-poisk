@@ -21,7 +21,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ListingItem } from '@/components/listings/ListingCard';
-import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
+import { PartListButton } from '@/components/listings/PartListButton';
+import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
@@ -281,35 +282,33 @@ export function CatalogMapView({
   }, [activeTab, activeStore, activeListing, userCoords, selectedRegion]);
 
   return (
-    <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-white shadow-sm">
+    <div className="overflow-hidden rounded border border-[#E2E5EA] bg-white">
       {/* Top Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#F5F5F7] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5EA] bg-[#F5F6F8] px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent)] text-white shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--accent)] text-white">
             <Compass className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
-              <span>Real Xarita va Do‘konlar (Split-View)</span>
+            <h3 className="flex items-center gap-2 text-xs font-bold text-[#182230]">
+              <span>Xarita va do‘konlar</span>
               <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
                 {selectedRegion || 'O‘zbekiston'} · {stores.length} ta do‘kon
               </span>
             </h3>
-            <p className="text-[11px] text-[#86868B]">
-              Do‘konlar va ehtiyot qismlar joylashuvi · CartoDB Positron Light (OpenStreetMap zaxira xaritasi)
-            </p>
+            <p className="text-[11px] text-[#667085]">Do‘konlar va ehtiyot qismlar joylashuvi</p>
           </div>
         </div>
 
         {/* Tab Switcher: Do'konlar | Ehtiyot qismlar */}
-        <div className="flex items-center rounded-md border border-[#D1D1D6] bg-white p-0.5 shadow-sm">
+        <div className="flex items-center rounded border border-[#E2E5EA] bg-white p-0.5">
           <button
             type="button"
             onClick={() => setActiveTab('stores')}
             className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold ${
               activeTab === 'stores'
-                ? 'bg-[var(--accent)] text-white shadow-sm'
-                : 'text-[#86868B] hover:text-[#1D1D1F]'
+                ? 'bg-[var(--accent)] text-white'
+                : 'text-[#667085] hover:text-[#182230]'
             }`}
           >
             <Store className="h-3.5 w-3.5" />
@@ -320,8 +319,8 @@ export function CatalogMapView({
             onClick={() => setActiveTab('listings')}
             className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold ${
               activeTab === 'listings'
-                ? 'bg-[var(--accent)] text-white shadow-sm'
-                : 'text-[#86868B] hover:text-[#1D1D1F]'
+                ? 'bg-[var(--accent)] text-white'
+                : 'text-[#667085] hover:text-[#182230]'
             }`}
           >
             <Package className="h-3.5 w-3.5" />
@@ -333,20 +332,20 @@ export function CatalogMapView({
       {/* Main Split-View Layout */}
       <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-12">
         {/* Left Panel: Scrollable Stores or Listings List */}
-        <div className="order-2 flex max-h-[620px] flex-col border-t border-[#E5E5EA] bg-white lg:order-1 lg:col-span-5 lg:border-r lg:border-t-0 xl:col-span-4">
-          <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#FAFAFC] p-3">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">
+        <div className="order-2 flex flex-col border-t border-[#E2E5EA] bg-white lg:order-1 lg:col-span-5 lg:max-h-[620px] lg:border-r lg:border-t-0 xl:col-span-4">
+          <div className="flex items-center justify-between border-b border-[#E2E5EA] bg-[#F5F6F8] p-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#667085]">
               {activeTab === 'stores'
                 ? `Yaqindagi do‘konlar (${stores.length})`
                 : `Topilgan detallar (${listings.length})`}
             </span>
-            <span className="text-[10px] text-[#86868B]">Tanlash uchun bosing</span>
+            <span className="text-[10px] text-[#667085]">Tanlash uchun bosing</span>
           </div>
 
-          <div className="flex-1 space-y-2.5 divide-y divide-[#F2F2F7] overflow-y-auto p-2.5">
+          <div className="space-y-2.5 divide-y divide-[#F0F2F5] p-2.5 lg:flex-1 lg:overflow-y-auto">
             {activeTab === 'stores' ? (
               stores.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#86868B]">
+                <div className="p-6 text-center text-xs text-[#667085]">
                   Ushbu hududda hali ro‘yxatdan o‘tgan do‘konlar topilmadi.
                 </div>
               ) : (
@@ -358,13 +357,13 @@ export function CatalogMapView({
                       onClick={() => setSelectedStoreId(store.sellerId)}
                       className={`cursor-pointer rounded-md p-3 ${
                         isSelected
-                          ? 'border border-blue-300 bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/40 shadow-sm'
-                          : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
+                          ? 'border border-[#0A1F44] bg-[var(--accent-soft)]'
+                          : 'border border-transparent bg-white hover:bg-[#F5F6F8]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#1D1D1F]">
+                          <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#182230]">
                             <Store className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                             <span className="truncate">{store.storeName}</span>
                             {store.isVerified && (
@@ -376,9 +375,9 @@ export function CatalogMapView({
                             {store.marketRow && ` · ${store.marketRow}`}
                             {store.shopNumber && ` · ${store.shopNumber}`}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-[#86868B]">{coordinateSourceLabel(store.coordinateSource)}</p>
+                          <p className="mt-0.5 text-[10px] text-[#667085]">{coordinateSourceLabel(store.coordinateSource)}</p>
                           {store.addressNote && (
-                            <p className="mt-0.5 text-[10px] italic text-[#86868B]">
+                            <p className="mt-0.5 text-[10px] italic text-[#667085]">
                               Mo‘ljal: {store.addressNote}
                             </p>
                           )}
@@ -413,7 +412,7 @@ export function CatalogMapView({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded bg-blue-100/80 px-2 py-0.5 text-[10px] font-bold text-[var(--accent-hover)] hover:bg-blue-200"
+                            className="inline-flex items-center gap-1 rounded bg-[#EAF6FF] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-hover)] hover:bg-[#F0F2F5]"
                           >
                             <Navigation2 className="h-2.5 w-2.5" />
                             <span>Yandex Navigator’da ochish</span>
@@ -433,12 +432,12 @@ export function CatalogMapView({
                     onClick={() => setSelectedListingId(item.id)}
                     className={`cursor-pointer rounded-md p-2.5 ${
                       isSelected
-                        ? 'border border-blue-300 bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/40 shadow-sm'
-                        : 'border border-transparent bg-white hover:bg-[#FAFAFC]'
+                        ? 'border border-[#0A1F44] bg-[var(--accent-soft)]'
+                        : 'border border-transparent bg-white hover:bg-[#F5F6F8]'
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-[#E5E5EA] bg-[#F5F5F7]">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-[#E2E5EA] bg-[#F5F6F8]">
                         {item.images?.[0] ? (
                           <Image
                             src={item.images[0]}
@@ -449,25 +448,21 @@ export function CatalogMapView({
                             sizes="64px"
                           />
                         ) : (
-                          <PartImagePlaceholder
-                            category={(item as { category?: string | null }).category}
-                            title={item.title}
-                            size="sm"
-                          />
+                          <BuyerPartImagePlaceholder />
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-1">
-                          <h4 className="truncate text-xs font-bold text-[#1D1D1F]">
+                          <h4 className="truncate text-xs font-bold text-[#182230]">
                             {item.title}
                           </h4>
-                          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-700">
-                            {item.condition}
+                          <span className="shrink-0 rounded bg-[#F0F2F5] px-1.5 py-0.5 text-[9px] font-medium text-[#667085]">
+                            {{ NEW: 'Yangi', USED: 'Ishlatilgan', ORIGINAL: 'Original', ANALOG: 'Analog' }[item.condition]}
                           </span>
                         </div>
 
-                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#86868B]">
+                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#667085]">
                           <Store className="h-3 w-3 shrink-0 text-[var(--accent)]" />
                           <span className="truncate">{item.storeName || item.sellerName || 'Do‘kon'}</span>
                           {item.isVerified && (
@@ -476,12 +471,14 @@ export function CatalogMapView({
                         </div>
 
                         <div className="mt-1 flex items-baseline justify-between">
-                          <div className="font-mono text-xs font-bold tabular-nums text-[#1D1D1F]">
+                          <div className="text-sm font-semibold text-[#182230]">
                             <PriceDisplay
                               priceUzs={item.priceUzs}
                               priceUsd={item.priceUsd}
+                              monospace={false}
                             />
                           </div>
+                          <PartListButton compact part={{ id: item.id, title: item.title, category: item.category, oemNumber: item.oemNumber, condition: item.condition, priceUzs: item.priceUzs, priceUsd: item.priceUsd, images: item.images || [], carModels: item.carModels }} />
                           <Link
                             href={`/listings/${item.id}`}
                             className="inline-flex items-center text-[10px] font-semibold text-[var(--accent)] hover:underline"
@@ -499,7 +496,7 @@ export function CatalogMapView({
         </div>
 
         {/* Right Panel: Interactive CartoDB Positron Light Map */}
-        <div className="relative order-1 min-h-[400px] bg-[#F5F5F7] lg:order-2 lg:col-span-7 lg:min-h-[620px] xl:col-span-8">
+        <div className="relative order-1 min-h-[400px] bg-[#F5F6F8] lg:order-2 lg:col-span-7 lg:min-h-[620px] xl:col-span-8">
           <PartsMap
             markers={markers}
             center={centerCoords}
@@ -517,12 +514,12 @@ export function CatalogMapView({
 
           {/* Active Store / Item Floating Inspector Card */}
           {activeStore && (
-            <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-md border border-[#E5E5EA] bg-white/95 p-3.5 shadow-md backdrop-blur-md sm:right-auto sm:max-w-md">
+            <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded border border-[#E2E5EA] bg-white p-3.5 sm:right-auto sm:max-w-md">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <Store className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                    <span className="truncate text-xs font-bold text-[#1D1D1F]">
+                    <span className="truncate text-xs font-bold text-[#182230]">
                       {activeStore.storeName}
                     </span>
                     {activeStore.isVerified && (
@@ -538,7 +535,7 @@ export function CatalogMapView({
                     {activeStore.shopNumber && `, ${activeStore.shopNumber}`}
                   </p>
                   {activeStore.addressNote && (
-                    <p className="mt-0.5 text-[10px] italic text-[#86868B]">
+                    <p className="mt-0.5 text-[10px] italic text-[#667085]">
                       Mo‘ljal: {activeStore.addressNote}
                     </p>
                   )}
@@ -549,7 +546,7 @@ export function CatalogMapView({
                       href={activeStore.yandexUrl || activeStore.yandexRouteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-3 py-1 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-3 py-1 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
                     >
                       <Navigation2 className="h-3.5 w-3.5" />
                       <span>Yandex Maps’da ochish</span>
@@ -558,7 +555,7 @@ export function CatalogMapView({
                     <button
                       type="button"
                       onClick={() => void handleCopyStoreYandexUrl(activeStore)}
-                      className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                      className="inline-flex items-center gap-1 rounded border border-[#CBD1DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#182230] hover:bg-[#F5F6F8]"
                     >
                       {copiedStoreId === activeStore.sellerId ? (
                         <>
@@ -567,7 +564,7 @@ export function CatalogMapView({
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3.5 w-3.5 text-[#86868B]" />
+                          <Copy className="h-3.5 w-3.5 text-[#667085]" />
                           <span>Linkni nusxalash</span>
                         </>
                       )}
@@ -578,7 +575,7 @@ export function CatalogMapView({
                         href={activeStore.yandexRouteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7]"
+                        className="inline-flex items-center gap-1 rounded border border-[#CBD1DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#182230] hover:bg-[#F5F6F8]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#FF3B30]" />
                         <span>Navigator</span>

@@ -16,6 +16,7 @@ import { Button } from './Button';
 import { CatalogSearch } from '@/components/search/CatalogSearch';
 import { usePartList } from '@/context/PartListContext';
 import { SellerCabinetShell } from '@/components/seller/SellerCabinetShell';
+import { BuyerMarketplaceShell } from '@/components/buyer/BuyerMarketplaceShell';
 
 export function MarketplaceShell({ children, telegramHref }: { children: React.ReactNode; telegramHref: string | null }) {
   const isTma = useIsTelegram();
@@ -30,6 +31,9 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
   const sellerAccess = role === 'SELLER' || isAdmin;
   const sellerWorkspace = pathname.startsWith('/seller') && pathname !== '/seller/register' && (sellerAccess || status === 'loading');
   const sellerRequestDetail = role === 'SELLER' && pathname.startsWith('/requests/');
+  const buyerRoute = pathname === '/' || pathname === '/catalog' || pathname.startsWith('/listings/')
+    || pathname === '/requests' || pathname.startsWith('/requests/') || pathname === '/garage'
+    || pathname === '/parts-list' || pathname === '/profile' || pathname === '/login' || pathname === '/register';
   const links = [
     { href: '/', label: 'Qidiruv', Icon: Search, active: pathname === '/' || pathname.startsWith('/listings/') },
     { href: '/requests', label: 'So‘rovlarim', Icon: ClipboardList, active: pathname.startsWith('/requests') },
@@ -39,6 +43,7 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
   ];
 
   if (sellerWorkspace || sellerRequestDetail) return <SellerCabinetShell>{children}</SellerCabinetShell>;
+  if (buyerRoute && !adminWorkspace) return <BuyerMarketplaceShell telegramHref={telegramHref}>{children}</BuyerMarketplaceShell>;
 
   return <>
     <header className={`catalog-header sticky top-0 z-40 border-b border-[#E5E5EA] bg-white text-[#1D1D1F] ${isTma ? 'pt-[env(safe-area-inset-top)]' : ''}`}>

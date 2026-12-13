@@ -38,7 +38,7 @@ import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-s
 import { resolveStoreYandexUrl } from '@/lib/geo-map';
 import { getOriginalUploadUrl, requiresUnoptimizedImage } from '@/lib/image-variants';
 import { PartListButton } from '@/components/listings/PartListButton';
-import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
+import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { LISTING_CONDITIONS, sellerTelegramLink, type ListingCondition } from '@/lib/catalog';
 import { useCurrency } from '@/context/CurrencyContext';
 import { telegramWebApp } from '@/context/TelegramContext';
@@ -144,8 +144,8 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
         }
         const data = await res.json();
         setListing(data);
-      } catch (err: any) {
-        setErrorMsg(err.message || 'Serverda xatolik yuz berdi');
+      } catch (failure: unknown) {
+        setErrorMsg(failure instanceof Error ? failure.message : 'Serverda xatolik yuz berdi');
       } finally {
         setIsLoading(false);
       }
@@ -278,7 +278,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Gallery Column (7 cols) */}
         <div className="space-y-4 lg:col-span-7">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md border border-[var(--border)] bg-[#F5F5F7]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded border border-[var(--border)] bg-[#F5F6F8]">
             {primaryImage ? (
               <Image
                 src={primaryImage}
@@ -292,11 +292,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 onClick={() => setIsLightboxOpen(true)}
               />
             ) : (
-              <PartImagePlaceholder
-                category={listing.category}
-                title={listing.title}
-                size="lg"
-              />
+              <BuyerPartImagePlaceholder size="lg" />
             )}
 
             {primaryImage && (
@@ -304,7 +300,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 type="button"
                 onClick={() => setIsLightboxOpen(true)}
                 aria-label="Rasmni to‘liq hajmda yaqinlashtirib ko‘rish"
-                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded bg-[#1D1D1F]/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-[#1D1D1F]"
+                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#182230] hover:bg-[#F0F2F5]"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Yaqinlashtirish</span>
@@ -363,7 +359,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-slate-400">Universal detal — barcha mashinalarga mos</span>
+                <span className="text-xs text-slate-500">Moslik ma’lumoti kiritilmagan</span>
               )}
             </div>
           </div>
@@ -383,7 +379,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
 
         {/* Info & Seller Column (5 cols) */}
         <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-md border border-[var(--border)] bg-white p-6 shadow-sm">
+          <div className="rounded border border-[var(--border)] bg-white p-4 sm:p-5">
             {/* Category */}
             {listing.category && (
               <div className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
@@ -393,7 +389,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
             )}
 
             {/* Title */}
-            <h1 className="mt-3 text-xl font-black text-[var(--foreground)]">
+            <h1 className="mt-3 text-2xl font-semibold leading-tight text-[var(--foreground)]">
               {listing.title}
             </h1>
 
@@ -406,7 +402,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   onClick={handleCopyOem}
                   title="OEM kodini nusxalash"
                   aria-label="OEM kodini nusxalash"
-                  className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[#F5F5F7] px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[#F5F6F8] px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-slate-700 hover:bg-slate-100"
                 >
                   <span>{listing.oemNumber}</span>
                   {copiedOem ? (
@@ -448,14 +444,15 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   priceUzs={listing.priceUzs}
                   priceUsd={listing.priceUsd}
                   showSecondary
-                  className="font-mono text-2xl font-black tabular-nums text-[var(--accent)]"
-                  secondaryClassName="ml-2 font-mono text-xs tabular-nums text-[#86868B]"
+                  monospace={false}
+                  className="text-2xl font-bold tracking-tight text-[var(--accent)]"
+                  secondaryClassName="ml-2 text-xs text-[#667085]"
                 />
               </div>
             </div>
 
             {/* Seller Info & Physical Store Location */}
-            <div className="mt-6 rounded-md border border-[var(--border)] bg-[#F5F5F7]/60 p-4">
+            <div className="mt-6 border-t border-[var(--border)] pt-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-md bg-[var(--accent-soft)] font-bold text-[var(--accent)]">
                   {(listing.seller.storeName || listing.seller.name)[0]?.toUpperCase()}
@@ -510,28 +507,28 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
 
                 return (
                   <div className="mt-3.5 space-y-2.5">
-                    <div className="overflow-hidden rounded-md border border-[#E5E5EA] bg-[#F5F5F7] shadow-sm">
+                    <div className="overflow-hidden rounded border border-[#E2E5EA] bg-white">
                       <div className="bg-white p-3">
                         <div className="flex items-start gap-2">
                           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[#1D1D1F]">
+                            <p className="text-xs font-bold text-[#182230]">
                               {fullLocationText}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#86868B]">
+                            <p className="mt-0.5 text-[11px] text-[#667085]">
                               {coordinateSourceLabel(listing.seller.coordinateSource)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="mt-2.5 flex items-center gap-2 rounded border border-[#E5E5EA] bg-[#F5F5F7] px-2.5 py-1.5">
-                          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#86868B]">
+                        <div className="mt-2.5 flex items-center gap-2 rounded border border-[#E2E5EA] bg-[#F0F2F5] px-2.5 py-1.5">
+                          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#667085]">
                             {yandexDirectUrl}
                           </span>
                           <button
                             type="button"
                             onClick={() => void handleCopyStoreLink()}
-                            className="inline-flex shrink-0 items-center gap-1 rounded border border-[#D1D1D6] bg-white px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] hover:bg-slate-50"
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-[#CBD1DA] bg-white px-2.5 py-1 text-[11px] font-bold text-[#182230] hover:bg-slate-50"
                           >
                             {copiedStoreLink ? (
                               <>
@@ -540,7 +537,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                               </>
                             ) : (
                               <>
-                                <Copy className="h-3 w-3 text-[#86868B]" aria-hidden="true" />
+                                <Copy className="h-3 w-3 text-[#667085]" aria-hidden="true" />
                                 <span>Nusxalash</span>
                               </>
                             )}
@@ -558,7 +555,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                       </div>
 
                       {showMiniMap && (
-                        <div className="relative h-[190px] w-full border-t border-[#E5E5EA]">
+                        <div className="relative h-[190px] w-full border-t border-[#E2E5EA]">
                           <PartsMap
                             center={[lat, lng]}
                             zoom={15}
@@ -586,7 +583,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                         href={yandexDirectUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-10 items-center justify-center gap-1.5 rounded bg-[var(--accent)] px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+                        className="flex min-h-10 items-center justify-center gap-1.5 rounded bg-[var(--accent)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
                       >
                         <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                         <span className="truncate">Yandex Maps’da ochish</span>
@@ -597,11 +594,11 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                         href={`https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-[#D1D1D6] bg-white px-3 py-2 text-xs font-semibold text-[#1D1D1F] shadow-sm hover:bg-slate-50"
+                        className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 py-2 text-xs font-semibold text-[#182230] hover:bg-[#F0F2F5]"
                       >
                         <Compass className="h-3.5 w-3.5 text-[#FF3B30]" aria-hidden="true" />
                         <span className="truncate">Yandex Navigator (Yo‘nalish)</span>
-                        <ExternalLink className="h-3 w-3 text-[#86868B]" aria-hidden="true" />
+                        <ExternalLink className="h-3 w-3 text-[#667085]" aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -663,7 +660,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
             </div>
 
             {/* Request part link */}
-            <div className="mt-4 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-4 text-center">
+            <div className="mt-4 border-t border-[var(--border)] pt-4 text-center">
               <p className="text-xs font-semibold text-[var(--foreground)]">
                 Boshqa qism kerakmi?
               </p>
@@ -690,20 +687,20 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
           aria-modal="true"
           aria-label="Rasmni kattalashtirib ko‘rish"
           onClick={() => setIsLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-black/95 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-white p-3 text-[#182230] sm:p-5"
         >
           {/* Top Zoom Controls Bar */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between gap-2 text-white"
+            className="flex items-center justify-between gap-2 text-[#182230]"
           >
-            <div className="font-mono text-xs tabular-nums text-white/80">
+              <div className="font-mono text-xs tabular-nums text-[#667085]">
               {listing.images.length > 1
                 ? `${selectedImageIndex + 1} / ${listing.images.length}`
                 : listing.title}
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-md border border-white/15 bg-white/10 p-1">
+              <div className="flex items-center gap-1.5 rounded border border-[#E2E5EA] bg-[#F0F2F5] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -715,7 +712,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 }}
                 disabled={zoomLevel <= 1}
                 aria-label="Kichiklashtirish"
-                className="rounded p-1.5 text-white hover:bg-white/15 disabled:opacity-35"
+                className="rounded p-1.5 text-[#182230] hover:bg-white disabled:opacity-35"
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
@@ -729,7 +726,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 }
                 disabled={zoomLevel >= 3.5}
                 aria-label="Yaqinlashtirish"
-                className="rounded p-1.5 text-white hover:bg-white/15 disabled:opacity-35"
+                className="rounded p-1.5 text-[#182230] hover:bg-white disabled:opacity-35"
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
@@ -742,7 +739,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 disabled={zoomLevel === 1 && panOffset.x === 0 && panOffset.y === 0}
                 aria-label="Asl o‘lcham"
                 title="Asl o‘lcham"
-                className="rounded p-1.5 text-white hover:bg-white/15 disabled:opacity-35"
+                className="rounded p-1.5 text-[#182230] hover:bg-white disabled:opacity-35"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -752,7 +749,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
               type="button"
               onClick={() => setIsLightboxOpen(false)}
               aria-label="Yopish"
-              className="rounded-md bg-white/10 p-2 text-white hover:bg-white/20"
+              className="rounded bg-[#F0F2F5] p-2 text-[#182230] hover:bg-[#E2E5EA]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -770,7 +767,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   );
                 }}
                 aria-label="Oldingi rasm"
-                className="absolute left-2 z-20 rounded-md bg-black/60 p-2.5 text-white hover:bg-black/80"
+                className="absolute left-2 z-20 rounded border border-[#E2E5EA] bg-white p-2.5 text-[#182230] hover:bg-[#F0F2F5]"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -865,14 +862,14 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   setSelectedImageIndex((prev) => (prev + 1) % listing.images.length);
                 }}
                 aria-label="Keyingi rasm"
-                className="absolute right-2 z-20 rounded-md bg-black/60 p-2.5 text-white hover:bg-black/80"
+                className="absolute right-2 z-20 rounded border border-[#E2E5EA] bg-white p-2.5 text-[#182230] hover:bg-[#F0F2F5]"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             )}
           </div>
 
-          <p className="text-center text-[11px] text-white/60">
+          <p className="text-center text-[11px] text-[#667085]">
             Yaqinlashtirish uchun rasmga bosing yoki g‘ildirakni aylantiring · kattalashtirilganda suring
           </p>
         </div>

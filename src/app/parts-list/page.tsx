@@ -4,11 +4,11 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, CarFront, Copy, Plus, Send, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Heart, Plus, Send, Share2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
-import { PartShapeIcon } from '@/components/listings/PartShapeIcon';
-import { PartImagePlaceholder } from '@/components/listings/PartImagePlaceholder';
+import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { requiresUnoptimizedImage } from '@/lib/image-variants';
 import { usePartList, type SavedPart } from '@/context/PartListContext';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -31,6 +31,12 @@ function conditionLabel(condition: string) {
   return 'Yangi';
 }
 
+const sharedPartSchema = z.object({
+  id: z.string(), title: z.string(), category: z.string().nullish(), oemNumber: z.string().nullish(),
+  condition: z.string().default('NEW'), priceUzs: z.coerce.number().default(0), priceUsd: z.coerce.number().default(0),
+  images: z.array(z.string()).default([]), carModels: z.array(z.string()).default([]),
+});
+
 function PartsListContent() {
   const { items, ready, add, remove, clear } = usePartList();
   const { currency } = useCurrency();
@@ -50,22 +56,17 @@ function PartsListContent() {
     const controller = new AbortController();
     setLoadingShared(true);
     fetch(`/api/listings?ids=${encodeURIComponent(sharedIds.join(','))}`, { signal: controller.signal })
-      .then(async (res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!controller.signal.aborted && Array.isArray(data?.listings)) {
-          setSharedParts(
-            data.listings.map((item: any) => ({
-              id: item.id,
-              title: item.title,
-              category: item.category ?? null,
-              oemNumber: item.oemNumber ?? null,
-              condition: item.condition || 'NEW',
-              priceUzs: Number(item.priceUzs) || 0,
-              priceUsd: Number(item.priceUsd) || 0,
-              images: Array.isArray(item.images) ? item.images : [],
-              carModels: Array.isArray(item.carModels) ? item.carModels : [],
-            }))
-          );
+      .then(async response => {
+        if (!response.ok) return null;
+        const result = z.object({ listings: z.array(z.unknown()) }).safeParse(await response.json());
+        return result.success ? result.data.listings : null;
+      })
+      .then((listings) => {
+        if (!controller.signal.aborted && listings) {
+          setSharedParts(listings.flatMap((item: unknown) => {
+            const result = sharedPartSchema.safeParse(item);
+            return result.success ? [result.data] : [];
+          }));
         }
       })
       .catch(() => {})
@@ -93,8 +94,8 @@ function PartsListContent() {
     }
     toast.success(
       added > 0
-        ? `${added} ta detal shaxsiy ro‘yxatingizga saqlandi`
-        : 'Barcha detallar allaqachon ro‘yxatingizda bor'
+        ? `${added} ta detal saralanganlarga saqlandi`
+        : 'Bu detallar allaqachon saqlangan'
     );
   };
 
@@ -109,7 +110,7 @@ function PartsListContent() {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'AvtoPoisk — Avto ehtiyot qismlar ro‘yxati',
+      title: 'AvtoPoisk — Saralangan detallar',
           text: shareText,
           url: shareUrl,
         });
@@ -130,7 +131,7 @@ function PartsListContent() {
     const text = buildPartsListExportText(displayedItems, currency, getShareUrl());
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('Usta va Telegram uchun ro‘yxat matni nusxalandi');
+      toast.success('Detallar ro‘yxati nusxalandi');
     } catch {
       toast.error('Matnni nusxalab bo‘lmadi');
     }
@@ -170,26 +171,26 @@ function PartsListContent() {
   const pricedCount = currency === 'UZS' ? totals.pricedUzsCount : totals.pricedUsdCount;
 
   return (
-    <main className="min-h-[calc(100dvh-60px)] bg-[#F4F5F7] px-4 py-6 pb-24 text-slate-900 sm:py-8">
+    <main className="min-h-[calc(100dvh-60px)] bg-[#F5F6F8] px-4 py-6 pb-24 text-slate-900 sm:py-8">
       <div className="mx-auto max-w-5xl">
-        <Link href="/#catalog-results" className="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
+        <Link href="/catalog" className="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
           <ArrowLeft size={17} aria-hidden="true" />Katalogga qaytish
         </Link>
 
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded border border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[var(--accent)]">
-              <CarFront size={22} aria-hidden="true" />
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Heart size={21} aria-hidden="true" />
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">
                 {viewingSharedLink ? 'Ulashilgan ro‘yxat' : 'AvtoPoisk'}
               </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Avto ehtiyot qismlar ro‘yxati</h1>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Saralanganlar</h1>
               <p className="mt-1 text-sm text-slate-600">
                 {viewingSharedLink
-                  ? 'Ushbu ro‘yxat havola orqali yuborilgan. Umumiy summani ko‘rishingiz yoki o‘zingizga saqlashingiz mumkin.'
-                  : 'Keyin ko‘rish, usta bilan bo‘lishish yoki sotuvchilarga birga so‘rov yuborish uchun saqlangan detallar.'}
+                  ? 'Ulashilgan detallarni ko‘ring yoki o‘zingizga saqlang.'
+                  : 'Saqlangan ehtiyot qismlaringiz.'}
               </p>
             </div>
           </div>
@@ -201,7 +202,7 @@ function PartsListContent() {
                 onClick={handleSaveSharedToMine}
                 className="inline-flex h-9 items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] px-3 text-xs font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
               >
-                <Plus size={14} aria-hidden="true" />Mening ro‘yxatimga qo‘shish
+                <Plus size={14} aria-hidden="true" />Saralanganlarga qo‘shish
               </button>
             )}
             {!viewingSharedLink && items.length > 0 && (
@@ -219,14 +220,14 @@ function PartsListContent() {
         {!isBusy && displayedItems.length > 0 && (
           <section
             aria-label="Ro‘yxat umumiy summasi va ulashish"
-            className="mb-5 flex flex-col justify-between gap-4 rounded-md border border-[#E5E5EA] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
+            className="mb-5 flex flex-col justify-between gap-4 rounded-md border border-[#E2E5EA] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
           >
             <div>
-              <p className="text-xs font-medium text-[#86868B]">
+              <p className="text-xs font-medium text-[#667085]">
                 Jami {displayedItems.length} ta detal
                 {negotiableCount > 0 && pricedCount > 0 ? ` (+${negotiableCount} ta kelishiladi)` : ''}
               </p>
-              <p className="mt-0.5 font-mono text-2xl font-bold tracking-tight tabular-nums text-[#1D1D1F]">
+              <p className="mt-0.5 text-2xl font-bold tracking-tight text-[#182230]">
                 {totalText}
               </p>
             </div>
@@ -235,7 +236,7 @@ function PartsListContent() {
               <button
                 type="button"
                 onClick={handleShareLink}
-                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 text-xs font-semibold text-[#182230] hover:border-[#CBD1DA] hover:bg-slate-50"
               >
                 <Share2 size={14} className="text-[var(--accent)]" aria-hidden="true" />
                 <span>Havola ulashish</span>
@@ -243,15 +244,15 @@ function PartsListContent() {
               <button
                 type="button"
                 onClick={handleCopyListText}
-                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 text-xs font-semibold text-[#182230] hover:border-[#CBD1DA] hover:bg-slate-50"
               >
-                <Copy size={14} className="text-[#86868B]" aria-hidden="true" />
+                <Copy size={14} className="text-[#667085]" aria-hidden="true" />
                 <span>Usta uchun nusxalash</span>
               </button>
               <button
                 type="button"
                 onClick={handleSendToTelegram}
-                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 text-xs font-semibold text-[var(--accent)] hover:border-[#D1D1D6] hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 text-xs font-semibold text-[var(--accent)] hover:border-[#CBD1DA] hover:bg-slate-50"
               >
                 <Send size={14} aria-hidden="true" />
                 <span>Telegram</span>
@@ -273,78 +274,34 @@ function PartsListContent() {
           </div>
         ) : displayedItems.length === 0 ? (
           <section className="rounded-md border border-slate-200 bg-white px-5 py-12 text-center">
-            <CarFront className="mx-auto h-10 w-10 text-slate-300" strokeWidth={1.5} aria-hidden="true" />
-            <h2 className="mt-3 text-base font-bold">Avto ro‘yxat hozircha bo‘sh</h2>
+            <Heart className="mx-auto h-10 w-10 text-slate-300" strokeWidth={1.5} aria-hidden="true" />
+            <h2 className="mt-3 text-base font-bold">Saralanganlar bo‘sh</h2>
             <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
               {viewingSharedLink
                 ? 'Ulashilgan ro‘yxatdagi e’lonlar topilmadi yoki sotuvdan olib tashlangan.'
-                : 'Katalogdagi detal kartochkasidan “Avto ro‘yxatga qo‘shish” tugmasini bosing. Tanlovlaringiz shu qurilmada saqlanadi.'}
+                : 'Katalogda yoqqan detalni saralanganlarga qo‘shing.'}
             </p>
             <Link
-              href="/#catalog-results"
+              href="/catalog"
               className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
             >
               Katalogni ko‘rish
             </Link>
           </section>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {displayedItems.map((part) => (
-              <article key={part.id} className="flex min-w-0 flex-col justify-between rounded-md border border-slate-200 bg-white p-3 hover:border-slate-300">
-                <div>
-                  <div className="flex gap-3">
-                    <Link
-                      href={`/listings/${part.id}`}
-                      aria-label={`${part.title} tafsilotlarini ko‘rish`}
-                      className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded border border-slate-200 bg-[#F5F5F7] text-slate-400"
-                    >
-                      {part.images[0] ? (
-                        <Image
-                          src={part.images[0]}
-                          alt={part.title}
-                          fill
-                          sizes="80px"
-                          className={part.images[0].toLowerCase().endsWith('.svg') ? 'object-contain p-1' : 'object-cover'}
-                          unoptimized={requiresUnoptimizedImage(part.images[0])}
-                        />
-                      ) : (
-                        <PartImagePlaceholder category={part.category} title={part.title} size="sm" />
-                      )}
-                    </Link>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-                        <PartShapeIcon category={part.category} title={part.title} size={13} className="text-[var(--accent)]" />
-                        <span className="truncate">{part.category || 'Ehtiyot qism'}</span>
-                        <span className="ml-auto shrink-0 rounded-sm border border-slate-200 px-1.5 py-0.5">
-                          {conditionLabel(part.condition)}
-                        </span>
-                      </div>
-                      <Link href={`/listings/${part.id}`} className="line-clamp-2 text-sm font-bold leading-5 text-slate-900 hover:text-[var(--accent)]">
-                        {part.title}
-                      </Link>
-                      {part.oemNumber && <p className="mt-1 font-mono text-[10px] font-semibold tabular-nums text-slate-600">OEM: {part.oemNumber}</p>}
-                    </div>
-                  </div>
-                  {part.carModels?.length ? <p className="mt-2 truncate text-[11px] text-slate-600">Mos: {part.carModels.slice(0, 3).join(', ')}</p> : null}
-                </div>
-                <div className="mt-2 flex items-end justify-between gap-2 border-t border-slate-100 pt-2">
-                  <PriceDisplay
-                    priceUzs={part.priceUzs}
-                    priceUsd={part.priceUsd}
-                    showSecondary
-                    className="font-mono text-base font-bold tabular-nums text-slate-900"
-                    secondaryClassName="ml-1 font-mono text-[10px] tabular-nums text-slate-500"
-                  />
-                  {!viewingSharedLink && (
-                    <button
-                      type="button"
-                      onClick={() => remove(part.id)}
-                      aria-label={`${part.title} ro‘yxatdan olib tashlash`}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded border border-slate-300 bg-white text-slate-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
-                  )}
+              <article key={part.id} className="flex min-w-0 flex-col overflow-hidden rounded border border-[#E2E5EA] bg-white">
+                <Link href={`/listings/${encodeURIComponent(part.id)}`} aria-label={`${part.title} tafsilotlarini ko‘rish`} className="relative block aspect-[4/3] bg-[#F0F2F5]">
+                  {part.images[0] ? <Image src={part.images[0]} alt={part.title} fill sizes="(max-width: 639px) 48vw, 30vw" className={part.images[0].toLowerCase().endsWith('.svg') ? 'object-contain p-2' : 'object-cover'} unoptimized={requiresUnoptimizedImage(part.images[0])} /> : <BuyerPartImagePlaceholder />}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col p-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#667085]"><span className="truncate">{part.category || 'Ehtiyot qism'}</span><span className="shrink-0">{conditionLabel(part.condition)}</span></div>
+                  <Link href={`/listings/${encodeURIComponent(part.id)}`} className="mt-1 line-clamp-2 min-h-10 text-sm font-medium leading-5 text-[#182230] hover:text-[#0A1F44]">{part.title}</Link>
+                  {part.oemNumber && <p className="mt-1 truncate font-mono text-[11px] font-medium text-[#667085]">OEM: {part.oemNumber}</p>}
+                  {part.carModels?.length ? <p className="mt-1 truncate text-[11px] text-[#667085]">Mos: {part.carModels.slice(0, 2).join(', ')}</p> : null}
+                  <PriceDisplay priceUzs={part.priceUzs} priceUsd={part.priceUsd} showSecondary monospace={false} className="mt-2 text-base font-bold text-[#182230]" secondaryClassName="ml-1 text-[10px] text-[#667085]" />
+                  {!viewingSharedLink && <button type="button" onClick={() => remove(part.id)} aria-label={`${part.title} saralanganlardan olib tashlash`} className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded border border-[#E2E5EA] text-xs font-medium text-[#667085] hover:bg-[#F0F2F5]"><Trash2 size={14} />Olib tashlash</button>}
                 </div>
               </article>
             ))}
@@ -359,8 +316,8 @@ export default function PartsListPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-[calc(100dvh-60px)] bg-[#F4F5F7] px-4 py-8 text-center text-sm text-slate-500">
-          Avto ro‘yxat yuklanmoqda…
+        <main className="min-h-[calc(100dvh-60px)] bg-[#F5F6F8] px-4 py-8 text-center text-sm text-slate-500">
+          Saralanganlar yuklanmoqda…
         </main>
       }
     >

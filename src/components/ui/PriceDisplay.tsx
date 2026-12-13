@@ -10,6 +10,7 @@ interface PriceDisplayProps {
   showSecondary?: boolean;
   className?: string;
   secondaryClassName?: string;
+  monospace?: boolean;
 }
 
 export function PriceDisplay({
@@ -18,6 +19,7 @@ export function PriceDisplay({
   showSecondary = false,
   className = 'font-bold text-foreground',
   secondaryClassName = 'ml-1.5 text-xs text-muted',
+  monospace = true,
 }: PriceDisplayProps) {
   const { currency, formatPrice } = useCurrency();
 
@@ -48,7 +50,7 @@ export function PriceDisplay({
   }
 
   return (
-    <span className="inline-flex flex-wrap items-baseline font-mono tabular-nums">
+    <span className={`inline-flex flex-wrap items-baseline ${monospace ? 'font-mono tabular-nums' : ''}`}>
       <span className={className}>{primaryText}</span>
       {showSecondary && secondaryText && (
         <span className={secondaryClassName}>{secondaryText}</span>

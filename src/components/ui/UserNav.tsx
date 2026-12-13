@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { ChevronDown, LogOut, Settings, ShieldCheck, Store, User } from 'lucide-react';
 import { useIsTelegram } from '@/context/TelegramContext';
+import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
 
 const menuLink = 'block rounded px-3 py-2.5 text-sm text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]';
+const buyerMenuLink = 'block rounded px-3 py-2.5 text-sm text-[#667085] hover:bg-[#F0F2F5] hover:text-[#182230]';
 const control = 'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded text-sm font-semibold text-[#1D1D1F] hover:bg-slate-100';
+const buyerControl = 'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded text-sm font-semibold text-[#182230] hover:bg-[#F0F2F5]';
 
-function NavDropdown({ label, icon, children, seller = false }: { label: string; icon: ReactNode; children: ReactNode; seller?: boolean }) {
+function NavDropdown({ label, icon, children, seller = false, buyer = false }: { label: string; icon: ReactNode; children: ReactNode; seller?: boolean; buyer?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,7 +36,7 @@ function NavDropdown({ label, icon, children, seller = false }: { label: string;
       }
     }}>
     <button type="button" ref={trigger} aria-label={label} aria-expanded={open} aria-controls={id}
-      onClick={() => setOpen(value => !value)} className={`${control} ${seller ? 'px-2' : 'w-8 border border-[#E5E5EA] hover:border-[#D1D1D6] sm:w-auto sm:px-3'}`}>
+      onClick={() => setOpen(value => !value)} className={`${buyer ? buyerControl : control} ${seller ? 'px-2' : `w-8 border ${buyer ? 'border-[#E2E5EA] hover:border-[#CBD1DA]' : 'border-[#E5E5EA] hover:border-[#D1D1D6]'} sm:w-auto sm:px-3`}`}>
       {icon}<span className={seller ? 'hidden lg:inline' : 'hidden sm:inline'}>{label}</span><ChevronDown size={13} aria-hidden="true" className={`hidden md:block ${open ? 'rotate-180' : ''}`} />
     </button>
     <div id={id} hidden={!open} onClickCapture={event => {
@@ -62,12 +65,12 @@ function SellerWalletLink() {
   return <Link href="/seller/wallet" className={menuLink}>Hamyon{balance !== null && <span className="mt-0.5 block font-mono text-xs tabular-nums">{balance.toLocaleString('uz-UZ')} UZS</span>}</Link>;
 }
 
-export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = false, loading }: { user?: { name?: string | null }; role?: string; adminWorkspace?: boolean; sellerWorkspace?: boolean; loading: boolean }) {
+export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = false, buyerWorkspace = false, loading }: { user?: { name?: string | null }; role?: string; adminWorkspace?: boolean; sellerWorkspace?: boolean; buyerWorkspace?: boolean; loading: boolean }) {
   const isTma = useIsTelegram();
   const isAdmin = role === 'ADMIN';
   const seller = role === 'SELLER' || isAdmin;
   return <>
-    {!adminWorkspace && !sellerWorkspace && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
+    {!adminWorkspace && !sellerWorkspace && !buyerWorkspace && <NavDropdown seller label={seller ? 'Kabinet' : 'Sotuvchilar uchun'} icon={<Store size={16} aria-hidden="true" />}>
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
@@ -89,11 +92,14 @@ export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = 
         <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>
       </NavDropdown>
       : !user ? <Link href="/login" aria-label="Kirish" className={`${control} w-8 border border-[#E5E5EA] hover:border-[#D1D1D6] sm:w-auto sm:px-3`}><User size={16} aria-hidden="true" /><span className="hidden sm:inline">Kirish</span></Link>
-      : <NavDropdown label="Profil" icon={<User size={16} aria-hidden="true" />}>
-        <div className="mb-1 border-b border-[#E5E5EA] px-3 py-2"><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className="text-xs text-[#86868B]">{isAdmin ? 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
+      : <NavDropdown label="Profil" icon={<User size={16} aria-hidden="true" />} buyer={buyerWorkspace}>
+        <div className={`mb-1 border-b px-3 py-2 ${buyerWorkspace ? 'border-[#E2E5EA]' : 'border-[#E5E5EA]'}`}><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className={`text-xs ${buyerWorkspace ? 'text-[#667085]' : 'text-[#86868B]'}`}>{isAdmin ? buyerWorkspace ? 'Admin' : 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
         {isAdmin && <Link href="/admin" className="flex items-center gap-2 rounded px-3 py-2.5 text-sm font-semibold text-[var(--accent-hover)] hover:bg-[var(--accent-soft)]"><ShieldCheck size={15} aria-hidden="true" />Admin paneli</Link>}
-        <Link href="/profile" className={menuLink}>Mening profilim</Link>
-        <Link href="/requests" className={menuLink}>So‘rovlarim</Link>
+        <Link href="/profile" className={buyerWorkspace ? buyerMenuLink : menuLink}>Mening profilim</Link>
+        <Link href="/requests" className={buyerWorkspace ? buyerMenuLink : menuLink}>So‘rovlarim</Link>
+        {buyerWorkspace && <div className="border-t border-[#E2E5EA] px-3 py-2"><p className="mb-2 text-xs text-[#667085]">Valyuta</p><CurrencyToggle variant="buyer" /></div>}
+        {buyerWorkspace && seller && <Link href="/seller/listings" className={buyerMenuLink}>Sotuvchi kabineti</Link>}
+        {buyerWorkspace && !seller && <Link href="/seller/register" className={buyerMenuLink}>Sotuvchi bo‘lish</Link>}
         {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E5E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>}
       </NavDropdown>}
   </>;

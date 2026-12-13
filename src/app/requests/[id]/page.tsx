@@ -354,8 +354,8 @@ export default function LivePartRequestPage({
                   onChange={(e) => setOfferCurrency(e.target.value as any)}
                   className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold"
                 >
-                  <option value="UZS">UZS (So&apos;m)</option>
-                  <option value="USD">USD ($)</option>
+                  <option value="UZS">So‘m (UZS)</option>
+                  <option value="USD">AQSh dollari (USD)</option>
                 </select>
               </div>
 
@@ -371,7 +371,7 @@ export default function LivePartRequestPage({
                     setOfferPrice(clean ? new Intl.NumberFormat('uz-UZ').format(parseInt(clean, 10)) : '');
                   }}
                   placeholder="Masalan: 85 000"
-                  className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 font-mono text-xs font-bold tabular-nums"
+                  className="w-full rounded border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold"
                   required
                 />
               </div>
@@ -465,12 +465,13 @@ export default function LivePartRequestPage({
                       priceUzs={offer.priceUzs}
                       priceUsd={offer.priceUsd}
                       showSecondary={true}
+                      monospace={false}
                       className="text-lg font-extrabold text-[var(--foreground)]"
                       secondaryClassName="ml-2 text-xs text-slate-500"
                     />
 
                     <span className="rounded bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                      {offer.condition}
+                      {offer.condition === 'USED' ? 'Ishlatilgan' : offer.condition === 'ORIGINAL' ? 'Original' : offer.condition === 'ANALOG' ? 'Analog' : 'Yangi'}
                     </span>
                   </div>
 

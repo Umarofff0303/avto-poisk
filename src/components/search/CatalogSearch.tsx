@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Camera, LoaderCircle, ScanBarcode, Search, X } from 'lucide-react';
 import { z } from 'zod';
 import { useCatalog } from '@/context/CatalogContext';
@@ -26,7 +26,6 @@ const imageResponse = z.object({
 export function CatalogSearch({ className = '' }: { className?: string }) {
   const { query, setQuery, selectedCar } = useCatalog();
   const router = useRouter();
-  const pathname = usePathname();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -66,11 +65,16 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
     setQuery(term);
     setOpen(false);
     setNote('');
-    if (pathname !== '/') {
-      router.push(term ? `/?q=${encodeURIComponent(term)}` : '/');
-    } else {
-      document.getElementById('catalog-results')?.focus();
+    const params = new URLSearchParams();
+    if (term) params.set('q', term);
+    if (selectedCar?.modelId) params.set('modelId', selectedCar.modelId);
+    if (selectedCar?.year) params.set('year', String(selectedCar.year));
+    const existing = new URLSearchParams(window.location.search);
+    for (const key of ['zone', 'condition', 'region', 'minPrice', 'maxPrice', 'delivery', 'sort']) {
+      const value = existing.get(key);
+      if (value && !params.has(key)) params.set(key, value);
     }
+    router.push(`/catalog${params.size ? `?${params.toString()}` : ''}`);
   }
 
   function choose(item: SearchSuggestion) {

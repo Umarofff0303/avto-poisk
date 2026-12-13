@@ -149,10 +149,10 @@ function RequestsContent() {
         >
           <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <h2 id="prefilled-request-title" className="text-base font-bold text-[#1D1D1F]">
+              <h2 id="prefilled-request-title" className="text-base font-bold text-[#182230]">
                 Sotuvchilarga yangi so‘rov yuborish
               </h2>
-              <p className="mt-0.5 text-xs text-[#86868B]">
+              <p className="mt-0.5 text-xs text-[#667085]">
                 Qidiruvdagi detal va avtomobil ma’lumotlari avtomatik to‘ldirildi — telefon raqamingizni kiriting.
               </p>
             </div>

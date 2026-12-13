@@ -117,16 +117,16 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5 px-4 py-6 pb-24">
-      <h1 className="text-xl font-bold text-[#1D1D1F]">Mening profilim</h1>
+      <h1 className="text-xl font-bold text-[#182230]">Mening profilim</h1>
 
       {status === 'loading' ? (
-        <p role="status" className="text-sm text-[#86868B]">
+        <p role="status" className="text-sm text-[#667085]">
           Profil yuklanmoqda…
         </p>
       ) : !session?.user ? (
-        <div className="rounded-md border border-[#E5E5EA] bg-white p-5">
-          <User size={28} className="text-[#86868B]" aria-hidden="true" />
-          <p className="my-3 text-sm text-[#86868B]">
+        <div className="rounded-md border border-[#E2E5EA] bg-white p-5">
+          <User size={28} className="text-[#667085]" aria-hidden="true" />
+          <p className="my-3 text-sm text-[#667085]">
             So‘rovlaringiz va profilingizni boshqarish uchun tizimga kiring.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -138,7 +138,7 @@ export default function ProfilePage() {
             </Link>
             <Link
               href="/register?callbackUrl=/profile"
-              className="inline-flex h-10 items-center rounded border border-[#D1D1D6] bg-white px-4 text-sm font-semibold text-[#1D1D1F] hover:bg-slate-50"
+              className="inline-flex h-10 items-center rounded border border-[#CBD1DA] bg-white px-4 text-sm font-semibold text-[#182230] hover:bg-slate-50"
             >
               Ro‘yxatdan o‘tish
             </Link>
@@ -146,11 +146,11 @@ export default function ProfilePage() {
         </div>
       ) : (
         <>
-          <div className="rounded-md border border-[#E5E5EA] bg-white p-4">
-            <h2 className="font-bold text-[#1D1D1F]">
+          <div className="rounded-md border border-[#E2E5EA] bg-white p-4">
+            <h2 className="font-bold text-[#182230]">
               {account?.name || session.user.name || 'Foydalanuvchi'}
             </h2>
-            <p className="mt-1 break-all text-sm text-[#86868B]">
+            <p className="mt-1 break-all text-sm text-[#667085]">
               {account?.email || session.user.email}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -178,11 +178,11 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <nav className="divide-y divide-[#E5E5EA] rounded-md border border-[#E5E5EA] bg-white">
+          <nav className="divide-y divide-[#E2E5EA] rounded-md border border-[#E2E5EA] bg-white">
             <Link href="/requests" className="flex items-center gap-3 p-4 text-sm font-medium hover:bg-slate-50">
               <ClipboardList size={18} className="text-[var(--accent)]" aria-hidden="true" />
               <span>So‘rovlarim</span>
-              <ChevronRight size={15} className="ml-auto text-[#86868B]" aria-hidden="true" />
+              <ChevronRight size={15} className="ml-auto text-[#667085]" aria-hidden="true" />
             </Link>
             <Link
               href={role === 'SELLER' ? '/seller/listings' : '/seller/register'}
@@ -190,7 +190,7 @@ export default function ProfilePage() {
             >
               <Store size={18} className="text-[var(--accent)]" aria-hidden="true" />
               <span>{role === 'SELLER' ? 'Sotuvchi kabineti' : 'Sotuvchi bo‘lish'}</span>
-              <ChevronRight size={15} className="ml-auto text-[#86868B]" aria-hidden="true" />
+              <ChevronRight size={15} className="ml-auto text-[#667085]" aria-hidden="true" />
             </Link>
             {role === 'SELLER' && (
               <Link
@@ -199,7 +199,7 @@ export default function ProfilePage() {
               >
                 <Phone size={18} className="text-[var(--accent)]" aria-hidden="true" />
                 <span>Do‘kon lokatsiyasi (Yandex Maps link yaratish)</span>
-                <ChevronRight size={15} className="ml-auto text-[#86868B]" aria-hidden="true" />
+                <ChevronRight size={15} className="ml-auto text-[#667085]" aria-hidden="true" />
               </Link>
             )}
           </nav>
@@ -207,14 +207,14 @@ export default function ProfilePage() {
           {/* Recovery Phone Form */}
           <form
             onSubmit={handleSavePhone}
-            className="space-y-3 rounded-md border border-[#E5E5EA] bg-white p-4"
+            className="space-y-3 rounded-md border border-[#E2E5EA] bg-white p-4"
           >
             <div>
-              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#1D1D1F]">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#182230]">
                 <Phone className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                 <span>Tiklash telefon raqami</span>
               </h3>
-              <p className="mt-0.5 text-xs text-[#86868B]">
+              <p className="mt-0.5 text-xs text-[#667085]">
                 Parolni unutib qo‘ysangiz, login va shu telefon raqami mos kelsa AVTOPOISK emailingizga tiklash kodini yuboradi.
               </p>
             </div>
@@ -229,7 +229,7 @@ export default function ProfilePage() {
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="+998 90 123 45 67…"
-                className="h-10 flex-1 rounded border border-[#D1D1D6] px-3 font-mono text-xs tabular-nums text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                className="h-10 flex-1 rounded border border-[#CBD1DA] px-3 font-mono text-xs tabular-nums text-[#182230] focus:border-[var(--accent)] focus:outline-none"
               />
               <button
                 type="submit"
@@ -246,17 +246,17 @@ export default function ProfilePage() {
           {role !== 'ADMIN' && (
             <form
               onSubmit={handleSavePassword}
-              className="space-y-3 rounded-md border border-[#E5E5EA] bg-white p-4"
+              className="space-y-3 rounded-md border border-[#E2E5EA] bg-white p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#1D1D1F]">
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#182230]">
                     <Lock className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                     <span>
                       {account?.hasPassword ? 'Parolni o‘zgartirish' : 'Hisob uchun parol o‘rnatish'}
                     </span>
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#86868B]">
+                  <p className="mt-0.5 text-xs text-[#667085]">
                     Xavfsizlik uchun parollar shifrlangan holda saqlanadi; istalgan vaqt shu yerdan yangi parol o‘rnatishingiz mumkin.
                   </p>
                 </div>
@@ -264,7 +264,7 @@ export default function ProfilePage() {
                   type="button"
                   onClick={() => setShowPasswords((v) => !v)}
                   aria-label={showPasswords ? 'Parollarni yashirish' : 'Parollarni ko‘rsatish'}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#E5E5EA] text-[#86868B] hover:text-[#1D1D1F]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#E2E5EA] text-[#667085] hover:text-[#182230]"
                 >
                   {showPasswords ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -274,7 +274,7 @@ export default function ProfilePage() {
                 <div>
                   <label
                     htmlFor="profile-current-password"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Joriy parol
                   </label>
@@ -286,7 +286,7 @@ export default function ProfilePage() {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Joriy parolingiz…"
-                    className="h-10 w-full rounded border border-[#D1D1D6] px-3 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                    className="h-10 w-full rounded border border-[#CBD1DA] px-3 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
               )}
@@ -295,7 +295,7 @@ export default function ProfilePage() {
                 <div>
                   <label
                     htmlFor="profile-new-password"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Yangi parol (kamida 8 belgi)
                   </label>
@@ -308,13 +308,13 @@ export default function ProfilePage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Yangi parol…"
-                    className="h-10 w-full rounded border border-[#D1D1D6] px-3 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                    className="h-10 w-full rounded border border-[#CBD1DA] px-3 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="profile-confirm-password"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Yangi parolni tasdiqlang
                   </label>
@@ -327,7 +327,7 @@ export default function ProfilePage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Parolni takrorlang…"
-                    className="h-10 w-full rounded border border-[#D1D1D6] px-3 text-xs text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                    className="h-10 w-full rounded border border-[#CBD1DA] px-3 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -349,7 +349,7 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={() => void signOut({ callbackUrl: '/' })}
-              className="rounded border border-[#D1D1D6] bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+              className="rounded border border-[#CBD1DA] bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
             >
               Chiqish
             </button>

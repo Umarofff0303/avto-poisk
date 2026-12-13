@@ -17,7 +17,7 @@ export function parsePartZone(value: string | null | undefined): PartZoneId {
 }
 
 export function catalogZoneHref(value: string | null | undefined): string {
-  return `/?zone=${parsePartZone(value)}#catalog-results`;
+  return `/catalog?zone=${parsePartZone(value)}#catalog-results`;
 }
 
 /** Seller-entered category labels are freeform, so each zone accepts common catalog terms. */
