@@ -20,6 +20,10 @@ interface TelegramWebApp {
   setBottomBarColor?: (color: string) => void;
   openTelegramLink?: (url: string) => void;
   BackButton?: TelegramBackButton;
+  safeAreaInset?: { top: number; bottom: number };
+  contentSafeAreaInset?: { top: number; bottom: number };
+  onEvent?: (event: string, callback: () => void) => void;
+  offEvent?: (event: string, callback: () => void) => void;
 }
 export function telegramWebApp(): TelegramWebApp | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -48,12 +52,36 @@ export function TelegramProvider({ children }: { children: React.ReactNode }) {
       } catch { /* Older Telegram clients may not implement theme methods. */ }
       return true;
     };
-    if (initialize()) return;
+    window.addEventListener('avtopoisk-telegram-ready', initialize);
+    initialize();
     const timer = window.setInterval(() => {
       if (initialize() || ++attempts >= 40) window.clearInterval(timer);
     }, 250);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('avtopoisk-telegram-ready', initialize);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isTma) return;
+    const app = telegramWebApp();
+    const sync = () => {
+      for (const edge of ['top', 'bottom'] as const) {
+        const inset = Math.max(0, app?.safeAreaInset?.[edge] || 0) + Math.max(0, app?.contentSafeAreaInset?.[edge] || 0);
+        document.documentElement.style.setProperty(`--tg-inset-${edge}`, `${inset}px`);
+      }
+    };
+    sync();
+    app?.onEvent?.('safeAreaChanged', sync);
+    app?.onEvent?.('contentSafeAreaChanged', sync);
+    return () => {
+      app?.offEvent?.('safeAreaChanged', sync);
+      app?.offEvent?.('contentSafeAreaChanged', sync);
+      document.documentElement.style.removeProperty('--tg-inset-top');
+      document.documentElement.style.removeProperty('--tg-inset-bottom');
+    };
+  }, [isTma]);
 
   useEffect(() => {
     if (!isTma) return;

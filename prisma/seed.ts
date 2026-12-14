@@ -195,19 +195,19 @@ async function main() {
       id: 'demo-andijan-cobalt-headlight-v1', sellerId: andijanSeller.id, carModelId: cobalt.id,
       title: 'Cobalt fara chap (demo)', normalizedTitle: 'cobalt fara chap demo', oemNumber: '94788159',
       category: 'Faralar va Elektr', description: 'Demo e’lon: Andijon do‘konidagi chap fara namunasi.',
-      priceUsd: 58, priceUzs: 740000, image: '/images/parts/cobalt-headlight.svg',
+      priceUsd: 58, priceUzs: 740000,
     },
     {
       id: 'demo-sergeli-cobalt-brake-v1', sellerId: seller.id, carModelId: cobalt.id,
       title: 'Cobalt old tormoz kolodkasi (demo)', normalizedTitle: 'cobalt tormoz kolodka demo',
       category: 'Tormoz tizimi', description: 'Demo e’lon: Cobalt uchun old kolodka namunasi.',
-      priceUsd: 24, priceUzs: 310000, image: '/images/parts/brake-pads.svg',
+      priceUsd: 24, priceUzs: 310000,
     },
     {
       id: 'demo-sergeli-lacetti-suspension-v1', sellerId: seller.id, carModelId: lacetti.id,
       title: 'Gentra / Lacetti old amortizator (demo)', normalizedTitle: 'gentra lacetti amortizator demo',
       category: 'Xodovoy / Podveska', description: 'Demo e’lon: Gentra va Lacetti uchun old amortizator namunasi.',
-      priceUsd: 42, priceUzs: 540000, image: '/images/parts/suspension.svg',
+      priceUsd: 42, priceUzs: 540000,
     },
   ];
   const demoModelNames = ['Cobalt', 'Gentra', 'Nexia 3', 'Spark', 'Tracker', 'Onix', 'Malibu 2', 'Captiva', 'Damas'];
@@ -219,12 +219,12 @@ async function main() {
   if (demoModels.length !== demoModelNames.length) throw new Error('Demo e’lonlar uchun Chevrolet modellari katalogda topilmadi.');
 
   const demoPartTemplates = [
-    { slug: 'engine-spark-plug', title: 'uchqun shamlar to‘plami', oemBase: 25186680, category: 'Dvigatel va Motor', priceUsd: 18, image: '/images/parts/engine.svg', note: 'Dvigatel uchun demo namuna.' },
-    { slug: 'front-bumper', title: 'old bamper', oemBase: 95188210, category: 'Kuzov va Bamper', priceUsd: 75, image: '/images/parts/body.svg', note: 'Kuzov uchun demo namuna.' },
-    { slug: 'alloy-wheel', title: 'yengil qotishmali disk', oemBase: 95912210, category: 'Balon va Diskalar', priceUsd: 89, image: '/images/parts/wheel.svg', note: 'G‘ildirak uchun demo namuna.' },
-    { slug: 'headlight', title: 'chap fara', oemBase: 94788159, category: 'Faralar va Elektr', priceUsd: 58, image: '/images/parts/cobalt-headlight.svg', note: 'Yoritish tizimi uchun demo namuna.' },
-    { slug: 'brake-pads', title: 'old tormoz kolodkasi', oemBase: 96300001, category: 'Tormoz tizimi', priceUsd: 24, image: '/images/parts/brake-pads.svg', note: 'Tormoz tizimi uchun demo namuna.' },
-    { slug: 'shock-absorber', title: 'old amortizator', oemBase: 96400002, category: 'Xodovoy / Podveska', priceUsd: 42, image: '/images/parts/suspension.svg', note: 'Xodovoy tizimi uchun demo namuna.' },
+    { slug: 'engine-spark-plug', title: 'uchqun shamlar to‘plami', oemBase: 25186680, category: 'Dvigatel va Motor', priceUsd: 18, note: 'Dvigatel uchun demo namuna.' },
+    { slug: 'front-bumper', title: 'old bamper', oemBase: 95188210, category: 'Kuzov va Bamper', priceUsd: 75, note: 'Kuzov uchun demo namuna.' },
+    { slug: 'alloy-wheel', title: 'yengil qotishmali disk', oemBase: 95912210, category: 'Balon va Diskalar', priceUsd: 89, note: 'G‘ildirak uchun demo namuna.' },
+    { slug: 'headlight', title: 'chap fara', oemBase: 94788159, category: 'Faralar va Elektr', priceUsd: 58, note: 'Yoritish tizimi uchun demo namuna.' },
+    { slug: 'brake-pads', title: 'old tormoz kolodkasi', oemBase: 96300001, category: 'Tormoz tizimi', priceUsd: 24, note: 'Tormoz tizimi uchun demo namuna.' },
+    { slug: 'shock-absorber', title: 'old amortizator', oemBase: 96400002, category: 'Xodovoy / Podveska', priceUsd: 42, note: 'Xodovoy tizimi uchun demo namuna.' },
   ];
   const generatedDemoListings = demoModelNames.flatMap((modelName, modelIndex) => {
     const model = modelByName.get(modelName)!;
@@ -243,7 +243,6 @@ async function main() {
         description: `Demo e’lon. ${part.note} Haqiqiy mahsulot va mavjudlikni bildirmaydi.`,
         priceUsd,
         priceUzs: Math.round(priceUsd * 12800),
-        image: part.image,
       };
     });
   });
@@ -261,7 +260,7 @@ async function main() {
       priceUsd: item.priceUsd,
       priceUzs: item.priceUzs,
       currency: 'UZS',
-      images: [item.image],
+      images: [],
       status: ListingStatus.ACTIVE,
     };
     await prisma.listing.upsert({
@@ -280,7 +279,7 @@ async function main() {
       },
     });
   }
-  console.log(`Demo listings seeded: ${allDemoListings.length} sample listings with local images.`);
+  console.log(`Demo listings seeded: ${allDemoListings.length} sample listings without product photos.`);
   console.log(`Vehicle catalog seeded successfully (${UZBEKISTAN_MARKET_MODELS.length} market brand groups plus legacy aliases).`);
 }
 

@@ -352,14 +352,14 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                 listing.compatibleModels.map((cm) => (
                   <span
                     key={cm.id}
-                    className="inline-flex items-center gap-1.5 rounded border border-blue-200 bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-hover)]"
+                    className="inline-flex items-center gap-1.5 rounded border border-border bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-hover)]"
                   >
                     <Check className="h-3 w-3 text-[var(--accent)]" />
                     <span>{cm.brandName} {cm.name}</span>
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-slate-500">Moslik ma’lumoti kiritilmagan</span>
+                <span className="text-xs text-slate-500">Moslikni sotuvchi bilan aniqlashtiring</span>
               )}
             </div>
           </div>

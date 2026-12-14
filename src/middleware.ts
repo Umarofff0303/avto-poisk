@@ -108,7 +108,7 @@ export async function middleware(req: NextRequest) {
 
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=()');
+  response.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self), payment=()');
 
   // Add Anti-Scraping headers on API responses
   if (isApiRoute) {
@@ -119,6 +119,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
+  runtime: 'nodejs',
   matcher: [
     /*
      * Match all requests except static assets and images

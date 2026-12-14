@@ -354,11 +354,10 @@ export function CatalogMapView({
                   return (
                     <div
                       key={store.sellerId}
-                      onClick={() => setSelectedStoreId(store.sellerId)}
-                      className={`cursor-pointer rounded-md p-3 ${
+                      className={`rounded-md border p-3 ${
                         isSelected
-                          ? 'border border-[#0A1F44] bg-[var(--accent-soft)]'
-                          : 'border border-transparent bg-white hover:bg-[#F5F6F8]'
+                          ? 'border-[#0A1F44] bg-[var(--accent-soft)]'
+                          : 'border-transparent bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -370,8 +369,9 @@ export function CatalogMapView({
                               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                             )}
                           </h4>
-                          <p className="mt-1 text-[11px] leading-tight text-slate-600">
-                            📍 {store.marketName || 'Avtobozor'}
+                          <p className="mt-1 flex items-center gap-1 text-[11px] leading-tight text-slate-600">
+                            <MapPin size={12} aria-hidden="true" />
+                            {store.marketName || 'Avtobozor'}
                             {store.marketRow && ` · ${store.marketRow}`}
                             {store.shopNumber && ` · ${store.shopNumber}`}
                           </p>
@@ -388,19 +388,28 @@ export function CatalogMapView({
                             ~{store.distanceKm} km
                           </span>
                         )}
+                        <button
+                          type="button"
+                          aria-label={`Xaritada ko‘rish: ${store.storeName}`}
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedStoreId(store.sellerId)}
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[var(--line)] bg-white text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                        >
+                          <MapPin size={16} aria-hidden="true" />
+                        </button>
                       </div>
 
                       {/* Store Meta & Action Links */}
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]">
                         <span className="font-semibold text-slate-600">
-                          📦 {store.listingsCount} ta ehtiyot qism mavjud
+                          <Package className="inline h-3.5 w-3.5" aria-hidden="true" />{' '}
+                          {store.listingsCount} ta ehtiyot qism mavjud
                         </span>
 
                         <div className="flex items-center gap-1.5">
                           {store.phone && (
                             <a
                               href={`tel:${store.phone}`}
-                              onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-200"
                             >
                               <Phone className="h-2.5 w-2.5 text-emerald-600" />
@@ -411,7 +420,6 @@ export function CatalogMapView({
                             href={store.yandexRouteUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1 rounded bg-[#EAF6FF] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-hover)] hover:bg-[#F0F2F5]"
                           >
                             <Navigation2 className="h-2.5 w-2.5" />
@@ -429,11 +437,10 @@ export function CatalogMapView({
                 return (
                   <div
                     key={item.id}
-                    onClick={() => setSelectedListingId(item.id)}
-                    className={`cursor-pointer rounded-md p-2.5 ${
+                    className={`rounded-md border p-2.5 ${
                       isSelected
-                        ? 'border border-[#0A1F44] bg-[var(--accent-soft)]'
-                        : 'border border-transparent bg-white hover:bg-[#F5F6F8]'
+                        ? 'border-[#0A1F44] bg-[var(--accent-soft)]'
+                        : 'border-transparent bg-white'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -457,6 +464,15 @@ export function CatalogMapView({
                           <h4 className="truncate text-xs font-bold text-[#182230]">
                             {item.title}
                           </h4>
+                          <button
+                            type="button"
+                            aria-label={`Xaritada ko‘rish: ${item.title}`}
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedListingId(item.id)}
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[var(--line)] bg-white text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                          >
+                            <MapPin size={16} aria-hidden="true" />
+                          </button>
                           <span className="shrink-0 rounded bg-[#F0F2F5] px-1.5 py-0.5 text-[9px] font-medium text-[#667085]">
                             {{ NEW: 'Yangi', USED: 'Ishlatilgan', ORIGINAL: 'Original', ANALOG: 'Analog' }[item.condition]}
                           </span>
@@ -529,8 +545,9 @@ export function CatalogMapView({
                     )}
                   </div>
 
-                  <p className="mt-1 text-[11px] text-slate-600">
-                    📍 <span className="font-semibold">{activeStore.marketName || 'Avtobozor'}</span>
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-600">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span className="font-semibold">{activeStore.marketName || 'Avtobozor'}</span>
                     {activeStore.marketRow && `, ${activeStore.marketRow}`}
                     {activeStore.shopNumber && `, ${activeStore.shopNumber}`}
                   </p>

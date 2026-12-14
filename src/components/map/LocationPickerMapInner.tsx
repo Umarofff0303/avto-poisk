@@ -66,7 +66,7 @@ export default function LocationPickerMapInner({
                 display: flex;
                 align-items: center;
                 gap: 5px;
-                background-color: #2F80ED;
+                background-color: #0A1F44;
                 color: #FFFFFF;
                 font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui;
                 font-size: 11px;
@@ -75,9 +75,9 @@ export default function LocationPickerMapInner({
                 border-radius: 6px;
                 white-space: nowrap;
                 border: 2px solid #FFFFFF;
-                box-shadow: 0 4px 14px rgba(47, 128, 237, 0.45);
+                box-shadow: 0 4px 14px rgba(10, 31, 68, 0.45);
               ">
-                <span>📍 Do‘kon shu yerda</span>
+                <span>Do‘kon shu yerda</span>
               </div>
             </div>
           `,
@@ -155,10 +155,10 @@ export default function LocationPickerMapInner({
   };
 
   return (
-    <div className={`overflow-hidden rounded-md border border-[#E5E5EA] bg-white shadow-sm ${className}`}>
+    <div className={`overflow-hidden rounded-md border border-[#E2E5EA] bg-white shadow-sm ${className}`}>
       {/* Top helper bar */}
-      <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#F5F5F7] px-3 py-2 text-xs">
-        <div className="flex items-center gap-1.5 font-medium text-[#1D1D1F]">
+      <div className="flex items-center justify-between border-b border-[#E2E5EA] bg-[#F5F6F8] px-3 py-2 text-xs">
+        <div className="flex items-center gap-1.5 font-medium text-[#182230]">
           <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>Xaritada do‘koningiz joyini bosing yoki markerni suring</span>
         </div>
@@ -177,12 +177,12 @@ export default function LocationPickerMapInner({
       <div
         ref={mapContainerRef}
         style={{ height: typeof height === 'number' ? `${height}px` : height, width: '100%' }}
-        className="relative z-0 bg-[#F5F5F7]"
+        className="relative z-0 bg-[#F5F6F8]"
       />
 
       {/* Bottom coordinate readout */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E5EA] bg-[#FAFAFC] px-3 py-2 text-xs text-[#86868B]">
-        <span className="font-mono text-[11px] tabular-nums text-[#1D1D1F]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E5EA] bg-[#FAFAFC] px-3 py-2 text-xs text-[#667085]">
+        <span className="font-mono text-[11px] tabular-nums text-[#182230]">
           GPS: {currentLat.toFixed(5)}, {currentLng.toFixed(5)}
         </span>
         {nearestMarket && (

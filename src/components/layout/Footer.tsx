@@ -22,7 +22,7 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
   };
 
   return (
-    <footer className={`mt-16 border-t border-slate-800 bg-[#1D1D1F] text-slate-300 ${isTma ? 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-20'}`}>
+    <footer className={`mt-16 border-t border-slate-800 bg-[#182230] text-slate-300 ${isTma ? 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-20'}`}>
       <div className="mx-auto max-w-[1440px] px-4 pt-10 sm:pt-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1.1fr] lg:gap-10">
           <div>

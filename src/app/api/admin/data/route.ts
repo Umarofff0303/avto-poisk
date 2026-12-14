@@ -20,6 +20,8 @@ export async function GET(req: NextRequest) {
     if (!tableResult.success) return NextResponse.json({ error: 'Jadval turi topilmadi' }, { status: 400 });
     const page = Math.max(1, Math.min(100000, Number(params.get('page')) || 1));
     const pageSize = Math.max(1, Math.min(100, Number(params.get('pageSize')) || 25));
+    const search = (params.get('q') || '').trim();
+    const requestedStatus = params.get('status') || '';
     const skip = (page - 1) * pageSize;
 
     if (tableResult.data === 'overview') {
@@ -44,16 +46,38 @@ export async function GET(req: NextRequest) {
         items = rows.map(row => ({ ...row, walletBalance: Number(row.walletBalance) })); total = count; break;
       }
       case 'listings': {
+        const statuses = ['ACTIVE', 'DRAFT', 'SOLD', 'REJECTED', 'INACTIVE'] as const;
+        const status = statuses.find((value) => value === requestedStatus);
+        const where = {
+          ...(search ? { OR: [
+            { title: { contains: search, mode: 'insensitive' as const } },
+            { seller: { name: { contains: search, mode: 'insensitive' as const } } },
+            { seller: { storeName: { contains: search, mode: 'insensitive' as const } } },
+            { category: { contains: search, mode: 'insensitive' as const } },
+          ] } : {}),
+          ...(status ? { status } : {}),
+        };
         const [rows, count] = await Promise.all([
-          prisma.listing.findMany({ ...pagination, select: { id: true, title: true, oemNumber: true, category: true, condition: true, priceUzs: true, priceUsd: true, status: true, deliveryAvailable: true, createdAt: true, seller: { select: { id: true, name: true, email: true } }, compatibleModels: { select: { carModel: { select: { name: true, brand: { select: { name: true } } } } } } } }),
-          prisma.listing.count(),
+          prisma.listing.findMany({ where, ...pagination, select: { id: true, title: true, oemNumber: true, category: true, condition: true, priceUzs: true, priceUsd: true, status: true, deliveryAvailable: true, createdAt: true, seller: { select: { id: true, name: true, email: true } }, compatibleModels: { select: { carModel: { select: { name: true, brand: { select: { name: true } } } } } } } }),
+          prisma.listing.count({ where }),
         ]);
         items = rows.map(row => ({ id: row.id, title: row.title, oemNumber: row.oemNumber, category: row.category, condition: row.condition, priceUzs: Number(row.priceUzs), priceUsd: Number(row.priceUsd), status: row.status, delivery: row.deliveryAvailable, seller: row.seller.name || row.seller.email, compatibleCars: row.compatibleModels.map(item => `${item.carModel.brand.name} ${item.carModel.name}`).join(', '), createdAt: row.createdAt })); total = count; break;
       }
       case 'requests': {
+        const statuses = ['OPEN', 'CLOSED', 'FULFILLED', 'EXPIRED'] as const;
+        const status = statuses.find((value) => value === requestedStatus);
+        const where = {
+          ...(search ? { OR: [
+            { partName: { contains: search, mode: 'insensitive' as const } },
+            { carModelName: { contains: search, mode: 'insensitive' as const } },
+            { region: { contains: search, mode: 'insensitive' as const } },
+            { buyerPhone: { contains: search } },
+          ] } : {}),
+          ...(status ? { status } : {}),
+        };
         const [rows, count] = await Promise.all([
-          prisma.partRequest.findMany({ ...pagination, select: { id: true, buyerPhone: true, partName: true, carModelName: true, year: true, vinCode: true, description: true, condition: true, region: true, status: true, createdAt: true, buyer: { select: { name: true, email: true } }, carModel: { select: { name: true, brand: { select: { name: true } } } }, _count: { select: { offers: true } } } }),
-          prisma.partRequest.count(),
+          prisma.partRequest.findMany({ where, ...pagination, select: { id: true, buyerPhone: true, partName: true, carModelName: true, year: true, vinCode: true, description: true, condition: true, region: true, status: true, createdAt: true, buyer: { select: { name: true, email: true } }, carModel: { select: { name: true, brand: { select: { name: true } } } }, _count: { select: { offers: true } } } }),
+          prisma.partRequest.count({ where }),
         ]);
         items = rows.map(row => ({ id: row.id, buyer: row.buyer?.name || row.buyer?.email || 'Mehmon', buyerPhone: row.buyerPhone, partName: row.partName, car: row.carModel ? `${row.carModel.brand.name} ${row.carModel.name}` : row.carModelName, year: row.year, vinCode: row.vinCode, description: row.description, condition: row.condition, region: row.region, status: row.status, offers: row._count.offers, createdAt: row.createdAt })); total = count; break;
       }
@@ -79,9 +103,20 @@ export async function GET(req: NextRequest) {
         items = rows.map(row => ({ id: row.id, seller: row.seller.name || row.seller.email, phone: row.seller.phone, amountUzs: Number(row.amount), receiptImage: row.receiptImage, transactionRef: row.transactionRef, status: row.status, adminNotes: row.adminNotes, createdAt: row.createdAt, reviewedAt: row.reviewedAt })); total = count; break;
       }
       case 'walletTransactions': {
+        const statuses = ['COMPLETED', 'PENDING', 'REJECTED'] as const;
+        const status = statuses.find((value) => value === requestedStatus);
+        const where = {
+          ...(search ? { OR: [
+            { description: { contains: search, mode: 'insensitive' as const } },
+            { referenceId: { contains: search } },
+            { user: { name: { contains: search, mode: 'insensitive' as const } } },
+            { user: { email: { contains: search, mode: 'insensitive' as const } } },
+          ] } : {}),
+          ...(status ? { status } : {}),
+        };
         const [rows, count] = await Promise.all([
-          prisma.walletTransaction.findMany({ ...pagination, select: { id: true, amount: true, type: true, status: true, balanceAfter: true, topUpRequestId: true, referenceId: true, description: true, createdAt: true, user: { select: { name: true, email: true } } } }),
-          prisma.walletTransaction.count(),
+          prisma.walletTransaction.findMany({ where, ...pagination, select: { id: true, amount: true, type: true, status: true, balanceAfter: true, topUpRequestId: true, referenceId: true, description: true, createdAt: true, user: { select: { name: true, email: true } } } }),
+          prisma.walletTransaction.count({ where }),
         ]);
         items = rows.map(row => ({ id: row.id, user: row.user.name || row.user.email, amountUzs: Number(row.amount), type: row.type, status: row.status, balanceAfterUzs: row.balanceAfter === null ? null : Number(row.balanceAfter), topUpRequestId: row.topUpRequestId, referenceId: row.referenceId, description: row.description, createdAt: row.createdAt })); total = count; break;
       }
@@ -111,7 +146,14 @@ export async function GET(req: NextRequest) {
           prisma.systemConfig.findMany({ skip, take: pageSize, orderBy: { updatedAt: 'desc' }, select: { id: true, freeListingLimit: true, chargeMode: true, fixedFeeAmount: true, percentageRate: true, usdToUzsRate: true, rateUpdatedAt: true, manualOverride: true, adminCardNumber: true, adminCardName: true, supportTelegram: true, updatedAt: true } }),
           prisma.systemConfig.count(),
         ]);
-        items = rows.map(row => ({ ...row, fixedFeeAmount: Number(row.fixedFeeAmount), percentageRate: Number(row.percentageRate), usdToUzsRate: Number(row.usdToUzsRate) })); total = count; break;
+        items = rows.map(row => ({
+          ...row,
+          fixedFeeAmount: Number(row.fixedFeeAmount),
+          percentageRate: Number(row.percentageRate),
+          usdToUzsRate: Number(row.usdToUzsRate),
+          adminCardNumber: `•••• •••• •••• ${row.adminCardNumber.replace(/\D/g, '').slice(-4)}`,
+          adminCardName: 'Yashirilgan',
+        })); total = count; break;
       }
     }
 

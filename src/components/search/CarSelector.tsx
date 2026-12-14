@@ -213,7 +213,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
           {showMatches && (matches.length > 0 || searching || (modelQuery.trim().length > 0 && modelQuery.trim().length < 3)) && <ul id={`${id}-models`} role="listbox" className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded border border-slate-200 bg-white py-1 text-slate-900 shadow-lg">
             {searching ? <li role="status" className="px-3 py-2 text-xs text-slate-500">Modellar qidirilmoqda…</li>
               : matches.length > 0 ? matches.map((item) => <li role="option" aria-selected={item.id === car?.modelId} key={item.id}>
-                <button type="button" onClick={() => selectModel(item)} className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50"><span className="text-slate-500">{item.brand.name}</span><span className="mx-1 text-slate-400">/</span><strong>{item.name}</strong></button>
+                <button type="button" onClick={() => selectModel(item)} className="w-full px-3 py-2 text-left text-xs hover:bg-primary-soft"><span className="text-slate-500">{item.brand.name}</span><span className="mx-1 text-slate-400">/</span><strong>{item.name}</strong></button>
               </li>) : <li className="px-3 py-2 text-xs text-slate-500">Kamida 3 ta harf kiriting.</li>}
           </ul>}
         </div>

@@ -146,7 +146,7 @@ export default function CsvImportPage() {
       </div>
 
       {/* Guide Card */}
-      <div className="mb-8 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-5">
+      <div className="mb-8 rounded-md border border-border bg-[var(--accent-soft)] p-5">
         <div className="flex items-start gap-3">
           <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
           <div className="space-y-2 text-xs text-slate-700">
@@ -157,19 +157,19 @@ export default function CsvImportPage() {
               Faylda quyidagi ustunlardan foydalaning. Ustun nomlarida katta-kichik harf farq qilmaydi:
             </p>
             <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] sm:grid-cols-4">
-              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+              <div className="rounded border border-border bg-white/90 p-2 shadow-sm">
                 <span className="font-bold text-[var(--accent)]">Qism nomi *</span>
                 <p className="font-sans text-[10px] text-slate-500">Cobalt old fara original</p>
               </div>
-              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+              <div className="rounded border border-border bg-white/90 p-2 shadow-sm">
                 <span className="font-bold text-[var(--accent)]">Narx *</span>
                 <p className="font-sans text-[10px] text-slate-500">450000 yoki 35</p>
               </div>
-              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+              <div className="rounded border border-border bg-white/90 p-2 shadow-sm">
                 <span className="font-bold text-slate-700">Valyuta</span>
                 <p className="font-sans text-[10px] text-slate-500">UZS yoki USD (odatda UZS)</p>
               </div>
-              <div className="rounded border border-blue-100 bg-white/90 p-2 shadow-sm">
+              <div className="rounded border border-border bg-white/90 p-2 shadow-sm">
                 <span className="font-bold text-slate-700">OEM kodi</span>
                 <p className="font-sans text-[10px] text-slate-500">96473229 (ixtiyoriy)</p>
               </div>
@@ -233,7 +233,7 @@ export default function CsvImportPage() {
 
           {/* Skipped Rows List */}
           {skippedRows.length > 0 && (
-            <div className="mt-5 rounded-md border border-blue-100 bg-[var(--accent-soft)] p-4">
+            <div className="mt-5 rounded-md border border-border bg-[var(--accent-soft)] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-hover)]">
                 <AlertTriangle className="h-4 w-4" />
                 <span>O‘tkazib yuborilgan qatorlar ({skippedRows.length} ta):</span>

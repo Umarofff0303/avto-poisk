@@ -382,7 +382,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-md border border-[#E5E5EA] bg-white p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-md rounded-md border border-[#E2E5EA] bg-white p-6 shadow-sm sm:p-8">
         {/* Logo & Header */}
         <div className="text-center">
           <Link
@@ -394,18 +394,18 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               strokeWidth={2.2}
               aria-hidden="true"
             />
-            <span className="text-[#1D1D1F]">
+            <span className="text-[#182230]">
               Avto<span className="text-[var(--accent)]">Poisk</span>
             </span>
           </Link>
-          <h1 className="mt-4 text-xl font-bold text-[#1D1D1F]">
+          <h1 className="mt-4 text-xl font-bold text-[#182230]">
             {mode === 'login'
               ? 'Tizimga kirish'
               : mode === 'register'
                 ? 'Yangi akkaunt ochish'
                 : 'Parolni tiklash'}
           </h1>
-          <p className="mt-1 text-sm text-[#86868B]">
+          <p className="mt-1 text-sm text-[#667085]">
             {mode === 'login'
               ? 'Email va parol yoki Google orqali hisobingizga kiring'
               : mode === 'register'
@@ -419,7 +419,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
           <div
             role="tablist"
             aria-label="Autentifikatsiya bo‘limlari"
-            className="mt-5 grid grid-cols-2 gap-1 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] p-1"
+            className="mt-5 grid grid-cols-2 gap-1 rounded-md border border-[#E2E5EA] bg-[#F5F6F8] p-1"
           >
             <button
               type="button"
@@ -428,8 +428,8 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               onClick={() => switchMode('login')}
               className={`min-h-10 rounded px-3 text-xs font-bold transition-colors ${
                 mode === 'login'
-                  ? 'bg-white text-[#1D1D1F] shadow-sm'
-                  : 'text-[#86868B] hover:text-[#1D1D1F]'
+                  ? 'bg-white text-[#182230] shadow-sm'
+                  : 'text-[#667085] hover:text-[#182230]'
               }`}
             >
               Kirish
@@ -441,8 +441,8 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               onClick={() => switchMode('register')}
               className={`min-h-10 rounded px-3 text-xs font-bold transition-colors ${
                 mode === 'register'
-                  ? 'bg-white text-[#1D1D1F] shadow-sm'
-                  : 'text-[#86868B] hover:text-[#1D1D1F]'
+                  ? 'bg-white text-[#182230] shadow-sm'
+                  : 'text-[#667085] hover:text-[#182230]'
               }`}
             >
               Ro‘yxatdan o‘tish
@@ -488,17 +488,17 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
         {/* TAB 1: KIRISH */}
         {mode === 'login' && (
           <div className="mt-5 space-y-4">
-            <form onSubmit={handlePasswordLogin} className="space-y-3.5">
+            <form method="post" onSubmit={handlePasswordLogin} className="space-y-3.5">
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                  className="mb-1 block text-xs font-semibold text-[#182230]"
                 >
                   Email (Login)
                 </label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                     aria-hidden="true"
                   />
                   <input
@@ -511,7 +511,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                     placeholder="masalan: alisher@gmail.com…"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                    className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -520,7 +520,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 <div className="mb-1 flex items-center justify-between">
                   <label
                     htmlFor="login-password"
-                    className="text-xs font-semibold text-[#1D1D1F]"
+                    className="text-xs font-semibold text-[#182230]"
                   >
                     Parol
                   </label>
@@ -537,7 +537,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 </div>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                     aria-hidden="true"
                   />
                   <input
@@ -549,13 +549,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                     placeholder="Parolingizni kiriting…"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                    className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]"
+                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#667085] hover:bg-slate-100 hover:text-[#182230]"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -590,17 +590,17 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               </button>
             </form>
 
-            <div className="flex items-center gap-3 text-xs text-[#86868B]">
-              <span className="h-px flex-1 bg-[#E5E5EA]" />
+            <div className="flex items-center gap-3 text-xs text-[#667085]">
+              <span className="h-px flex-1 bg-[#E2E5EA]" />
               <span>yoki</span>
-              <span className="h-px flex-1 bg-[#E5E5EA]" />
+              <span className="h-px flex-1 bg-[#E2E5EA]" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isGoogleLoading || isLoading}
-              className="flex h-11 w-full items-center justify-center gap-3 rounded border border-[#D1D1D6] bg-white px-4 text-sm font-semibold text-[#1D1D1F] hover:bg-slate-50 disabled:opacity-50"
+              className="flex h-11 w-full items-center justify-center gap-3 rounded border border-[#D1D1D6] bg-white px-4 text-sm font-semibold text-[#182230] hover:bg-slate-50 disabled:opacity-50"
             >
               <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -627,17 +627,17 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
 
         {/* TAB 2: RO'YXATDAN O'TISH (Direct OTP-free account creation) */}
         {mode === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="mt-5 space-y-3.5">
+          <form method="post" onSubmit={handleRegisterSubmit} className="mt-5 space-y-3.5">
             <div>
               <label
                 htmlFor="reg-name"
-                className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                className="mb-1 block text-xs font-semibold text-[#182230]"
               >
                 Ismingiz
               </label>
               <div className="relative">
                 <User
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                   aria-hidden="true"
                 />
                 <input
@@ -650,7 +650,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   placeholder="Masalan: Alisher Karimov…"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
-                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -658,13 +658,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
             <div>
               <label
                 htmlFor="reg-email"
-                className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                className="mb-1 block text-xs font-semibold text-[#182230]"
               >
                 Email manzilingiz (Login)
               </label>
               <div className="relative">
                 <Mail
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                   aria-hidden="true"
                 />
                 <input
@@ -677,7 +677,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   placeholder="masalan: alisher@gmail.com…"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -685,13 +685,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
             <div>
               <label
                 htmlFor="reg-phone"
-                className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                className="mb-1 block text-xs font-semibold text-[#182230]"
               >
                 Telefon raqamingiz (parolni tiklash uchun)
               </label>
               <div className="relative">
                 <Phone
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                   aria-hidden="true"
                 />
                 <input
@@ -704,7 +704,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   placeholder="+998 90 123 45 67…"
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
-                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 font-mono text-sm tabular-nums text-[#1D1D1F] placeholder:font-sans placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 font-mono text-sm tabular-nums text-[#182230] placeholder:font-sans placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -712,13 +712,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
             <div>
               <label
                 htmlFor="reg-password"
-                className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                className="mb-1 block text-xs font-semibold text-[#182230]"
               >
                 Parol yarating (kamida 8 belgi)
               </label>
               <div className="relative">
                 <Lock
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                   aria-hidden="true"
                 />
                 <input
@@ -731,13 +731,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   placeholder="Kamida 8 ta belgi…"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowRegPassword((prev) => !prev)}
                   aria-label={showRegPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#667085] hover:bg-slate-100 hover:text-[#182230]"
                 >
                   {showRegPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -751,13 +751,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
             <div>
               <label
                 htmlFor="reg-confirm-password"
-                className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                className="mb-1 block text-xs font-semibold text-[#182230]"
               >
                 Parolni tasdiqlang
               </label>
               <div className="relative">
                 <Lock
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                   aria-hidden="true"
                 />
                 <input
@@ -770,7 +770,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   placeholder="Parolni qayta kiriting…"
                   value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -813,17 +813,17 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
             </button>
 
             {!forgotOtpSent ? (
-              <form onSubmit={handleSendRecoveryCode} className="space-y-3.5">
+              <form method="post" onSubmit={handleSendRecoveryCode} className="space-y-3.5">
                 <div>
                   <label
                     htmlFor="forgot-email"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Email (Login)
                   </label>
                   <div className="relative">
                     <Mail
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                       aria-hidden="true"
                     />
                     <input
@@ -836,7 +836,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                       placeholder="masalan: alisher@gmail.com…"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -844,13 +844,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 <div>
                   <label
                     htmlFor="forgot-phone"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Hisobga biriktirilgan telefon raqami
                   </label>
                   <div className="relative">
                     <Phone
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                       aria-hidden="true"
                     />
                     <input
@@ -863,7 +863,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                       placeholder="+998 90 123 45 67…"
                       value={forgotPhone}
                       onChange={(e) => setForgotPhone(e.target.value)}
-                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 font-mono text-sm tabular-nums text-[#1D1D1F] placeholder:font-sans placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 font-mono text-sm tabular-nums text-[#182230] placeholder:font-sans placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -892,12 +892,12 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
+              <form method="post" onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
                 <div>
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="forgot-otp-code"
-                      className="block text-xs font-semibold text-[#1D1D1F]"
+                      className="block text-xs font-semibold text-[#182230]"
                     >
                       AVTOPOISK dan kelgan 6 xonali kod
                     </label>
@@ -911,7 +911,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                   </div>
                   <div className="relative mt-1.5">
                     <KeyRound
-                      className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#86868B]"
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#667085]"
                       aria-hidden="true"
                     />
                     <input
@@ -926,7 +926,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                       placeholder="123456"
                       value={forgotOtp}
                       onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ''))}
-                      className="h-12 w-full rounded border border-[#D1D1D6] bg-white pl-11 pr-4 text-center font-mono text-xl font-bold tracking-[0.3em] text-[#1D1D1F] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-12 w-full rounded border border-[#D1D1D6] bg-white pl-11 pr-4 text-center font-mono text-xl font-bold tracking-[0.3em] text-[#182230] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -934,13 +934,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 <div>
                   <label
                     htmlFor="reset-new-password"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Yangi parol (kamida 8 belgi)
                   </label>
                   <div className="relative">
                     <Lock
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                       aria-hidden="true"
                     />
                     <input
@@ -953,13 +953,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                       placeholder="Kamida 8 ta belgi…"
                       value={newResetPassword}
                       onChange={(e) => setNewResetPassword(e.target.value)}
-                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-11 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowResetPassword((v) => !v)}
                       aria-label={showResetPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
-                      className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#86868B] hover:bg-slate-100 hover:text-[#1D1D1F]"
+                      className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#667085] hover:bg-slate-100 hover:text-[#182230]"
                     >
                       {showResetPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -973,13 +973,13 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 <div>
                   <label
                     htmlFor="reset-confirm-password"
-                    className="mb-1 block text-xs font-semibold text-[#1D1D1F]"
+                    className="mb-1 block text-xs font-semibold text-[#182230]"
                   >
                     Yangi parolni tasdiqlang
                   </label>
                   <div className="relative">
                     <Lock
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868B]"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#667085]"
                       aria-hidden="true"
                     />
                     <input
@@ -992,7 +992,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                       placeholder="Parolni qayta kiriting…"
                       value={confirmResetPassword}
                       onChange={(e) => setConfirmResetPassword(e.target.value)}
-                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#1D1D1F] placeholder-[#86868B] focus:border-[var(--accent)] focus:outline-none"
+                      className="h-11 w-full rounded border border-[#D1D1D6] bg-white pl-10 pr-3 text-sm text-[#182230] placeholder-[#667085] focus:border-[var(--accent)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1014,7 +1014,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
 
                 <div className="text-center text-xs">
                   {resendTimer > 0 ? (
-                    <span className="text-[#86868B]">
+                    <span className="text-[#667085]">
                       Qayta yuborish: <span className="font-mono tabular-nums">{resendTimer}</span>s
                     </span>
                   ) : (
@@ -1034,8 +1034,8 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
         )}
 
         {/* Security note */}
-        <div className="mt-6 border-t border-[#E5E5EA] pt-4 text-center">
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#86868B]">
+        <div className="mt-6 border-t border-[#E2E5EA] pt-4 text-center">
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085]">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             <span>Shifrlangan parol va xavfsiz avtorizatsiya</span>
           </div>

@@ -1,192 +1,65 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import type { ModerationListing } from './types';
 
-interface AdminCatalogModerationTabProps {
-  pendingListings: ModerationListing[];
-  pendingApplicationsCount: number;
-  activeSellersCount: number;
-  pendingTopUpsCount: number;
-}
+interface BrandOption { id: string; name: string }
+interface AdminCatalogModerationTabProps { pendingListings: ModerationListing[] }
 
-/** Vehicle catalog model addition and listing moderation queue tab. */
-export function AdminCatalogModerationTab({
-  pendingListings,
-  pendingApplicationsCount,
-  activeSellersCount,
-  pendingTopUpsCount,
-}: AdminCatalogModerationTabProps) {
-  const [newModelBrand, setNewModelBrand] = useState('');
-  const [newModelName, setNewModelName] = useState('');
-  const [newModelVinPrefixes, setNewModelVinPrefixes] = useState('');
-  const [catalogSaving, setCatalogSaving] = useState(false);
+const statusLabels: Record<string, string> = { ACTIVE: 'Faol', DRAFT: 'Qoralama', SOLD: 'Sotilgan', REJECTED: 'Rad etilgan', INACTIVE: 'Nofaol' };
 
-  const handleAddCarModel = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newModelBrand || !newModelName) return;
+export function AdminCatalogModerationTab({ pendingListings }: AdminCatalogModerationTabProps) {
+  const [brands, setBrands] = useState<BrandOption[]>([]);
+  const [brandId, setBrandId] = useState('');
+  const [modelName, setModelName] = useState('');
+  const [vinPrefixes, setVinPrefixes] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-    setCatalogSaving(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/admin/catalog', { signal: controller.signal, cache: 'no-store' })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Brendlarni yuklab bo‘lmadi.');
+        setBrands(Array.isArray(result.brands) ? result.brands : []);
+        if (result.brands?.[0]) setBrandId(result.brands[0].id);
+      })
+      .catch((failure: unknown) => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Brendlarni yuklab bo‘lmadi.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
+
+  const addModel = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setSaving(true);
     try {
-      const res = await fetch('/api/admin/catalog', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brandId: newModelBrand,
-          name: newModelName,
-          vinPrefixes: newModelVinPrefixes.split(',').map((p) => p.trim()).filter(Boolean),
-        }),
-      });
-
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error || 'Modelni qo‘shib bo‘lmadi');
-
-      setNewModelName('');
-      setNewModelVinPrefixes('');
-      toast.success('Yangi avtomobil modeli katalogga qo‘shildi!');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Katalogga qo‘shishda xatolik');
-    } finally {
-      setCatalogSaving(false);
-    }
+      const response = await fetch('/api/admin/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brandId, name: modelName.trim(), vinPrefixes: vinPrefixes.split(',').map((value) => value.trim()).filter(Boolean) }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Model qo‘shilmadi.');
+      setModelName(''); setVinPrefixes(''); toast.success('Avtomobil modeli katalogga qo‘shildi.');
+    } catch (failure) { toast.error(failure instanceof Error ? failure.message : 'Model qo‘shishda xatolik.'); }
+    finally { setSaving(false); }
   };
 
-  const inputClass =
-    'w-full rounded border border-[var(--border)] bg-[#F5F5F7] px-4 py-2.5 text-xs font-semibold text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none';
-
   return (
-    <div className="space-y-6">
-      <section aria-label="Moderatsiya ko‘rsatkichlari" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          ['Moderatsiya navbatida', pendingListings.length],
-          ['Sotuvchi arizalari', pendingApplicationsCount],
-          ['Faol sotuvchilar', activeSellersCount],
-          ['Kutilayotgan to‘lovlar', pendingTopUpsCount],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-md border border-[var(--border)] bg-white p-4 shadow-sm">
-            <p className="text-xs text-[var(--muted)]">{label}</p>
-            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--foreground)]">{value}</p>
-          </div>
-        ))}
+    <div className="grid gap-8 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
+      <form onSubmit={addModel} className="max-w-xl space-y-5">
+        <div><h2 className="text-base font-semibold">Model qo‘shish</h2><p className="mt-1 text-sm text-[var(--muted)]">Avtomobil katalogida yangi model yarating.</p></div>
+        {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        <label className="block text-sm font-medium">Brend<select name="brandId" required disabled={loading || brands.length === 0} value={brandId} onChange={(event) => setBrandId(event.target.value)} className="mt-1.5 min-h-10 w-full rounded-md border border-[var(--border)] bg-white px-3">{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
+        <label className="block text-sm font-medium">Model nomi<input name="modelName" required maxLength={100} value={modelName} onChange={(event) => setModelName(event.target.value)} placeholder="Masalan: Cobalt" className="mt-1.5 min-h-10 w-full rounded-md border border-[var(--border)] px-3" /></label>
+        <label className="block text-sm font-medium">VIN prefikslari<p className="mt-1 text-xs font-normal text-[var(--muted)]">Vergul bilan ajrating.</p><input name="vinPrefixes" value={vinPrefixes} onChange={(event) => setVinPrefixes(event.target.value)} placeholder="Masalan: XWB4, KL1S…" className="mt-1.5 min-h-10 w-full rounded-md border border-[var(--border)] px-3" /></label>
+        <button type="submit" disabled={saving || loading || !brandId} className="min-h-10 rounded-md bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50">{saving ? 'Saqlanmoqda…' : 'Modelni qo‘shish'}</button>
+      </form>
+
+      <section>
+        <h2 className="border-b border-[var(--border)] pb-3 text-base font-semibold">Yaqinda joylangan e’lonlar</h2>
+        {pendingListings.length ? <ul className="divide-y divide-[var(--border)]">{pendingListings.slice(0, 20).map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-[var(--muted)]">{item.sellerName} · {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so‘m</p></div><span className="rounded bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--muted)]">{statusLabels[item.status] || 'Noma’lum holat'}</span></li>)}</ul> : <p className="py-8 text-sm text-[var(--muted)]">Hozircha e’lonlar mavjud emas.</p>}
+        <p className="mt-4 rounded-md bg-[var(--surface-muted)] p-3 text-xs leading-5 text-[var(--muted)]">E’lon holatini bu sahifadan o‘zgartirib bo‘lmaydi. Ro‘yxat faqat ko‘rish uchun.</p>
       </section>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Add Car Model Form */}
-        <form
-          onSubmit={handleAddCarModel}
-          className="space-y-4 rounded-md border border-[var(--border)] bg-white p-6 shadow-sm"
-        >
-          <h2 className="text-base font-bold text-[var(--foreground)]">
-            Yangi Avtomobil Modeli Qo‘shish
-          </h2>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[var(--foreground)]">
-              Brend
-            </label>
-            <select
-              value={newModelBrand}
-              onChange={(e) => setNewModelBrand(e.target.value)}
-              className={inputClass}
-              required
-            >
-              <option value="">Brendni tanlang</option>
-              <option value="chevrolet">Chevrolet</option>
-              <option value="daewoo">Daewoo</option>
-              <option value="byd">BYD</option>
-              <option value="hyundai">Hyundai</option>
-              <option value="kia">Kia</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[var(--foreground)]">
-              Model nomi
-            </label>
-            <input
-              type="text"
-              value={newModelName}
-              onChange={(e) => setNewModelName(e.target.value)}
-              placeholder="Masalan: Monza, Equinox, Song Plus"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[var(--foreground)]">
-              VIN Prefikslari (vergul bilan ajratilgan)
-            </label>
-            <input
-              type="text"
-              value={newModelVinPrefixes}
-              onChange={(e) => setNewModelVinPrefixes(e.target.value)}
-              placeholder="Masalan: XWB4, KL1S"
-              className={`${inputClass} font-mono uppercase`}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={catalogSaving}
-            className="w-full rounded bg-[var(--accent)] py-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
-          >
-            {catalogSaving ? 'Qo‘shilmoqda...' : 'Katalogga qo‘shish'}
-          </button>
-        </form>
-
-        {/* Listings Moderation List */}
-        <div className="space-y-4 rounded-md border border-[var(--border)] bg-white p-6 shadow-sm">
-          <h2 className="text-base font-bold text-[var(--foreground)]">
-            E&apos;lonlar moderatsiyasi
-          </h2>
-
-          <div className="space-y-2">
-            {pendingListings.length > 0 ? (
-              pendingListings.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 rounded border border-slate-100 p-3 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate font-bold text-[var(--foreground)]">
-                      {item.title}
-                    </div>
-                    <div className="text-[var(--muted)]">
-                      {item.sellerName} •{' '}
-                      <span className="font-mono tabular-nums">
-                        {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so&apos;m
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 space-x-1.5">
-                    <button
-                      type="button"
-                      onClick={() => toast.info(`E’lon (${item.id}) uchun alohida moderatsiya endpointi hali ulanmagan.`)}
-                      className="rounded bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700 hover:bg-emerald-100"
-                    >
-                      Tasdiqlash
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toast.info(`E’lon (${item.id}) uchun alohida moderatsiya endpointi hali ulanmagan.`)}
-                      className="rounded bg-rose-50 px-2.5 py-1 font-bold text-rose-700 hover:bg-rose-100"
-                    >
-                      Rad etish
-                    </button>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="py-8 text-center text-xs text-[var(--muted)]">
-                Hozircha e&apos;lonlar ro‘yxati bo‘sh.
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

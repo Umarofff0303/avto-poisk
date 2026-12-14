@@ -71,17 +71,17 @@ export function PartRequestBanner({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-md border border-slate-800 bg-[#1D1D1F] p-5 shadow-sm sm:p-7 ${className}`}
+      className={`relative overflow-hidden rounded-md border border-slate-800 bg-[#182230] p-5 shadow-sm sm:p-7 ${className}`}
     >
       <div className="relative z-10">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded border border-blue-400/30 bg-blue-500/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-blue-300">
+            <div className="inline-flex items-center gap-1.5 rounded border border-border/30 bg-primary/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
               <Sparkles className="h-3 w-3" />
               <span>AvtoPoisk Radar</span>
             </div>
             <h3 className="mt-2 text-lg font-bold tracking-tight text-white sm:text-xl md:text-2xl">
-              Kerakli detal topilmadimi? <span className="text-blue-400">120+ sotuvchiga</span> bir vaqtda so‘rov yuboring!
+              Kerakli detal topilmadimi? <span className="text-primary">120+ sotuvchiga</span> bir vaqtda so‘rov yuboring!
             </h3>
             <p className="mt-1 max-w-2xl text-xs text-slate-300 sm:text-sm">
               Qism nomini yoki ustaning tashlagan rasmini qoldiring. Toshkent, Sergeli va butun O‘zbekiston do‘konlari o‘zlari sizga narx va yetkazib berish shartlarini yuboradi.
@@ -106,7 +106,7 @@ export function PartRequestBanner({
                 value={partName}
                 onChange={(e) => setPartName(e.target.value)}
                 placeholder="Masalan: Cobalt old bamper, oq rang..."
-                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 text-xs text-white placeholder-slate-400 focus:border-blue-500 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
+                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 text-xs text-white placeholder-slate-400 focus:border-border focus:bg-white/[0.1] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -118,7 +118,7 @@ export function PartRequestBanner({
                 value={buyerPhone}
                 onChange={(e) => setBuyerPhone(e.target.value)}
                 placeholder="+998901234567"
-                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 font-mono text-xs text-white placeholder-slate-400 focus:border-blue-500 focus:bg-white/[0.1] focus:outline-none sm:text-sm"
+                className="h-11 w-full rounded-lg border border-white/15 bg-white/[0.06] px-3.5 font-mono text-xs text-white placeholder-slate-400 focus:border-border focus:bg-white/[0.1] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -140,12 +140,12 @@ export function PartRequestBanner({
             <button
               type="button"
               onClick={() => setShowImageUpload(!showImageUpload)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:text-blue-200"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{showImageUpload ? 'Rasm oynasini yopish' : '+ Ustaning rasmini yuklash (ixtiyoriy)'}</span>
               {images.length > 0 && (
-                <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] text-blue-200">
+                <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] text-primary">
                   {images.length} ta rasm
                 </span>
               )}

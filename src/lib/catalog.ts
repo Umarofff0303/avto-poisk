@@ -7,7 +7,7 @@ export const LISTING_CONDITIONS = {
   ORIGINAL: { label: 'YANGI (Original)', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
   ANALOG: { label: 'YANGI (Analog / Dublikat)', tone: 'border-slate-200 bg-slate-100 text-slate-700' },
   USED: { label: 'ISHLATILGAN (B/U)', tone: 'border-amber-200 bg-amber-50 text-amber-800' },
-  NEW: { label: 'YANGI', tone: 'border-blue-200 bg-[#EEF6FF] text-[#1F6FD0]' },
+  NEW: { label: 'YANGI', tone: 'border-border bg-[#EAF6FF] text-[#0D3E7C]' },
 } as const;
 export type ListingCondition = keyof typeof LISTING_CONDITIONS;
 

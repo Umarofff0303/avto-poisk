@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     const redis = getRedisClient();
     if (!redis) {
       return NextResponse.json({
+        available: false,
         totalUnmatchedCount: 0,
         uniqueQueriesCount: 0,
         topQueries: [],
@@ -51,6 +52,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.count - a.count);
 
     return NextResponse.json({
+      available: true,
       totalUnmatchedCount: rawList.length,
       uniqueQueriesCount: aggregated.length,
       topQueries: aggregated.slice(0, 50),

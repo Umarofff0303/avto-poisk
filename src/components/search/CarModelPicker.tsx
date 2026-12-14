@@ -184,7 +184,7 @@ export function CarModelPicker({
           </ul> : <p className="p-3 text-xs text-slate-500">Kamida 3 ta harf kiriting.</p>}
       </div> : null}
 
-      {allowCreate && query.trim().length >= 2 && !searching && !exactResultExists && <div className="mt-2 rounded-md border border-dashed border-blue-200 bg-[var(--accent-soft)] p-3">
+      {allowCreate && query.trim().length >= 2 && !searching && !exactResultExists && <div className="mt-2 rounded-md border border-dashed border-border bg-[var(--accent-soft)] p-3">
         <p className="mb-2 text-xs font-semibold text-slate-800">Model topilmadimi? Uni avtomobil katalogiga qo‘shing.</p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
           <select aria-label="Yangi model brendi" value={brandId} onChange={(event) => setBrandId(event.target.value)} disabled={brandsLoading || brands.length === 0}
@@ -202,9 +202,9 @@ export function CarModelPicker({
     </div>
 
     {selectedModels.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Tanlangan avtomobil modellari">
-      {selectedModels.map((model) => <span key={model.id} className="inline-flex max-w-full items-center gap-1 rounded border border-blue-200 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-hover)]">
+      {selectedModels.map((model) => <span key={model.id} className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-hover)]">
         <span className="truncate">{model.brand.name} {model.name}</span>
-        <button type="button" onClick={() => removeModel(model.id)} aria-label={`${model.brand.name} ${model.name} modelini olib tashlash`} className="grid h-4 w-4 shrink-0 place-items-center rounded hover:bg-blue-100"><X size={11} /></button>
+        <button type="button" onClick={() => removeModel(model.id)} aria-label={`${model.brand.name} ${model.name} modelini olib tashlash`} className="grid h-4 w-4 shrink-0 place-items-center rounded hover:bg-primary-soft"><X size={11} /></button>
       </span>)}
     </div>}
     {error && <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>}

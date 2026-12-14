@@ -9,6 +9,15 @@ const AddCarModelSchema = z.object({
   vinPrefixes: z.array(z.string()).optional(),
 });
 
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id || (session.user as { role?: string }).role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Ruxsat berilmagan' }, { status: 403 });
+  }
+  const brands = await prisma.carBrand.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } });
+  return NextResponse.json({ brands });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const session = await auth();

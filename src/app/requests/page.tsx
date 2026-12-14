@@ -145,7 +145,7 @@ function RequestsContent() {
       {composerOpen && (
         <section
           aria-labelledby="prefilled-request-title"
-          className="mb-5 rounded-md border border-blue-200 bg-white p-4 shadow-sm sm:p-5"
+          className="mb-5 rounded-md border border-border bg-white p-4 shadow-sm sm:p-5"
         >
           <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
             <div>

@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Heart, MapPin } from 'lucide-react';
+import { Heart, MapPin, MessageSquare } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useIsTelegram } from '@/context/TelegramContext';
+import { useCatalog } from '@/context/CatalogContext';
+import { Button } from '@/components/ui/Button';
 import { usePartList } from '@/context/PartListContext';
 import { REGIONS } from '@/lib/catalog';
 import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
@@ -45,10 +47,10 @@ function LocationSelector() {
     }
   }
 
-  return <label className="inline-flex h-9 shrink-0 items-center gap-1 rounded border border-[#E2E5EA] px-1.5 text-[#667085] lg:h-10 lg:gap-1.5 lg:px-2.5">
+  return <label className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-[#E2E5EA] px-1.5 text-[#667085] lg:h-10 lg:gap-1.5 lg:px-2.5">
     <MapPin size={15} aria-hidden="true" className="text-[#0A1F44]" />
     <span className="sr-only">Hudud</span>
-    <select value={region} onChange={event => changeRegion(event.target.value)} aria-label="Hududni tanlang" className="max-w-[62px] bg-transparent text-[10px] font-medium text-[#182230] outline-none lg:max-w-32 lg:text-xs">
+    <select value={region} onChange={event => changeRegion(event.target.value)} aria-label="Hududni tanlang" className="min-h-11 max-w-16 bg-transparent text-[10px] font-medium text-[#182230] outline-none lg:max-w-32 lg:text-xs">
       <option value="">Hudud</option>
       {REGIONS.map(item => <option key={item} value={item}>{item}</option>)}
     </select>
@@ -59,9 +61,10 @@ export function BuyerHeader({ isTma }: { isTma: boolean }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const { items } = usePartList();
+  const { openRequest } = useCatalog();
   const role = (session?.user as { role?: string } | undefined)?.role;
-  return <header className={`sticky top-0 z-40 border-b border-[#E2E5EA] bg-white ${isTma ? 'pt-[env(safe-area-inset-top)]' : ''}`}>
-    <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+  return <header className={`sticky top-0 z-40 border-b border-[#E2E5EA] bg-white ${isTma ? 'pt-[var(--app-safe-top)]' : ''}`}>
+    <div className="marketplace-width flex h-16 items-center gap-3 md:h-20">
       <Link href="/" aria-label="AvtoPoisk bosh sahifa" className="inline-flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[#0A1F44]">
         <SuspensionIcon size={26} strokeWidth={2.1} aria-hidden="true" />AvtoPoisk
       </Link>
@@ -69,16 +72,16 @@ export function BuyerHeader({ isTma }: { isTma: boolean }) {
         Katalog
       </Link>
       <LocationSelector />
-      <div className="hidden min-w-0 flex-1 md:block"><CatalogSearch className="max-w-3xl" /></div>
+      <div className="hidden min-w-0 flex-1 md:block">{pathname !== '/' && <CatalogSearch className="max-w-3xl" />}</div>
       <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0">
-        <CurrencyToggle variant="buyer" className="hidden sm:inline-flex" />
-        <Link href="/parts-list" aria-label={`Saralanganlar${items.length ? `, ${items.length} ta` : ''}`} title="Saralanganlar" className="relative grid size-10 place-items-center rounded text-[#182230] hover:bg-[#F0F2F5]">
+        <Button variant="ghost" onClick={openRequest} className="hidden lg:inline-flex"><MessageSquare size={18} aria-hidden="true" />So‘rov qoldirish</Button><CurrencyToggle variant="buyer" className="hidden sm:inline-flex" />
+        <Link href="/parts-list" aria-label={`Saralanganlar${items.length ? `, ${items.length} ta` : ''}`} title="Saralanganlar" className="relative grid size-11 place-items-center rounded text-[#182230] hover:bg-[#F0F2F5]">
           <Heart size={19} aria-hidden="true" />
           {items.length > 0 && <span className="absolute right-0.5 top-0.5 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#0A1F44] px-1 text-[9px] font-bold text-white">{items.length > 99 ? '99+' : items.length}</span>}
         </Link>
         <UserNav key={pathname} user={session?.user} role={role} buyerWorkspace loading={status === 'loading'} />
       </div>
     </div>
-    <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 md:hidden"><CatalogSearch /></div>
+    {pathname !== '/' && <div className="marketplace-width pb-3 md:hidden"><CatalogSearch /></div>}
   </header>;
 }

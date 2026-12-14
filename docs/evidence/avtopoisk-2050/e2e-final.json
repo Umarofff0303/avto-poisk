@@ -1,0 +1,175 @@
+{
+  "result": "PASS",
+  "database": "local PostgreSQL only",
+  "roles": [
+    "BUYER",
+    "SELLER",
+    "ADMIN"
+  ],
+  "routesChecked": [
+    "BUYER / -> 200 (/)",
+    "BUYER /listings/demo-andijan-cobalt-headlight-v1 -> 200 (/listings/demo-andijan-cobalt-headlight-v1)",
+    "BUYER /requests -> 200 (/requests)",
+    "BUYER /garage -> 200 (/garage)",
+    "BUYER garage engine category -> /catalog?zone=engine",
+    "BUYER /seller/listings -> 200 (/seller/register)",
+    "BUYER /seller/import -> 200 (/seller/register)",
+    "BUYER /seller/wallet -> 200 (/seller/register)",
+    "BUYER /admin -> 200 (/)",
+    "SELLER / -> 200 (/)",
+    "SELLER /listings/demo-andijan-cobalt-headlight-v1 -> 200 (/listings/demo-andijan-cobalt-headlight-v1)",
+    "SELLER /requests -> 200 (/requests)",
+    "SELLER /garage -> 200 (/garage)",
+    "SELLER /seller/listings -> 200 (/seller/listings)",
+    "SELLER /seller/import -> 200 (/seller/import)",
+    "SELLER /seller/wallet -> 200 (/seller/wallet)",
+    "SELLER /admin -> 200 (/)",
+    "ADMIN / -> 200 (/)",
+    "ADMIN /listings/demo-andijan-cobalt-headlight-v1 -> 200 (/listings/demo-andijan-cobalt-headlight-v1)",
+    "ADMIN /requests -> 200 (/requests)",
+    "ADMIN /garage -> 200 (/garage)",
+    "ADMIN /seller/listings -> 200 (/seller/listings)",
+    "ADMIN /seller/import -> 200 (/seller/import)",
+    "ADMIN /seller/wallet -> 200 (/seller/wallet)",
+    "ADMIN /admin -> 200 (/admin)",
+    "BUYER / -> 200 (/)"
+  ],
+  "carFilter": "Chevrolet Cobalt 2024 returned the seeded listing",
+  "map": "Andijon listing, price, estimated coordinates, distance, store and listing pin badges, no-photo state and no API KEY REQUIRED verified (openstreetmap, 16 loaded tiles)",
+  "mapListSelection": "Store and listing selection buttons update aria-pressed and selected map pin",
+  "tileNetwork": [
+    {
+      "status": 200,
+      "host": "a.basemaps.cartocdn.com"
+    },
+    {
+      "status": 200,
+      "host": "a.basemaps.cartocdn.com"
+    },
+    {
+      "status": 200,
+      "host": "a.basemaps.cartocdn.com"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    },
+    {
+      "status": 200,
+      "host": "tile.openstreetmap.org"
+    }
+  ],
+  "tileFailures": [
+    "b.basemaps.cartocdn.com net::ERR_ABORTED",
+    "b.basemaps.cartocdn.com net::ERR_ABORTED",
+    "c.basemaps.cartocdn.com net::ERR_ABORTED",
+    "d.basemaps.cartocdn.com net::ERR_ABORTED",
+    "d.basemaps.cartocdn.com net::ERR_ABORTED",
+    "c.basemaps.cartocdn.com net::ERR_ABORTED",
+    "d.basemaps.cartocdn.com net::ERR_ABORTED",
+    "c.basemaps.cartocdn.com net::ERR_ABORTED",
+    "d.basemaps.cartocdn.com net::ERR_ABORTED",
+    "c.basemaps.cartocdn.com net::ERR_ABORTED",
+    "b.basemaps.cartocdn.com net::ERR_ABORTED",
+    "b.basemaps.cartocdn.com net::ERR_ABORTED",
+    "a.basemaps.cartocdn.com net::ERR_ABORTED"
+  ],
+  "tileOpacity": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "sellerAdminApi": "403 Forbidden",
+  "buyerSellerPages": "redirected to /seller/register",
+  "authProviders": [
+    "google",
+    "email-otp"
+  ],
+  "miniApp": "390x844 responsive catalog with Telegram WebApp shim loaded",
+  "pageErrors": [],
+  "screenshots": [
+    "/tmp/avtopoisk-map-e2e.png",
+    "/tmp/avtopoisk-garage-e2e.png"
+  ]
+}

@@ -1,5 +1,6 @@
+import '@fontsource-variable/inter';
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
+import { TelegramScript } from '@/components/providers/TelegramScript';
 import { CurrencyProvider } from '@/context/CurrencyContext';
 import { TelegramProvider } from '@/context/TelegramContext';
 import { CatalogProvider } from '@/context/CatalogContext';
@@ -21,14 +22,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const botUsername = process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, '') || '';
   const telegramHref = /^[a-z][a-z0-9_]{4,31}$/i.test(botUsername) ? `https://t.me/${botUsername}` : null;
   return <html lang="uz" suppressHydrationWarning>
-    <head>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
-    </head>
     <body className="flex min-h-screen flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
+      <TelegramScript />
       <TelegramProvider><AuthProvider><CurrencyProvider><CatalogProvider><PartListProvider>
         <MarketplaceShell telegramHref={telegramHref}>{children}</MarketplaceShell>
         <AppToaster />

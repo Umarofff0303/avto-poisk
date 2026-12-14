@@ -5,13 +5,12 @@ import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 const supportUrl = 'https://t.me/avtopoisk_support';
 
 export function BuyerFooter({ telegramHref }: { telegramHref: string | null }) {
-  return <footer className="mt-14 border-t border-[#E2E5EA] bg-white pb-24 text-[#667085] md:pb-8">
-    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:grid-cols-[1fr_auto] sm:px-6 lg:px-8">
+  return <footer className="mt-4 border-t border-[#E2E5EA] bg-white pb-4 text-[#667085] md:pb-4">
+    <div className="marketplace-width grid gap-4 py-6 sm:grid-cols-[1fr_auto]">
       <div>
         <Link href="/" aria-label="AvtoPoisk bosh sahifa" className="inline-flex items-center gap-2 font-semibold tracking-tight text-[#182230]">
           <SuspensionIcon size={24} strokeWidth={2} className="text-[#0A1F44]" />AvtoPoisk
         </Link>
-        <p className="mt-2 max-w-sm text-sm">O‘zbekistonda avtomobil ehtiyot qismlarini qidiring.</p>
       </div>
       <nav aria-label="Foydali havolalar" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link href="/catalog" className="hover:text-[#182230]">Katalog</Link>

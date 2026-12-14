@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button } from './Button';
 
@@ -39,36 +39,39 @@ export function ConfirmDialog({
   const titleId = useId();
   const inputId = useId();
   const [inputValue, setInputValue] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!open) {
       setInputValue('');
       return;
     }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onCancel();
+    const previous = document.activeElement;
+    const element = dialog.current;
+    element?.showModal();
+    return () => {
+      element?.close();
+      if (previous instanceof HTMLElement && previous !== document.body && previous !== document.documentElement) previous.focus();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, busy, onCancel]);
+  }, [open]);
 
   if (!open) return null;
 
   const canConfirm = !busy && (!withInput || !inputRequired || inputValue.trim().length > 0);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialog}
       aria-labelledby={titleId}
-      onClick={() => {
-        if (!busy) onCancel();
+      onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}
+      onClick={event => {
+        if (event.target === event.currentTarget && !busy) onCancel();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+      className="marketplace-dialog"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-md border border-[var(--border)] bg-white p-5 shadow-md"
+        className="w-full bg-white"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div className="flex items-start gap-2.5">
@@ -76,7 +79,7 @@ export function ConfirmDialog({
               className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded border ${
                 tone === 'danger'
                   ? 'border-rose-200 bg-rose-50 text-rose-600'
-                  : 'border-blue-200 bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-border bg-[var(--accent-soft)] text-[var(--accent)]'
               }`}
             >
               <AlertTriangle size={16} aria-hidden="true" />
@@ -95,7 +98,7 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={onCancel}
             aria-label="Yopish"
-            className="rounded p-1 text-[var(--muted)] hover:bg-slate-100 hover:text-[var(--foreground)] disabled:opacity-50"
+            className="grid size-11 shrink-0 place-items-center rounded text-[var(--muted)] hover:bg-slate-100 hover:text-[var(--foreground)] disabled:opacity-50"
           >
             <X size={16} />
           </button>
@@ -113,7 +116,7 @@ export function ConfirmDialog({
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
               placeholder={inputPlaceholder}
-              className="w-full rounded border border-[var(--border)] bg-[#F5F5F7] p-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+              className="w-full rounded border border-[var(--border)] bg-[#F5F6F8] p-2.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             />
           </div>
         )}
@@ -133,6 +136,6 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -18,6 +18,28 @@ export interface SystemConfigState {
   adminCardName: string;
 }
 
+export type AdminRecordTable = 'listings' | 'requests' | 'walletTransactions';
+export type AdminSettingsSection = 'GENERAL' | 'MONETIZATION' | 'RATES' | 'PAYMENT' | 'INTEGRATIONS';
+
+export interface AdminOverviewData {
+  listings: { total: number; active: number };
+  sellers: number;
+  buyers: number;
+  applicationsPending: number;
+  payments: { pending: number; approved: number; rejected: number };
+  listingFeesThisMonthUzs: number;
+  recentListings: Array<{
+    id: string;
+    title: string;
+    seller: string;
+    region: string | null;
+    priceUzs: number;
+    createdAt: string;
+  }>;
+  listingModerationAvailable: boolean;
+  adminActivityAvailable: boolean;
+}
+
 export interface AdminSeller {
   id: string;
   name: string | null;

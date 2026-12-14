@@ -7,12 +7,16 @@ import type { UnmatchedQueryItem } from './types';
 interface AdminAnalyticsTabProps {
   unmatchedQueries: UnmatchedQueryItem[];
   totalUnmatchedCount: number;
+  uniqueQueriesCount: number;
+  available: boolean;
 }
 
 /** Market demand analytics showing top unmatched buyer searches. */
 export function AdminAnalyticsTab({
   unmatchedQueries,
   totalUnmatchedCount,
+  uniqueQueriesCount,
+  available,
 }: AdminAnalyticsTabProps) {
   return (
     <div className="space-y-6">
@@ -21,38 +25,37 @@ export function AdminAnalyticsTab({
           <div>
             <h2 className="flex items-center gap-2 text-base font-bold text-[var(--foreground)]">
               <TrendingUp className="h-5 w-5 text-[var(--accent)]" />
-              <span>Bozor Talabi Tahlili (Top Topilmagan Qidiruvlar)</span>
+              <span>Natijasiz qidiruvlar</span>
             </h2>
             <p className="mt-1 text-xs text-[var(--muted)]">
-              Xaridorlar platformada eng ko‘p qidirgan, lekin natija topolmagan ehtiyot qismlari ro‘yxati.
+              Xaridorlar topa olmagan ehtiyot qismlar bo‘yicha talab.
             </p>
           </div>
           <div className="flex items-center space-x-2">
             <div className="rounded bg-[var(--accent-soft)] px-3.5 py-1.5 font-mono text-xs font-bold tabular-nums text-[var(--accent-hover)]">
-              Jami qidiruvlar: {totalUnmatchedCount} ta
+              Qidiruvlar: {totalUnmatchedCount}
             </div>
             <div className="rounded bg-slate-100 px-3.5 py-1.5 font-mono text-xs font-bold tabular-nums text-[var(--foreground)]">
-              Noyob detallar: {unmatchedQueries.length} ta
+              Noyob so‘rovlar: {uniqueQueriesCount}
             </div>
           </div>
         </div>
 
-        {unmatchedQueries.length > 0 ? (
+        {!available ? (
+          <div className="mt-6 rounded-md bg-[var(--surface-muted)] p-5 text-sm text-[var(--muted)]">Qidiruv ma’lumotlari hozircha mavjud emas.</div>
+        ) : unmatchedQueries.length > 0 ? (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 text-[var(--muted)]">
-                  <th className="pb-3 font-semibold">#</th>
                   <th className="pb-3 font-semibold">Qidirilgan ehtiyot qismi</th>
                   <th className="pb-3 text-center font-semibold">Talab soni</th>
                   <th className="pb-3 font-semibold">Oxirgi qidiruv</th>
-                  <th className="pb-3 text-right font-semibold">Tavsiya etilgan harakat</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {unmatchedQueries.map((item, idx) => (
+                {unmatchedQueries.map((item) => (
                   <tr key={item.query} className="hover:bg-slate-50/70">
-                    <td className="py-3 font-mono font-bold tabular-nums text-[var(--muted)]">{idx + 1}</td>
                     <td className="py-3">
                       <span className="font-bold capitalize text-[var(--foreground)]">
                         {item.query}
@@ -63,19 +66,7 @@ export function AdminAnalyticsTab({
                         {item.count} marta
                       </span>
                     </td>
-                    <td className="py-3 font-mono tabular-nums text-[var(--muted)]">
-                      {new Date(item.lastSearched).toLocaleDateString('uz-UZ', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="py-3 text-right">
-                      <span className="text-[11px] font-semibold text-[var(--accent-hover)]">
-                        Bozor sotuvchilariga e&apos;lon berishni tavsiya qilish
-                      </span>
-                    </td>
+                    <td className="py-3 text-sm text-[var(--muted)]">{new Intl.DateTimeFormat('uz-UZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.lastSearched))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -83,7 +74,7 @@ export function AdminAnalyticsTab({
           </div>
         ) : (
           <div className="mt-6 rounded border border-dashed border-[var(--border)] p-8 text-center text-xs text-[var(--muted)]">
-            Hozircha natijasiz qidiruvlar qayd etilmagan. Barcha qidiruvlar bo‘yicha e&apos;lonlar topilmoqda!
+            Hozircha natijasiz qidiruvlar qayd etilmagan.
           </div>
         )}
       </div>

@@ -1,59 +1,60 @@
 .shell {
-  --background: #f5f6f8;
+  --background: var(--canvas);
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --foreground: #182230;
-  --muted: #667085;
-  --border: #e2e5ea;
+  --foreground: var(--ink);
+  --muted: #52647A;
+  --border: var(--line);
   --border-hover: #cbd1da;
   --accent: #0a1f44;
-  --accent-hover: #0d3e7c;
-  --accent-soft: #eaf6ff;
-  --success: #15803d;
-  --danger: #b91c1c;
+  --accent-hover: var(--brand-hover);
+  --accent-soft: var(--selected);
+  --success: #12634C;
+  --warning: #92400E;
+  --danger: #B42318;
   display: flex;
   min-height: 100dvh;
   flex: 1;
   flex-direction: column;
   color-scheme: light;
-  background: #f5f6f8;
-  color: #182230;
-  font-family: Inter, Arial, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans), Arial, sans-serif;
 }
 
-.shell :global(.bg-blue-50),
-.shell :global(.bg-blue-100) {
-  background-color: #eaf6ff !important;
+.shell :global(.bg-primary-soft),
+.shell :global(.bg-primary-soft) {
+  background-color: var(--selected) !important;
 }
 
-.shell :global(.text-blue-500),
-.shell :global(.text-blue-600),
-.shell :global(.text-blue-700),
-.shell :global(.text-blue-800),
-.shell :global(.text-indigo-500),
-.shell :global(.text-indigo-600) {
+.shell :global(.text-primary),
+.shell :global(.text-primary),
+.shell :global(.text-primary),
+.shell :global(.text-primary),
+.shell :global(.text-primary),
+.shell :global(.text-primary) {
   color: #0a1f44 !important;
 }
 
-.shell :global(.border-blue-100),
-.shell :global(.border-blue-200),
-.shell :global(.border-indigo-100),
-.shell :global(.border-indigo-200) {
-  border-color: #e2e5ea !important;
+.shell :global(.border-border),
+.shell :global(.border-border),
+.shell :global(.border-border),
+.shell :global(.border-border) {
+  border-color: var(--line) !important;
 }
 
-.shell :global(.hover\:bg-blue-100:hover),
-.shell :global(.hover\:bg-blue-50:hover),
-.shell :global(.hover\:bg-indigo-50:hover) {
+.shell :global(.hover\:bg-primary-soft:hover),
+.shell :global(.hover\:bg-primary-soft:hover),
+.shell :global(.hover\:bg-primary-soft:hover) {
   background-color: #f0f2f5 !important;
 }
 
-.shell :global(.focus-visible\:ring-blue-600:focus-visible) {
+.shell :global(.focus-visible\:ring-primary:focus-visible) {
   --tw-ring-color: #0a1f44 !important;
 }
 
 @media (max-width: 767px) {
-  .shell main {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  .shell {
+    padding-bottom: calc(4rem + 1px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 }

@@ -1,0 +1,43 @@
+{
+  "result": "PASS",
+  "server": "production standalone with copied public and static assets",
+  "imageErrors": [],
+  "roles": [
+    {
+      "role": "buyer",
+      "viewport": "390x844",
+      "screenshot": "after-buyer-mobile.png",
+      "noPhotoFallback": 8
+    },
+    {
+      "role": "buyer",
+      "viewport": "1440x1000",
+      "screenshot": "after-buyer-desktop.png",
+      "noPhotoFallback": 8
+    },
+    {
+      "role": "seller",
+      "viewport": "390x844",
+      "screenshot": "after-seller-mobile.png",
+      "noPhotoFallback": null
+    },
+    {
+      "role": "seller",
+      "viewport": "1440x1000",
+      "screenshot": "after-seller-desktop.png",
+      "noPhotoFallback": null
+    },
+    {
+      "role": "admin",
+      "viewport": "390x844",
+      "screenshot": "after-admin-mobile.png",
+      "noPhotoFallback": null
+    },
+    {
+      "role": "admin",
+      "viewport": "1440x1000",
+      "screenshot": "after-admin-desktop.png",
+      "noPhotoFallback": null
+    }
+  ]
+}

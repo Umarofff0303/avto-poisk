@@ -13,9 +13,9 @@ export function BuyerMarketplaceShell({ children, telegramHref }: { children: Re
   const keyboardOpen = useMobileKeyboardOpen(isTma);
   return <div className={styles.shell}>
     <BuyerHeader isTma={isTma} />
-    <div className="min-h-[60vh]">{children}</div>
+    <main className="min-h-[60vh]">{children}</main>
     <BuyerFooter telegramHref={telegramHref} />
     <BuyerMobileNav visible={!keyboardOpen} />
-    <AiChatWidget keyboardOpen={keyboardOpen} />
+    <AiChatWidget keyboardOpen={keyboardOpen} hideLauncher />
   </div>;
 }

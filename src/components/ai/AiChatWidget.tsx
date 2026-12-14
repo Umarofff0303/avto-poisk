@@ -32,7 +32,7 @@ interface Message {
   matchedProducts?: MatchedProduct[];
 }
 
-export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean }) {
+export function AiChatWidget({ keyboardOpen = false, hideLauncher = false }: { keyboardOpen?: boolean; hideLauncher?: boolean }) {
   const isTma = useIsTelegram();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -60,6 +60,12 @@ export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean 
       textareaRef.current?.focus();
     }
   }, [messages, isOpen, isMinimized]);
+
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener('avtopoisk-help', open);
+    return () => window.removeEventListener('avtopoisk-help', open);
+  }, []);
 
   const handleSend = async (textToSend?: string) => {
     const query = (textToSend || input).trim();
@@ -127,17 +133,17 @@ export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean 
   };
 
   const floatingBottomClass = isTma
-    ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] right-4'
-    : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] right-4 md:bottom-6 md:right-6';
+    ? 'md:bottom-24 md:right-4'
+    : 'md:bottom-6 md:right-6';
 
   return (
     <>
       {/* Floating Trigger Button — yields while software keyboard is active */}
-      {!isOpen && !keyboardOpen && (
+      {!hideLauncher && !isOpen && !keyboardOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className={`fixed z-50 flex items-center gap-2 rounded-md border border-[var(--accent)] bg-[#1D1D1F] px-3.5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-slate-800 ${floatingBottomClass}`}
+          className={`relative mx-4 mb-4 flex w-fit items-center md:fixed z-50 gap-2 rounded-md border border-[var(--accent)] bg-primary px-3.5 py-2.5 text-xs font-bold text-white hover:bg-primary-hover ${floatingBottomClass}`}
           aria-label="AvtoPoisk AI chatini ochish"
         >
           <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -157,7 +163,7 @@ export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean 
           }`}
         >
           {/* Header */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[#F5F5F7] px-4">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[#F5F6F8] px-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent)] text-white">
                 <Sparkles className="h-4 w-4" />
@@ -219,7 +225,7 @@ export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean 
                         className={`rounded-md px-4 py-2.5 text-xs leading-relaxed ${
                           msg.role === 'user'
                             ? 'bg-[var(--accent)] text-white'
-                            : 'bg-[#F5F5F7] text-[var(--foreground)]'
+                            : 'bg-[#F5F6F8] text-[var(--foreground)]'
                         }`}
                       >
                         <div className="whitespace-pre-wrap">{msg.content}</div>
@@ -279,7 +285,7 @@ export function AiChatWidget({ keyboardOpen = false }: { keyboardOpen?: boolean 
 
               {/* Input Bar */}
               <div className="border-t border-[var(--border)] bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-                <div className="relative flex items-center rounded-md border border-[var(--border)] bg-[#F5F5F7] p-1.5 focus-within:border-[var(--accent)] focus-within:bg-white">
+                <div className="relative flex items-center rounded-md border border-[var(--border)] bg-[#F5F6F8] p-1.5 focus-within:border-[var(--accent)] focus-within:bg-white">
                   <textarea
                     ref={textareaRef}
                     rows={1}

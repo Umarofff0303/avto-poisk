@@ -124,7 +124,7 @@ export default function PartsMapInner({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
       })[char] || char);
       const coordinateBadge = item.coordinateSource
-        ? `<span style="display:block;margin-top:3px;padding:2px 5px;border-radius:4px;background:#F5F5F7;color:#475569;font-size:9px;font-weight:600">${escapeHtml(coordinateSourceLabel(item.coordinateSource))}</span>`
+        ? `<span style="display:block;margin-top:3px;padding:2px 5px;border-radius:4px;background:#F5F6F8;color:#475569;font-size:9px;font-weight:600">${escapeHtml(coordinateSourceLabel(item.coordinateSource))}</span>`
         : '';
       const safeLabel = escapeHtml(label);
 
@@ -142,15 +142,15 @@ export default function PartsMapInner({
             border-radius: 6px;
             white-space: nowrap;
             letter-spacing: -0.01em;
-            background-color: ${isSelected ? '#2F80ED' : '#1D1D1F'};
+            background-color: ${isSelected ? '#0A1F44' : '#182230'};
             color: #FFFFFF;
             border: 1.5px solid ${isSelected ? '#FFFFFF' : '#3A3A3C'};
             box-shadow: ${
               isSelected
-                ? '0 4px 12px rgba(47, 128, 237, 0.45)'
+                ? '0 4px 12px rgba(10, 31, 68, 0.45)'
                 : '0 2px 8px rgba(0, 0, 0, 0.25)'
             };
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
           ">
             <span>${safeLabel}</span>
             ${coordinateBadge}
@@ -193,7 +193,7 @@ export default function PartsMapInner({
         height: typeof height === 'number' ? `${height}px` : height,
         width: '100%',
       }}
-      className={`relative z-0 overflow-hidden bg-[#F5F5F7] ${className}`}
+      className={`relative z-0 overflow-hidden bg-[#F5F6F8] ${className}`}
     />
   );
 }

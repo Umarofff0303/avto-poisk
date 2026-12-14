@@ -52,7 +52,7 @@ export function useMobileKeyboardOpen(isTma = false): boolean {
       if (currentHeight > 0) {
         document.documentElement.style.setProperty('--vvh', `${Math.round(currentHeight)}px`);
       }
-      if (!isEditableControl(document.activeElement) && window.innerHeight >= baselineHeightRef.current) {
+      if (!isEditableControl(document.activeElement)) {
         baselineHeightRef.current = Math.max(window.innerHeight, currentHeight);
       }
       return currentHeight;

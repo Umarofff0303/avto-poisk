@@ -78,7 +78,7 @@ export function StoreLocationBadge({
             e.stopPropagation();
             setIsModalOpen(true);
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded border border-[#E5E5EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] hover:border-[#D1D1D6] hover:bg-slate-50 ${className}`}
+          className={`inline-flex items-center justify-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-semibold text-[#182230] hover:border-[#D1D1D6] hover:bg-slate-50 ${className}`}
         >
           <Navigation className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>
@@ -91,13 +91,13 @@ export function StoreLocationBadge({
       {variant === 'card' && (
         <div
           onClick={() => setIsModalOpen(true)}
-          className={`cursor-pointer rounded-md border border-[#E5E5EA] bg-white p-3.5 hover:border-[#D1D1D6] hover:shadow-sm ${className}`}
+          className={`cursor-pointer rounded-md border border-[#E2E5EA] bg-white p-3.5 hover:border-[#D1D1D6] hover:shadow-sm ${className}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
               <div>
-                <div className="text-xs font-bold text-[#1D1D1F]">
+                <div className="text-xs font-bold text-[#182230]">
                   {displayAddress || region || 'Do‘kon lokatsiyasi'}
                 </div>
                 <div className="mt-0.5 flex items-center gap-2">

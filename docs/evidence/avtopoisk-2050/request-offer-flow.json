@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "mode": "production standalone server",
+  "roles": [
+    "BUYER",
+    "SELLER"
+  ],
+  "requestIdReusedAcrossSessions": true,
+  "requestCreatedThroughBuyerUI": true,
+  "sellerOfferSubmittedThroughUI": true,
+  "offerAppearedLiveOnBuyerPage": true,
+  "persistedOffersForSeller": 1,
+  "pageErrors": [],
+  "screenshot": "after-request-offer-390.png"
+}

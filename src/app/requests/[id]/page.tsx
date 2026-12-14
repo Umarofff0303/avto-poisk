@@ -335,7 +335,7 @@ export default function LivePartRequestPage({
 
       {/* Seller Offer Submission Box (for sellers opening via Bot / Mini App) */}
       {isOfferAction && (
-        <div className="rounded-md border border-blue-100 bg-[var(--accent-soft)] p-6 shadow-sm">
+        <div className="rounded-md border border-border bg-[var(--accent-soft)] p-6 shadow-sm">
           <h2 className="text-base font-bold text-[var(--foreground)]">
             💰 Xaridorga narx taklif qilish
           </h2>
@@ -540,7 +540,7 @@ export default function LivePartRequestPage({
                         href={`https://t.me/${offer.sellerTelegram.replace(/^@/, '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center space-x-1.5 rounded bg-[var(--accent-soft)] py-2 text-xs font-semibold text-[var(--accent-hover)] hover:bg-blue-100"
+                        className="inline-flex items-center justify-center space-x-1.5 rounded bg-[var(--accent-soft)] py-2 text-xs font-semibold text-[var(--accent-hover)] hover:bg-primary-soft"
                       >
                         <Send className="h-3.5 w-3.5 text-[var(--accent)]" />
                         <span>Telegram</span>

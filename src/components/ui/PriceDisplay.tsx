@@ -19,14 +19,14 @@ export function PriceDisplay({
   showSecondary = false,
   className = 'font-bold text-foreground',
   secondaryClassName = 'ml-1.5 text-xs text-muted',
-  monospace = true,
+  monospace = false,
 }: PriceDisplayProps) {
   const { currency, formatPrice } = useCurrency();
 
   const negotiable = isNegotiablePrice(priceUzs, priceUsd, currency);
   if (negotiable) {
     return (
-      <span className="inline-flex items-center rounded border border-[#E5E5EA] bg-[#F5F5F7] px-2 py-0.5 font-sans text-xs font-semibold text-[#52525B]">
+      <span className="inline-flex items-center rounded border border-[#E2E5EA] bg-[#F5F6F8] px-2 py-0.5 font-sans text-xs font-semibold text-[#52525B]">
         Kelishiladi
       </span>
     );

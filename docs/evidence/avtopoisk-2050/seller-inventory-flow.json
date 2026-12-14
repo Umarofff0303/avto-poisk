@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "total": 48,
+  "page1Rows": 40,
+  "page2Rows": 8,
+  "page1Label": "1 / 2",
+  "page2Label": "2 / 2",
+  "mobileViewport": "390x844",
+  "mobileOverflow": false,
+  "pricePatchPersisted": true,
+  "priceRestored": true,
+  "patchStatus": 200,
+  "searchSyncPending": false,
+  "pageErrors": []
+}

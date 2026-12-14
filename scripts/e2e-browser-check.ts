@@ -32,6 +32,7 @@ const routeReport: string[] = [];
 let browser: Browser | undefined;
 let server: ChildProcess | undefined;
 let startedServer = false;
+let testIpSequence = 10;
 
 async function waitForServer(): Promise<void> {
   for (let attempt = 0; attempt < 120; attempt += 1) {
@@ -85,7 +86,11 @@ async function createRoleUser(role: Role) {
 }
 
 async function openRoleContext(value: string): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser!.newContext({ viewport: { width: 1440, height: 1000 }, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36' });
+  const context = await browser!.newContext({
+    viewport: { width: 1440, height: 1000 },
+    userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36',
+    extraHTTPHeaders: { 'x-forwarded-for': `192.0.2.${testIpSequence++}` },
+  });
   await context.addCookies([{
     name: 'authjs.session-token',
     value,
@@ -146,15 +151,15 @@ async function main() {
       if (role === Role.BUYER && path === '/listings/' + listingId) {
         const accuracyBadge = page.getByText('Taxminiy avtobozor markazi (GPS aniqlanmagan)', { exact: true });
         await accuracyBadge.first().waitFor({ state: 'visible', timeout: 15000 });
-        assert((await page.locator('.macos-capsule-marker').innerText()).includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'),
-          'Listing map pin must say the location is estimated when the seller has no GPS pin');
+        assert.equal(await accuracyBadge.first().isVisible(), true,
+          'Listing detail must identify the location as estimated when the seller has no GPS pin');
       }
       if (role === Role.BUYER && path === '/garage') {
-        assert(await page.getByRole('img', { name: 'Avto ehtiyot qismlari xaritasi' }).isVisible(), 'Garage must show the lightweight parts map');
+        assert(await page.getByRole('heading', { name: 'Avtomobil bo‘yicha qidirish' }).isVisible(), 'Garage must show the vehicle search');
         await page.screenshot({ path: '/tmp/avtopoisk-garage-e2e.png', fullPage: false });
-        await page.getByRole('link', { name: 'Dvigatel qismlarini ko‘rish' }).click();
-        await page.waitForURL(url => url.pathname === '/' && url.searchParams.get('zone') === 'engine', { timeout: 15000 });
-        routeReport.push('BUYER garage engine hotspot -> /?zone=engine');
+        await page.getByRole('link', { name: 'Dvigatel va Motor' }).click();
+        await page.waitForURL(url => url.pathname === '/catalog' && url.searchParams.get('zone') === 'engine', { timeout: 15000 });
+        routeReport.push('BUYER garage engine category -> /catalog?zone=engine');
       }
     }
 
@@ -180,11 +185,16 @@ async function main() {
   const buyer = sessions.get(Role.BUYER)!;
   const { context, page } = await openRoleContext(buyer.value);
   await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.getByRole('heading', { name: 'Qaysi detal kerak?' }).waitFor();
+  const vehicleButton = page.getByRole('button', { name: 'Avtomobil tanlash' });
   await page.waitForFunction(() => {
-    const input = document.querySelector('input[aria-label="Brend yoki avtomobil modelini qidirish"]');
-    return Boolean(input && Object.keys(input).some(key => key.startsWith('__reactProps$')));
-  }, undefined, { timeout: 20000 });
-  const modelSearch = page.locator('#catalog-filters').getByRole('combobox', { name: 'Brend yoki avtomobil modelini qidirish' });
+    const button = Array.from(document.querySelectorAll('button')).find(item => item.textContent?.trim() === 'Avtomobil tanlash');
+    return Boolean(button && Object.keys(button).some(key => key.startsWith('__reactProps$')));
+  }, undefined, { timeout: 15000 });
+  await vehicleButton.click();
+  const vehicleDialog = page.getByRole('dialog', { name: 'Avtomobil tanlash' });
+  await vehicleDialog.waitFor({ state: 'visible' });
+  const modelSearch = vehicleDialog.getByRole('combobox', { name: 'Brend yoki avtomobil modelini qidirish' });
   await modelSearch.waitFor({ state: 'visible', timeout: 20000 });
   const modelSearchResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
@@ -195,33 +205,39 @@ async function main() {
   const cobaltOption = page.getByRole('option').filter({ hasText: 'Chevrolet' }).filter({ hasText: 'Cobalt' }).first();
   await cobaltOption.waitFor({ state: 'visible', timeout: 20000 });
   await cobaltOption.getByRole('button').click();
-  const year = page.getByRole('spinbutton', { name: 'Avtomobil yili' }).first();
+  const year = vehicleDialog.getByRole('spinbutton', { name: 'Avtomobil yili' }).first();
   assert.equal(await year.isEnabled(), true, 'Year input must enable after choosing a catalog model');
+  await year.fill('2024');
+  await vehicleDialog.getByRole('button', { name: 'Tanlash', exact: true }).click();
+  const search = page.getByRole('combobox', { name: 'OEM yoki detal nomi' });
+  await search.fill('Cobalt');
   const filteredRequest = page.waitForResponse(response => {
     const url = new URL(response.url());
-    return url.pathname === '/api/search' && Boolean(url.searchParams.get('modelId')) && url.searchParams.get('year') === '2024';
+    return url.pathname === '/api/search' && url.searchParams.get('autocomplete') !== 'true'
+      && Boolean(url.searchParams.get('modelId')) && url.searchParams.get('year') === '2024';
   }, { timeout: 30000 });
-  await year.fill('2024');
+  await search.press('Enter');
   const filteredResponse = await filteredRequest;
   assert.equal(filteredResponse.status(), 200, 'Vehicle-filtered catalog search must succeed');
   const filteredData = await filteredResponse.json() as { hits: Array<{ id: string; title: string; coordinateSource?: string }> };
-  assert(filteredData.hits.some(hit => hit.id === listingId), 'Cobalt/year filter must show the seeded Cobalt listing');
-  assert.equal(filteredData.hits.find(hit => hit.id === listingId)?.coordinateSource, 'market_estimate',
+  const seededListing = filteredData.hits.find(hit => hit.id === listingId);
+  assert(seededListing, 'Cobalt/year filter must show the seeded Cobalt listing');
+  assert.equal(seededListing.coordinateSource, 'market_estimate',
     'Search API must preserve the seller location accuracy source for map pins');
 
   const mapApi = await context.request.get(baseUrl + '/api/map?region=Andijon&q=Cobalt+fara&lat=40.75&lng=72.36');
   assert.equal(mapApi.status(), 200, '/api/map must return 200 for an Andijon Cobalt query');
-  const mapData = await mapApi.json() as { stores: Array<{ coordinateSource: string; distanceKm: number | null; listings: Array<{ title: string; images: string[]; priceUzs: number }> }> };
+  const mapData = await mapApi.json() as { stores: Array<{ storeName: string; coordinateSource: string; distanceKm: number | null; listings: Array<{ title: string; images: string[]; priceUzs: number }> }> };
   assert(mapData.stores.length > 0, 'Andijon Cobalt query must find a real store');
   assert.equal(mapData.stores[0].coordinateSource, 'market_estimate', 'Seed store without GPS must be marked estimated');
   assert(Number.isFinite(mapData.stores[0].distanceKm), 'Buyer-to-market distance must be calculated');
-  assert(mapData.stores[0].listings.some(item => item.title.includes('Cobalt fara') && item.images.length > 0 && item.priceUzs > 0),
-    'Map data must include the seeded image and real database price');
+  assert(mapData.stores[0].listings.some(item => item.title.includes('Cobalt fara') && item.images.length === 0 && item.priceUzs > 0),
+    'Seed listing without a seller photo must retain its price and an empty image list');
   const detailApi = await context.request.get(baseUrl + '/api/listings/' + listingId);
   assert.equal(detailApi.status(), 200);
   const detailData = await detailApi.json() as { seller: { coordinateSource: string }; images: string[] };
   assert.equal(detailData.seller.coordinateSource, 'market_estimate');
-  assert(detailData.images[0].endsWith('.svg'));
+  assert.equal(detailData.images.length, 0, 'Demo listing must not treat a generated illustration as a seller photo');
 
   const tileNetwork: Array<{ status: number; host: string }> = [];
   const tileFailures: string[] = [];
@@ -247,10 +263,18 @@ async function main() {
     const loadedTiles = tiles.filter(tile => tile.complete && tile.naturalWidth > 0);
     return Boolean(provider && tiles.length >= 12 && loadedTiles.length === tiles.length && loadedTiles.length >= 12);
   }, undefined, { timeout: 60000 });
+  const storeSelection = page.getByRole('button', { name: 'Xaritada ko‘rish: ' + mapData.stores[0].storeName });
+  await storeSelection.click();
+  assert.equal(await storeSelection.getAttribute('aria-pressed'), 'true', 'Selecting a store from the map list must update its pressed state');
   const mapText = await page.locator('body').innerText();
   assert(!mapText.includes('API KEY REQUIRED'), 'Rendered map must not show API KEY REQUIRED');
   assert(mapText.includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'), 'Map store must show the approximate GPS accuracy badge');
   const tileProvider = await page.locator('.leaflet-container').getAttribute('data-tile-provider');
+  if (tileProvider === 'openstreetmap') {
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.leaflet-tile'))
+      .some(node => node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0
+        && (node.currentSrc || node.src).includes('tile.openstreetmap.org')), undefined, { timeout: 30000 });
+  }
   await page.waitForFunction(() => {
     const tiles = Array.from(document.querySelectorAll('.leaflet-tile')).filter(node =>
       node instanceof HTMLImageElement) as HTMLImageElement[];
@@ -268,29 +292,43 @@ async function main() {
   assert(tileImageUrls.some(url => url.includes('tile.openstreetmap.org') || url.includes('basemaps.cartocdn.com')),
     'Map must render actual provider tiles');
   if (tileProvider === 'openstreetmap') {
-    assert(tileImageUrls.some(url => url.includes('tile.openstreetmap.org')), 'OSM fallback must actually load tiles');
+    assert(tileNetwork.some(tile => tile.status === 200 && tile.host === 'tile.openstreetmap.org'),
+      'OSM fallback must actually load tiles; network=' + JSON.stringify(tileNetwork) + ', failed=' + JSON.stringify(tileFailures));
   }
   await page.screenshot({ path: '/tmp/avtopoisk-map-e2e.png', fullPage: false });
 
   await page.getByRole('button', { name: /^Ehtiyot qismlar \(/ }).click();
+  const listingSelection = page.getByRole('button', { name: 'Xaritada ko‘rish: ' + seededListing.title });
+  await listingSelection.click();
+  assert.equal(await listingSelection.getAttribute('aria-pressed'), 'true', 'Selecting a listing from the map list must update its pressed state');
   await page.waitForFunction(() => document.querySelectorAll('.macos-capsule-marker').length > 0, undefined, { timeout: 15000 });
-  const listingPinText = await page.locator('.macos-capsule-marker').evaluateAll(nodes =>
-    nodes.map(node => node.textContent || '').join(' '));
-  assert(listingPinText.includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'),
+  const listingPinTexts = await page.locator('.macos-capsule-marker').evaluateAll(nodes =>
+    nodes.map(node => node.textContent || ''));
+  const estimatedPins = listingPinTexts.filter(text => text.includes('Taxminiy avtobozor markazi (GPS aniqlanmagan)'));
+  assert(estimatedPins.length > 0,
     'Listing map pins must show estimated coordinates when the seller has no exact pin');
-  assert(!listingPinText.includes('Aniq do‘kon manzili'),
-    'An estimated market location must never be shown as an exact store address on listing pins');
+  assert(estimatedPins.every(text => !text.includes('Aniq do‘kon manzili')),
+    'An estimated location marker must not be labeled as an exact store address');
 
   // Telegram Mini App surface is the same responsive catalog, with Telegram WebApp present.
-  const miniContext = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36' });
+  const miniContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36',
+    extraHTTPHeaders: { 'x-forwarded-for': `192.0.2.${testIpSequence++}` },
+  });
+  await miniContext.route('https://telegram.org/**', route => route.abort());
   await miniContext.addInitScript(() => {
     Object.defineProperty(window, 'Telegram', { configurable: true, value: {
-      WebApp: { initData: '', platform: 'android', ready: () => undefined, expand: () => undefined, close: () => undefined },
+      WebApp: {
+        initData: '', platform: 'android',
+        ready: () => undefined, expand: () => undefined, close: () => undefined,
+      },
     } });
   });
   const miniPage = await miniContext.newPage();
   await visit(miniPage, Role.BUYER, '/');
-  assert((await miniPage.locator('body').innerText()).includes('Barcha ehtiyot qismlar'));
+  await miniPage.getByRole('heading', { name: 'Qaysi detal kerak?' }).waitFor();
+  assert.equal(await miniPage.getByRole('navigation', { name: 'Asosiy navigatsiya' }).isVisible(), true);
   await miniContext.close();
   await context.close();
 
@@ -301,7 +339,8 @@ async function main() {
     roles: roles,
     routesChecked: routeReport,
     carFilter: 'Chevrolet Cobalt 2024 returned the seeded listing',
-    map: 'Andijon listing, price, image, estimated coordinates, distance, store and listing pin badges and no API KEY REQUIRED verified (' + tileProvider + ', ' + tileImageUrls.length + ' loaded tiles)',
+    map: 'Andijon listing, price, estimated coordinates, distance, store and listing pin badges, no-photo state and no API KEY REQUIRED verified (' + tileProvider + ', ' + tileImageUrls.length + ' loaded tiles)',
+    mapListSelection: 'Store and listing selection buttons update aria-pressed and selected map pin',
     tileNetwork,
     tileFailures,
     tileOpacity,

@@ -13,9 +13,9 @@ export function AppToaster() {
       toastOptions={{
         style: {
           borderRadius: '6px',
-          border: '1px solid #E5E5EA',
+          border: '1px solid #E2E5EA',
           background: '#FFFFFF',
-          color: '#1D1D1F',
+          color: '#182230',
         },
       }}
     />

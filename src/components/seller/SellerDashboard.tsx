@@ -37,10 +37,10 @@ export function SellerDashboard() {
 
       <section aria-label="Hisob va e’lonlar holati" className="mb-7 grid grid-cols-2 border-y border-[var(--border)] bg-white sm:grid-cols-4">
         {[
-          { label: 'Faol e’lonlar', value: loading ? '—' : String(data?.active ?? 0), href: '/seller/listings' },
-          { label: 'Qoralamalar', value: loading ? '—' : String(data?.drafts ?? 0), href: '/seller/listings' },
-          { label: 'Ochiq so‘rovlar', value: loading ? '—' : String(data?.requestTotal ?? 0), href: '/seller/requests' },
-          { label: 'Hamyon balansi', value: loading ? '—' : money(data?.walletBalance ?? 0), href: '/seller/wallet' },
+          { label: 'Faol e’lonlar', value: loading || error ? '—' : String(data?.active ?? 0), href: '/seller/listings?status=ACTIVE' },
+          { label: 'Qoralamalar', value: loading || error ? '—' : String(data?.drafts ?? 0), href: '/seller/listings?status=DRAFT' },
+          { label: 'Ochiq so‘rovlar', value: loading || error ? '—' : String(data?.requestTotal ?? 0), href: '/seller/requests' },
+          { label: 'Hamyon balansi', value: loading || error ? '—' : money(data?.walletBalance ?? 0), href: '/seller/wallet' },
         ].map((item, index) => (
           <Link key={item.label} href={item.href} className={`min-h-[92px] px-4 py-4 hover:bg-slate-50 ${index < 3 ? 'border-b border-[var(--border)] sm:border-b-0 sm:border-r' : ''}`}>
             <span className="text-xs text-slate-500">{item.label}</span>

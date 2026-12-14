@@ -101,6 +101,9 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
+      <nav aria-label="Sotuvchi tezkor navigatsiyasi" className={styles.quickNav}>
+        {sections[0].links.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>)}
+      </nav>
       {mobileOpen && <button type="button" aria-label="Menyuni yopish" className={styles.scrim} onClick={() => setMobileOpen(false)} />}
       <aside id="seller-navigation" className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`} aria-label="Sotuvchi bo‘limlari">
         <div className={styles.shopLabel}>SOTUVCHI MARKAZI</div>

@@ -84,14 +84,14 @@ export async function createAndSendOtpEmail(params: {
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff;">
           <div style="margin-bottom: 18px;">
-            <h2 style="color: #1D1D1F; margin: 0; font-size: 20px;">AVTOPOISK</h2>
-            <p style="color: #86868B; font-size: 13px; margin: 4px 0 0 0;">Avtomobil ehtiyot qismlari platformasi</p>
+            <h2 style="color: #182230; margin: 0; font-size: 20px;">AVTOPOISK</h2>
+            <p style="color: #667085; font-size: 13px; margin: 4px 0 0 0;">Avtomobil ehtiyot qismlari platformasi</p>
           </div>
           <p style="color: #334155; font-size: 14px; line-height: 1.55;">
             ${intro}
           </p>
-          <div style="background-color: #EEF6FF; border: 2px dashed #2F80ED; border-radius: 8px; padding: 16px; text-align: center; margin: 22px 0;">
-            <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #2F80ED;">
+          <div style="background-color: #EAF6FF; border: 2px dashed #0A1F44; border-radius: 8px; padding: 16px; text-align: center; margin: 22px 0;">
+            <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #0A1F44;">
               ${otp}
             </span>
           </div>

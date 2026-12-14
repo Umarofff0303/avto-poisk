@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "environment": "isolated local Docker PostgreSQL",
+  "loginMethod": "email and password through the application login form",
+  "admin": { "role": "ADMIN", "route": "/admin", "sessionVerified": true, "pageErrors": [] },
+  "seller": { "role": "SELLER", "route": "/seller/listings", "sessionVerified": true, "pageErrors": [] },
+  "passwordsStoredAs": "scrypt hashes; plaintext not included"
+}

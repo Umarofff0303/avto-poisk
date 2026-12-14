@@ -28,7 +28,7 @@ const config: Config = {
         success: 'var(--success)',
         danger: 'var(--danger)',
         stock: 'var(--success)',
-        order: '#3B82F6',
+        order: 'var(--accent)',
       },
       fontFamily: {
         sans: ['var(--font-sans)'],

@@ -1,0 +1,186 @@
+{
+  "result": "PASS",
+  "mode": "production standalone server",
+  "browser": "Chromium via Playwright",
+  "widths": [
+    {
+      "role": "buyer",
+      "label": "mobile-360",
+      "viewport": 360,
+      "document": 360,
+      "body": 360,
+      "overflow": false
+    },
+    {
+      "role": "buyer",
+      "label": "mobile-390",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "overflow": false
+    },
+    {
+      "role": "buyer",
+      "label": "tablet-768",
+      "viewport": 768,
+      "document": 768,
+      "body": 768,
+      "overflow": false
+    },
+    {
+      "role": "buyer",
+      "label": "desktop-1280",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "overflow": false
+    },
+    {
+      "role": "buyer",
+      "label": "desktop-1440",
+      "viewport": 1440,
+      "document": 1440,
+      "body": 1440,
+      "overflow": false
+    },
+    {
+      "role": "seller",
+      "label": "mobile-360",
+      "viewport": 360,
+      "document": 360,
+      "body": 360,
+      "overflow": false
+    },
+    {
+      "role": "seller",
+      "label": "mobile-390",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "overflow": false
+    },
+    {
+      "role": "seller",
+      "label": "tablet-768",
+      "viewport": 768,
+      "document": 768,
+      "body": 768,
+      "overflow": false
+    },
+    {
+      "role": "seller",
+      "label": "desktop-1280",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "overflow": false
+    },
+    {
+      "role": "seller",
+      "label": "desktop-1440",
+      "viewport": 1440,
+      "document": 1440,
+      "body": 1440,
+      "overflow": false
+    },
+    {
+      "role": "admin",
+      "label": "mobile-360",
+      "viewport": 360,
+      "document": 360,
+      "body": 360,
+      "overflow": false
+    },
+    {
+      "role": "admin",
+      "label": "mobile-390",
+      "viewport": 390,
+      "document": 390,
+      "body": 390,
+      "overflow": false
+    },
+    {
+      "role": "admin",
+      "label": "tablet-768",
+      "viewport": 768,
+      "document": 768,
+      "body": 768,
+      "overflow": false
+    },
+    {
+      "role": "admin",
+      "label": "desktop-1280",
+      "viewport": 1280,
+      "document": 1280,
+      "body": 1280,
+      "overflow": false
+    },
+    {
+      "role": "admin",
+      "label": "desktop-1440",
+      "viewport": 1440,
+      "document": 1440,
+      "body": 1440,
+      "overflow": false
+    }
+  ],
+  "hotspots": [
+    {
+      "label": "Yoritish",
+      "zone": "electrics",
+      "url": "/catalog?zone=electrics"
+    },
+    {
+      "label": "G‘ildiraklar",
+      "zone": "wheels",
+      "url": "/catalog?zone=wheels"
+    },
+    {
+      "label": "Osma",
+      "zone": "chassis",
+      "url": "/catalog?zone=chassis"
+    }
+  ],
+  "dialogs": {
+    "vehicle": {
+      "escapeClosed": true,
+      "focusRestored": true
+    },
+    "request": {
+      "escapeClosed": true,
+      "focusRestored": true
+    },
+    "viewport": "360x800"
+  },
+  "focus": {
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "outlineColor": "rgb(64, 100, 147)"
+  },
+  "mobileBottomNav": "visible at 390x844",
+  "telegram": {
+    "detected": true,
+    "safeInsets": {
+      "top": "30px",
+      "bottom": "28px"
+    }
+  },
+  "noPhotoState": "Rasm mavjud emas shown on listing detail",
+  "pageErrors": [],
+  "httpErrors": [],
+  "screenshots": [
+    "after-buyer-mobile.png",
+    "after-buyer-desktop.png",
+    "after-seller-mobile.png",
+    "after-seller-desktop.png",
+    "after-admin-mobile.png",
+    "after-admin-desktop.png",
+    "after-vehicle-dialog-360.png",
+    "after-request-dialog-360.png",
+    "after-telegram-safe-area-390.png",
+    "after-catalog-map.png",
+    "after-garage.png",
+    "after-seller-inventory-mobile.png",
+    "after-no-image-detail-390.png"
+  ]
+}

@@ -22,24 +22,25 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-xs',
-  md: 'h-10 px-4 text-sm',
+  sm: 'min-h-11 px-3 text-sm',
+  md: 'min-h-11 px-4 text-sm',
 };
 
 /** Shared button primitive aligned with AvtoPoisk daylight catalog tokens. */
-export function Button({
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   className,
   type = 'button',
   variant = 'primary',
   size = 'md',
   ...props
-}: ButtonProps) {
+}, ref) {
   return (
     <button
+      ref={ref}
       type={type}
       className={twMerge(
         clsx(
-          'inline-flex items-center justify-center gap-2 rounded border tracking-normal transition-colors',
+          'inline-flex items-center justify-center gap-2 rounded-lg border tracking-normal transition-colors',
           'disabled:pointer-events-none disabled:opacity-50',
           SIZE_CLASSES[size],
           VARIANT_CLASSES[variant],
@@ -49,4 +50,4 @@ export function Button({
       {...props}
     />
   );
-}
+});
