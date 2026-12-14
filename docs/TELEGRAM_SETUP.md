@@ -83,7 +83,18 @@ Webhook so‘rovlari `src/app/api/telegram/webhook/route.ts` orqali `X-Telegram-
 
 ---
 
-## 6. Real Oqim Sinovi (E2E Test)
+## 6. Sayt akkauntini botga ulash
+Admin yoki sotuvchi botda ham aynan saytdagi akkaunti va roli bilan ishlashi uchun:
+1. Saytda shu admin yoki sotuvchi akkaunti bilan kiring.
+2. **Profil → Telegramni ulash** tugmasini bosing.
+3. **Telegram botni ochish** havolasini 10 daqiqa ichida bosing. Havola bir marta ishlaydi.
+4. Botda `/start` yuboring. Admin uchun Admin paneli, sotuvchi uchun kabinet va mijoz so‘rovlari chiqadi.
+
+`/admin` admin rolini, `/seller` sotuvchi rolini tekshiradi. Agar Telegram boshqa akkauntga ulangan bo‘lsa, avval botda `/unlink` yuboring, so‘ng kerakli sayt akkauntidan yangi havola yarating. Sayt paroli botga kiritilmaydi.
+
+---
+
+## 7. Real Oqim Sinovi (E2E Test)
 1. Telegram'da botingizga kiring va `/start` bosing.
 2. "🚀 AvtoPoisk Mini App-ni ochish" tugmasini bosing.
 3. Mini App ichida avtomatik login amalga oshadi (`initData` orqali).

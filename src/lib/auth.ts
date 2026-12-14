@@ -192,31 +192,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { telegramId: telegramIdBigInt },
         });
 
-        // 2. If not found, check if admin registered this seller with matching telegramUsername
-        if (!user && rawUsername) {
-          user = await prisma.user.findFirst({
-            where: {
-              OR: [
-                { telegramUsername: { equals: rawUsername, mode: 'insensitive' } },
-                { telegramUsername: { equals: `@${rawUsername}`, mode: 'insensitive' } },
-              ],
-            },
-          });
-
-          if (user) {
-            // Bind telegramId to this pre-registered account (preserving SELLER role)
-            user = await prisma.user.update({
-              where: { id: user.id },
-              data: {
-                telegramId: telegramIdBigInt,
-                telegramUsername: rawUsername,
-                telegramPhotoUrl: telegramUser.photo_url || user.telegramPhotoUrl,
-              },
-            });
-          }
-        }
-
-        // 3. If still not found, create new BUYER account
+        // Telegram usernames are public and mutable; only the one-time profile link can connect roles.
+        // If the Telegram ID is unknown, create a buyer until the account owner verifies the link.
         if (!user) {
           user = await prisma.user.create({
             data: {

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useIsTelegram } from '@/context/TelegramContext';
+import { TelegramAccountLinkCard } from '@/components/profile/TelegramAccountLinkCard';
 
 interface AccountSecurity {
   name: string | null;
@@ -25,6 +26,8 @@ interface AccountSecurity {
   phone: string | null;
   role: string;
   hasPassword: boolean;
+  telegramLinked: boolean;
+  telegramUsername: string | null;
 }
 
 export default function ProfilePage() {
@@ -177,6 +180,13 @@ export default function ProfilePage() {
               )}
             </div>
           </div>
+
+          {account && (
+            <TelegramAccountLinkCard
+              connected={account.telegramLinked}
+              username={account.telegramUsername}
+            />
+          )}
 
           <nav className="divide-y divide-[#E2E5EA] rounded-md border border-[#E2E5EA] bg-white">
             <Link href="/requests" className="flex items-center gap-3 p-4 text-sm font-medium hover:bg-slate-50">

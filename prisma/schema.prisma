@@ -100,10 +100,22 @@ model User {
   sellerApplications    SellerApplication[]
   sellerReviews         SellerReview[]      @relation("SellerReviews")
   buyerReviews          SellerReview[]      @relation("BuyerReviews")
+  telegramLinkToken     TelegramLinkToken?
 
   @@index([role])
   @@index([telegramId])
   @@index([phone])
+}
+
+model TelegramLinkToken {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model SellerApplication {

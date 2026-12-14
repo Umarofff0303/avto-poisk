@@ -19,7 +19,7 @@
 - `AUTH_TRUST_HOST=true`: faqat reverse proxy `Host` va `X-Forwarded-Host` ni to‘g‘ri o‘rnatganda. Middleware ikkala hostni `AUTH_URL`, `APP_URL`, `NEXT_PUBLIC_APP_URL` yoki eski `NEXTAUTH_URL` dagi canonical domen bilan solishtiradi; mos kelmasa `/api/auth/*` so‘rovini rad etadi.
 - Nginx’da `Host` va `X-Forwarded-Host` ni canonical domen bilan uzating. Mahalliy sinovda host va portni aynan ishlatayotgan origin bilan moslang.
 
-Loyihada JWT session ishlatiladi. Session callback rolni har safar PostgreSQL `User` jadvalidan qayta o‘qiydi. Client session update rolni o‘zgartirmaydi. Admin faqat alohida `/admin-login` oynasidagi parol orqali kiradi; Google, Telegram va email OTP admin panelga ruxsat bermaydi. Seller faqat tasdiqlangan `SELLER` roli bilan panelga kiradi.
+Loyihada JWT session ishlatiladi. Session callback rolni har safar PostgreSQL `User` jadvalidan qayta o‘qiydi. Client session update rolni o‘zgartirmaydi. Adminning ilk web kirishi `/admin-login` orqali tasdiqlanadi; Google yoki email OTP admin rolini bermaydi. Admin shu akkauntga kirgach Profil bo‘limidan Telegramni bir martalik havola bilan ulashi mumkin. Shundan keyin botdagi Mini App o‘sha akkauntning `ADMIN` rolini oladi. Seller faqat tasdiqlangan `SELLER` roli bilan kabinetga kiradi.
 
 ### Yagona admin parolini sozlash
 

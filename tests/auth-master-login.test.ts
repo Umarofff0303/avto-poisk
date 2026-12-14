@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'node:crypto';
 
-const harness = vi.hoisted(() => ({ options: null as any, findUnique: vi.fn(), findFirst: vi.fn(), deleteMany: vi.fn(), create: vi.fn() }));
+const harness = vi.hoisted(() => ({ options: null as any, findUnique: vi.fn(), findFirst: vi.fn(), deleteMany: vi.fn(), create: vi.fn(), update: vi.fn() }));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: harness.findUnique, create: harness.create },
+    user: { findUnique: harness.findUnique, create: harness.create, update: harness.update },
     emailOtpToken: { findFirst: harness.findFirst, deleteMany: harness.deleteMany },
   },
 }));
@@ -18,7 +18,26 @@ vi.mock('next-auth/providers/credentials', () => ({ default: (options: any) => o
 
 import '@/lib/auth';
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+});
+
+function createTelegramInitData(botToken: string, user: { id: number; first_name: string; username: string }): string {
+  const params = new URLSearchParams({
+    auth_date: Math.floor(Date.now() / 1000).toString(),
+    query_id: 'test-query',
+    user: JSON.stringify(user),
+  });
+  const dataCheckString = Array.from(params.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([key, value]) => `${key}=${value}`)
+    .join('\n');
+  const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
+  const hash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+  params.set('hash', hash);
+  return params.toString();
+}
 
 describe('authentication and authorization hardening', () => {
   it('does not register a passwordless demo login provider', () => {
@@ -72,5 +91,40 @@ describe('authentication and authorization hardening', () => {
     const result = await provider.authorize({ email: 'new@example.test', otp });
     expect(result.role).toBe('BUYER');
     expect(harness.create).toHaveBeenCalledWith({ data: expect.objectContaining({ role: 'BUYER' }) });
+  });
+
+  it('does not link a seller by a public Telegram username alone', async () => {
+    const botToken = '123456789:ABCdefGHIjklMNOpqrsTUVwxyz';
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', botToken);
+    harness.findUnique.mockResolvedValue(null);
+    harness.create.mockResolvedValue({ id: 'new-buyer', email: null, name: 'Telegram User', role: 'BUYER' });
+    const provider = harness.options.providers.find((item: any) => item.id === 'telegram-initdata');
+    const initData = createTelegramInitData(botToken, { id: 987654321, first_name: 'Telegram User', username: 'seller_store' });
+
+    const result = await provider.authorize({ initData });
+
+    expect(result.role).toBe('BUYER');
+    expect(harness.findFirst).not.toHaveBeenCalled();
+    expect(harness.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ role: 'BUYER', telegramUsername: 'seller_store' }),
+    });
+  });
+
+  it.each(['SELLER', 'ADMIN'])('preserves a linked %s role in Telegram Mini App login', async (role) => {
+    const botToken = '123456789:ABCdefGHIjklMNOpqrsTUVwxyz';
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', botToken);
+    const linkedUser = {
+      id: 'linked-account', email: 'member@example.test', name: 'Linked member', role,
+      telegramPhotoUrl: null, telegramUsername: 'linked_member',
+    };
+    harness.findUnique.mockResolvedValue(linkedUser);
+    harness.update.mockResolvedValue(linkedUser);
+    const provider = harness.options.providers.find((item: any) => item.id === 'telegram-initdata');
+    const initData = createTelegramInitData(botToken, { id: 987654321, first_name: 'Linked member', username: 'linked_member' });
+
+    const result = await provider.authorize({ initData });
+
+    expect(result.role).toBe(role);
+    expect(harness.findUnique).toHaveBeenCalledWith({ where: { telegramId: 987654321n } });
   });
 });

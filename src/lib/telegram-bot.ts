@@ -1,5 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  redeemTelegramLinkToken,
+  type TelegramLinkedAccount,
+} from '@/lib/telegram-account-link';
 import { Bot, InlineKeyboard, InputFile, Keyboard } from 'grammy';
 import { prisma } from '@/lib/prisma';
 import { queryCatalogDatabase } from '@/lib/catalog-search-service';
@@ -224,11 +228,34 @@ export async function registerBotCommands() {
       { command: 'app', description: '📱 AvtoPoisk Mini App (Xarita & Katalog)' },
       { command: 'catalog', description: '🚗 Avtomobil brendlari va modellari' },
       { command: 'seller', description: '🏪 Sotuvchilar kabineti / Do‘kon ochish' },
+      { command: 'admin', description: '🛡 Admin paneli (faqat admin)' },
+      { command: 'unlink', description: '🔗 Telegram akkauntini uzish' },
       { command: 'help', description: 'ℹ️ Yordam va qo‘llab-quvvatlash' },
     ]);
   } catch (err) {
     console.warn('[TelegramBot] Failed to setMyCommands:', err);
   }
+}
+
+export function getRoleStartKeyboard(role: 'BUYER' | 'SELLER' | 'ADMIN'): InlineKeyboard {
+  const keyboard = new InlineKeyboard()
+    .webApp('🔍 Katalog va qidiruv', `${APP_URL}/`)
+    .row()
+    .webApp('🚘 Mening garajim', `${APP_URL}/garage`)
+    .webApp('📋 Avto ro‘yxat', `${APP_URL}/parts-list`)
+    .row();
+
+  if (role === 'ADMIN') {
+    keyboard.webApp('🛡 Admin paneli', `${APP_URL}/admin`);
+  } else if (role === 'SELLER') {
+    keyboard.webApp('🏪 Sotuvchi kabineti', `${APP_URL}/seller/listings`)
+      .webApp('📨 Mijoz so‘rovlari', `${APP_URL}/seller/requests`);
+  } else {
+    keyboard.webApp('📝 So‘rov qoldirish', `${APP_URL}/requests?create=1`)
+      .webApp('🏪 Sotuvchi bo‘lish', `${APP_URL}/seller/register`);
+  }
+
+  return keyboard.row().text('🔎 Bot ichida tezkor qidirish', 'cmd_search');
 }
 
 export interface FormattedListingItem {
@@ -423,56 +450,47 @@ export function formatListingMessage(item: FormattedListingItem): {
   return { text, keyboard, photoUrl };
 }
 
-// 1. /start command handler (supports account binding via deep-link: /start bind_<userId>)
+function roleLabel(role: 'BUYER' | 'SELLER' | 'ADMIN'): string {
+  return { BUYER: 'xaridor', SELLER: 'sotuvchi', ADMIN: 'admin' }[role];
+}
+
+// 1. /start handler: role-aware navigation and one-time account linking.
 bot.command('start', async (ctx) => {
   const telegramId = ctx.from?.id;
   const username = ctx.from?.username?.replace(/^@/, '').trim();
   const startParam = ctx.match;
-
-  let boundUser = null;
+  let boundUser: TelegramLinkedAccount | null = null;
+  let bindingNotice = '';
 
   try {
-    // 1.1 Direct deep-link binding: /start bind_<userId>
-    if (startParam && startParam.startsWith('bind_') && telegramId) {
-      const targetUserId = startParam.replace('bind_', '').trim();
-      const user = await prisma.user.findUnique({
-        where: { id: targetUserId },
-      });
-
-      if (user) {
-        boundUser = await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            telegramId: BigInt(telegramId),
-            telegramUsername: username || user.telegramUsername,
-          },
-        });
+    if (startParam?.startsWith('link_') && telegramId) {
+      const result = await redeemTelegramLinkToken(startParam.slice('link_'.length), telegramId, username);
+      if (result.status === 'linked') {
+        boundUser = result.user;
+        bindingNotice = `✅ Akkaunt ${roleLabel(result.user.role)} sifatida Telegram botga ulandi.`;
+      } else if (result.status === 'already_linked') {
+        bindingNotice = '⚠️ Bu Telegram akkaunti boshqa AvtoPoisk profiliga ulangan. Avval o‘sha profilni Telegramdan uzing.';
+      } else {
+        bindingNotice = '⚠️ Havola eskirgan yoki ishlatilgan. Saytdagi Profil bo‘limidan yangi havola oling.';
       }
-    }
-    // 1.2 Automatic username binding for pre-registered sellers
-    else if (username && telegramId) {
-      const unlinkedUser = await prisma.user.findFirst({
-        where: {
-          telegramId: null,
-          OR: [
-            { telegramUsername: { equals: username, mode: 'insensitive' } },
-            { telegramUsername: { equals: `@${username}`, mode: 'insensitive' } },
-          ],
-        },
-      });
-
-      if (unlinkedUser) {
-        boundUser = await prisma.user.update({
-          where: { id: unlinkedUser.id },
-          data: {
-            telegramId: BigInt(telegramId),
-            telegramUsername: username,
-          },
-        });
-      }
+    } else if (startParam?.startsWith('bind_')) {
+      bindingNotice = '⚠️ Eski havola xavfsizlik sababli o‘chirilgan. Saytdagi Profil bo‘limidan yangi Telegram havolasi oling.';
     }
   } catch (err) {
     console.error('[TelegramBot] Start binding error:', err);
+    bindingNotice = '⚠️ Akkauntni ulab bo‘lmadi. Birozdan keyin yangi havola bilan urinib ko‘ring.';
+  }
+
+  let account = boundUser;
+  if (!account && telegramId) {
+    try {
+      account = await prisma.user.findUnique({
+        where: { telegramId: BigInt(telegramId) },
+        select: { id: true, role: true, name: true, storeName: true, marketAddress: true, region: true, walletBalance: true },
+      });
+    } catch (error) {
+      console.error('[TelegramBot] Could not resolve linked account:', error);
+    }
   }
 
   // Ensure persistent chat menu button is set for this user
@@ -491,16 +509,11 @@ bot.command('start', async (ctx) => {
   // Register bot commands
   registerBotCommands().catch(() => null);
 
-  const inlineKeyboard = new InlineKeyboard()
-    .webApp('🔍 Katalog va Qidiruv', `${APP_URL}/`)
-    .row()
-    .webApp('🚘 Mening garajim', `${APP_URL}/garage`)
-    .webApp('📋 Avto ro‘yxat', `${APP_URL}/parts-list`)
-    .row()
-    .webApp('📝 Sotuvchilarga so‘rov', `${APP_URL}/requests?create=1`)
-    .webApp('🏪 Sotuvchi bo‘lish', `${APP_URL}/seller/register`)
-    .row()
-    .text('🔎 Bot ichida tezkor qidirish', 'cmd_search');
+  const role = account?.role ?? 'BUYER';
+  const inlineKeyboard = getRoleStartKeyboard(role);
+  if (!account) {
+    inlineKeyboard.row().url('🔗 Mavjud akkauntni ulash', `${APP_URL}/login?callbackUrl=%2Fprofile`);
+  }
 
   if (BOT_WALLPAPER_URL && /^https?:\/\/|^tg:\/\//i.test(BOT_WALLPAPER_URL)) {
     inlineKeyboard.row().url('🎨 Bot fonini bezash', BOT_WALLPAPER_URL);
@@ -512,12 +525,8 @@ bot.command('start', async (ctx) => {
     `Assalomu alaykum, <b>${firstName}</b>!\n\n` +
     `Kerakli ehtiyot qismni nomi, OEM kodi yoki mashina rusumi bo‘yicha shunchaki shu chatga yozing — darhol mavjud e’lonlarni narxi va manzili bilan topib beraman.\n\n`;
 
-  if (boundUser) {
-    greetingText +=
-      `✅ <b>Akkaunt bog‘landi:</b> Siz tizimga <b>${
-        boundUser.role === 'SELLER' ? 'SOTUVCHI' : 'XARIDOR'
-      }</b> sifatida ulangansiz.\n\n`;
-  }
+  if (bindingNotice) greetingText += `${bindingNotice}\n\n`;
+  if (account) greetingText += `🔐 AvtoPoisk rolingiz: <b>${roleLabel(account.role)}</b>.\n\n`;
 
   greetingText += `👇 <i>Quyidagi bo‘limlardan birini tanlang yoki detal nomini yozib yuboring (masalan: Cobalt old amortizator):</i>`;
 
@@ -526,10 +535,8 @@ bot.command('start', async (ctx) => {
     `Assalomu alaykum, <b>${firstName}</b>! Kerakli detalni narxi, OEM kodi va yaqin do‘konlari bilan toping.\n\n` +
     `💬 <b>Chatda tezkor qidiruv:</b> shunchaki "Gentra fara" yoki "96473229" deb yozing.`;
 
-  if (boundUser) {
-    welcomeCaption +=
-      `\n✅ Akkaunt <b>${boundUser.role === 'SELLER' ? 'sotuvchi' : 'xaridor'}</b> sifatida bog‘landi.`;
-  }
+  if (bindingNotice) welcomeCaption += `\n${bindingNotice}`;
+  if (account) welcomeCaption += `\n🔐 Rol: <b>${roleLabel(account.role)}</b>.`;
 
   const bannerMedia = existsSync(BOT_WELCOME_BANNER_PATH)
     ? new InputFile(BOT_WELCOME_BANNER_PATH)
@@ -620,6 +627,52 @@ bot.command('seller', async (ctx) => {
   await sendSellerMenu(ctx);
 });
 
+bot.command('admin', async (ctx) => {
+  const telegramId = ctx.from?.id;
+  const account = telegramId
+    ? await prisma.user.findUnique({
+        where: { telegramId: BigInt(telegramId) },
+        select: { role: true },
+      }).catch(() => null)
+    : null;
+
+  if (account?.role !== 'ADMIN') {
+    await ctx.reply(
+      '🛡 Admin paneli faqat admin akkaunti uchun. Saytda shu akkauntga kiring, Profil → Telegramni ulash bo‘limidan bir martalik havola oling.',
+      { reply_markup: new InlineKeyboard().url('🌐 AvtoPoisk profilini ochish', `${APP_URL}/login?callbackUrl=%2Fprofile`) }
+    );
+    return;
+  }
+
+  await ctx.reply('🛡 <b>Admin paneli</b>\nAdmin akkauntingiz bilan ulandingiz.', {
+    parse_mode: 'HTML',
+    reply_markup: new InlineKeyboard().webApp('Admin panelini ochish', `${APP_URL}/admin`),
+  });
+});
+
+bot.command('unlink', async (ctx) => {
+  const telegramId = ctx.from?.id;
+  if (!telegramId) return;
+
+  const account = await prisma.user.findUnique({
+    where: { telegramId: BigInt(telegramId) },
+    select: { id: true, role: true },
+  });
+  if (!account) {
+    await ctx.reply('Bu Telegram akkaunti AvtoPoisk profiliga ulanmagan.');
+    return;
+  }
+
+  await prisma.$transaction([
+    prisma.telegramLinkToken.deleteMany({ where: { userId: account.id } }),
+    prisma.user.update({
+      where: { id: account.id },
+      data: { telegramId: null, telegramUsername: null, telegramPhotoUrl: null },
+    }),
+  ]);
+  await ctx.reply('✅ Telegram ulanishi uzildi. AvtoPoisk profilingiz va rolingiz saqlanib qoldi. Qayta ulash uchun saytdagi Profil bo‘limidan yangi havola oling.');
+});
+
 bot.command(['help', 'support', 'aloqa'], async (ctx) => {
   await ctx.reply(
     `🛠️ <b>AvtoPoisk Yordam Markazi</b>\n\n` +
@@ -627,6 +680,8 @@ bot.command(['help', 'support', 'aloqa'], async (ctx) => {
       `• <b>Eng yaqin do‘konlar:</b> "📍 Eng yaqin do‘konlar" tugmasini bosib lokatsiyangizni yuboring\n` +
       `• <b>Mini App ochish:</b> /app komandasi yoki pastdagi "🚀 AvtoPoisk" tugmasini bosing\n` +
       `• <b>Sotuvchi bo‘lish:</b> Do‘koningizni ro‘yxatdan o‘tkazish uchun /seller orqali "Do‘kon ochish" ga o‘ting\n` +
+      `• <b>Akkauntni ulash:</b> Saytda Profil bo‘limidan Telegram ulash havolasini oling\n` +
+      `• <b>Admin paneli:</b> Bog‘langan admin akkaunt uchun /admin buyrug‘ini yuboring\n` +
       `• <b>Savollar yoki takliflar:</b> @avtopoisk_support`,
     {
       parse_mode: 'HTML',
@@ -702,7 +757,12 @@ async function sendSellerMenu(ctx: any) {
     } catch {}
   }
 
-  if (sellerUser && sellerUser.role === 'SELLER') {
+  if (sellerUser?.role === 'ADMIN') {
+    await ctx.reply('🛡 <b>Admin paneli</b>\nAdmin akkauntingiz faol.', {
+      parse_mode: 'HTML',
+      reply_markup: new InlineKeyboard().webApp('Admin panelini ochish', `${APP_URL}/admin`),
+    });
+  } else if (sellerUser?.role === 'SELLER') {
     const store = sellerUser.storeName || sellerUser.name || 'Sizning do‘koningiz';
     const balance = Number(sellerUser.walletBalance || 0).toLocaleString('uz-UZ');
     await ctx.reply(
@@ -727,11 +787,14 @@ async function sendSellerMenu(ctx: any) {
         `• Bozor yoki do‘koningizdagi ehtiyot qismlarni minglab xaridorlarga soting\n` +
         `• Excel/CSV orqali tovarlaringizni bir zumda yuklang\n` +
         `• Xaridorlar qidirganda sizning do‘koningiz, manzilingiz va narxlaringiz ko‘rinadi\n` +
-        `• Telegram orqali yangi so‘rovlarga zudlik bilan narx taklif qiling`,
+        `• Telegram orqali yangi so‘rovlarga zudlik bilan narx taklif qiling\n\n` +
+        `Agar sizda sotuvchi akkaunti bo‘lsa, saytdagi Profil bo‘limidan Telegramni ulang.`,
       {
         parse_mode: 'HTML',
         reply_markup: new InlineKeyboard()
           .webApp('🏪 Do‘kon ochish (Ro‘yxatdan o‘tish)', `${APP_URL}/seller/register`)
+          .row()
+          .url('🔗 Mavjud akkauntni ulash', `${APP_URL}/login?callbackUrl=%2Fprofile`)
           .row()
           .url('💬 Savollar bo‘yicha operator', 'https://t.me/avtopoisk_support'),
       }

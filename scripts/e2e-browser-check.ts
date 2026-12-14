@@ -192,6 +192,17 @@ async function main() {
     await page.screenshot({ path: `docs/evidence/avtopoisk-2050/after-${role.toLowerCase()}-profile-menu-desktop.png`, fullPage: false });
     routeReport.push(role + ' buyer menu -> role-specific links and one explained currency selector');
 
+    await page.goto(baseUrl + '/profile', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.getByRole('heading', { name: 'Telegram bilan kirish' }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'Telegramni ulash' }).click();
+    const telegramLink = page.getByRole('link', { name: 'Telegram botni ochish' });
+    await telegramLink.waitFor({ state: 'visible' });
+    const telegramDeepLink = new URL(await telegramLink.getAttribute('href') || '');
+    assert.equal(telegramDeepLink.hostname, 't.me', role + ' must receive a Telegram bot link');
+    assert.match(telegramDeepLink.searchParams.get('start') || '', /^link_[a-f0-9]{48}$/,
+      role + ' must receive a one-time account linking token');
+    routeReport.push(role + ' profile -> one-time Telegram account link generated');
+
     await page.goto(baseUrl + '/admin', { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (role === Role.SELLER || role === Role.BUYER) {
       assert.equal(new URL(page.url()).pathname, '/', role + ' must be redirected away from /admin');

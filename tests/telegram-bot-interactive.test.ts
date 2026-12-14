@@ -3,6 +3,7 @@ import {
   searchListingsForBot,
   formatListingMessage,
   getMainReplyKeyboard,
+  getRoleStartKeyboard,
 } from '@/lib/telegram-bot';
 
 vi.mock('@/lib/prisma', () => ({
@@ -59,6 +60,21 @@ describe('Telegram Bot Interactive Search & Location Experience', () => {
       expect(json).toContain('Yordam / Aloqa');
       expect(json).toContain('resize_keyboard');
       expect(json).toContain('is_persistent');
+    });
+
+    it('shows only the linked account role destination in the start menu', () => {
+      const adminMenu = JSON.stringify(getRoleStartKeyboard('ADMIN'));
+      const sellerMenu = JSON.stringify(getRoleStartKeyboard('SELLER'));
+      const buyerMenu = JSON.stringify(getRoleStartKeyboard('BUYER'));
+
+      expect(adminMenu).toContain('/admin');
+      expect(adminMenu).not.toContain('/seller/');
+      expect(sellerMenu).toContain('/seller/listings');
+      expect(sellerMenu).toContain('/seller/requests');
+      expect(sellerMenu).not.toContain('/admin');
+      expect(buyerMenu).toContain('/seller/register');
+      expect(buyerMenu).not.toContain('/admin');
+      expect(buyerMenu).not.toContain('/seller/listings');
     });
   });
 

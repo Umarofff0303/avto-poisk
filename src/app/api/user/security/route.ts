@@ -27,6 +27,8 @@ export async function GET() {
       phone: true,
       role: true,
       passwordHash: true,
+      telegramId: true,
+      telegramUsername: true,
     },
   });
 
@@ -42,6 +44,8 @@ export async function GET() {
       phone: user.phone,
       role: user.role,
       hasPassword: Boolean(user.passwordHash),
+      telegramLinked: user.telegramId !== null,
+      telegramUsername: user.telegramUsername,
     },
   });
 }
@@ -131,6 +135,8 @@ export async function PATCH(req: NextRequest) {
       phone: true,
       role: true,
       passwordHash: true,
+      telegramId: true,
+      telegramUsername: true,
     },
   });
 
@@ -144,6 +150,8 @@ export async function PATCH(req: NextRequest) {
       phone: updated.phone,
       role: updated.role,
       hasPassword: Boolean(updated.passwordHash),
+      telegramLinked: updated.telegramId !== null,
+      telegramUsername: updated.telegramUsername,
     },
   });
 }
