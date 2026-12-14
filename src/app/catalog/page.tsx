@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useCatalog } from '@/context/CatalogContext';
 import { CarSelector } from '@/components/search/CarSelector';
+import { CatalogGarageBar } from '@/components/search/CatalogGarageBar';
 import { CategoryIcon } from '@/components/search/CategoryIcon';
 import { ListingCard, type ListingItem } from '@/components/listings/ListingCard';
 import { CatalogMapView } from '@/components/map/CatalogMapView';
@@ -53,7 +54,9 @@ function BuyerCatalogContent() {
 
   const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.q);
   const [category, setCategory] = useState<CatalogCategory>(initialFilters.zone);
-  const [condition, setCondition] = useState<keyof typeof LISTING_CONDITIONS | ''>(initialFilters.condition);
+  const [condition, setCondition] = useState<Extract<keyof typeof LISTING_CONDITIONS, 'NEW' | 'USED'> | ''>(initialFilters.condition);
+  const [origin, setOrigin] = useState<'ORIGINAL' | 'ANALOG' | ''>(initialFilters.origin || '');
+  const [fitOnly, setFitOnly] = useState(initialFilters.fitOnly || false);
   const [region, setRegion] = useState(initialFilters.region);
   const [minPrice, setMinPrice] = useState(initialFilters.minPrice);
   const [maxPrice, setMaxPrice] = useState(initialFilters.maxPrice);
@@ -73,6 +76,8 @@ function BuyerCatalogContent() {
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [pagination, setPagination] = useState({ key: '', page: 0 });
+  const filterSnapshot = useRef<{ category: CatalogCategory; condition: typeof condition; origin: typeof origin; minPrice: string; maxPrice: string; delivery: boolean; fitOnly: boolean } | null>(null);
+  const filterHistoryEntry = useRef(false);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('region')) return;
@@ -101,6 +106,8 @@ function BuyerCatalogContent() {
 
     setCategory(initialFilters.zone);
     setCondition(initialFilters.condition);
+    setOrigin(initialFilters.origin || '');
+    setFitOnly(initialFilters.fitOnly || false);
     setRegion(initialFilters.region);
     setMinPrice(initialFilters.minPrice);
     setMaxPrice(initialFilters.maxPrice);
@@ -144,6 +151,8 @@ function BuyerCatalogContent() {
       year: selectedCar?.year,
       zone: category,
       condition,
+      origin,
+      fitOnly,
       region,
       minPrice,
       maxPrice,
@@ -156,8 +165,8 @@ function BuyerCatalogContent() {
     if (nextSearch === currentSearch) return;
     lastWrittenSearch.current = nextSearch;
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-    window.history.replaceState(null, '', nextUrl);
-  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, category, condition, region, minPrice, maxPrice, delivery, sort, viewMode]);
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, category, condition, origin, fitOnly, region, minPrice, maxPrice, delivery, sort, viewMode]);
 
   const handleGetLocation = () => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
@@ -209,6 +218,8 @@ function BuyerCatalogContent() {
     if (selectedCar?.year) params.set('year', String(selectedCar.year));
     if (category !== 'all') params.set('zone', category);
     if (condition) params.set('condition', condition);
+    if (origin) params.set('origin', origin);
+    if (fitOnly) params.set('fitOnly', 'true');
     if (region) params.set('region', region);
     if (userCoords) {
       params.set('lat', String(userCoords.lat));
@@ -218,12 +229,21 @@ function BuyerCatalogContent() {
     if (maxPrice) params.set('maxPrice', maxPrice);
     if (delivery) params.set('delivery', 'true');
     return params.toString();
-  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, currency, sort, category, condition, region, userCoords, minPrice, maxPrice, delivery]);
+  }, [debouncedQuery, selectedCar?.modelId, selectedCar?.year, currency, sort, category, condition, origin, fitOnly, region, userCoords, minPrice, maxPrice, delivery]);
 
   const page = pagination.key === searchKey ? pagination.page : 0;
   useEffect(() => {
     setLoading(true);
     setError('');
+    const minValue = minPrice ? Number(minPrice) : undefined;
+    const maxValue = maxPrice ? Number(maxPrice) : undefined;
+    if ((minValue !== undefined && (!Number.isFinite(minValue) || minValue < 0))
+      || (maxValue !== undefined && (!Number.isFinite(maxValue) || maxValue < 0))
+      || (minValue !== undefined && maxValue !== undefined && minValue > maxValue)) {
+      setError('Minimal narx maksimal narxdan katta bo‘lmasin.');
+      setLoading(false);
+      return;
+    }
     if (pagination.key !== searchKey) {
       setPagination({ key: searchKey, page: 0 });
       return;
@@ -244,7 +264,7 @@ function BuyerCatalogContent() {
     })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [searchKey, page, retry, pagination.key]);
+  }, [searchKey, page, retry, pagination.key, minPrice, maxPrice]);
 
   const categoryLabel = PART_ZONES.find(item => item.id === category)?.label;
   const selectCategory = (zone: PartZoneId) => {
@@ -259,6 +279,8 @@ function BuyerCatalogContent() {
   });
   if (category !== 'all') chips.push({ id: 'category', label: categoryLabel, description: 'Toifa filtrini olib tashlash', remove: () => selectCategory('all') });
   if (condition) chips.push({ id: 'condition', label: LISTING_CONDITIONS[condition].label, description: 'Holat filtrini olib tashlash', remove: () => setCondition('') });
+  if (origin) chips.push({ id: 'origin', label: origin === 'ORIGINAL' ? 'Original' : 'Analog', description: 'Kelib chiqishi filtrini olib tashlash', remove: () => setOrigin('') });
+  if (fitOnly) chips.push({ id: 'fitOnly', label: 'Faqat tasdiqlangan moslik', description: 'Moslik filtrini olib tashlash', remove: () => setFitOnly(false) });
   if (region) chips.push({ id: 'region', label: region, description: 'Hudud filtrini olib tashlash', remove: () => setRegion('') });
   if (userCoords) {
     chips.push({
@@ -277,21 +299,58 @@ function BuyerCatalogContent() {
   const clearFilters = () => {
     setQuery('');
     setDebouncedQuery('');
-    selectCar(null);
     selectCategory('all');
     setCondition('');
-    setRegion('');
-    try { localStorage.removeItem('avtopoisk_buyer_region'); } catch { /* Clearing page filters still works without storage. */ }
-    window.dispatchEvent(new CustomEvent('avtopoisk-region-change', { detail: '' }));
+    setOrigin('');
+    setFitOnly(false);
     setMinPrice('');
     setMaxPrice('');
     setDelivery(false);
-    setUserCoords(null);
-    setLocationLabel(null);
     setSort('newest');
   };
-  const closeFilters = () => { setShowFilters(false); filterButton.current?.focus(); };
-  const listingGrid = 'grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 xl:grid-cols-4';
+  const openFilters = () => {
+    filterSnapshot.current = { category, condition, origin, minPrice, maxPrice, delivery, fitOnly };
+    if (viewMode === 'map' || window.innerWidth < 1024) {
+      window.history.pushState({ ...(window.history.state || {}), catalogFilterSheet: true }, '', window.location.href);
+      filterHistoryEntry.current = true;
+    }
+    setShowFilters(true);
+  };
+  const restoreFilterSnapshot = () => {
+    const snapshot = filterSnapshot.current;
+    if (!snapshot) return;
+    setCategory(snapshot.category);
+    setCondition(snapshot.condition);
+    setOrigin(snapshot.origin);
+    setMinPrice(snapshot.minPrice);
+    setMaxPrice(snapshot.maxPrice);
+    setDelivery(snapshot.delivery);
+    setFitOnly(snapshot.fitOnly);
+    filterSnapshot.current = null;
+  };
+  const closeFilters = (apply = false) => {
+    if (!apply) restoreFilterSnapshot();
+    else filterSnapshot.current = null;
+    setShowFilters(false);
+    if (filterHistoryEntry.current) {
+      filterHistoryEntry.current = false;
+      window.history.back();
+    }
+    filterButton.current?.focus();
+  };
+  const listingGrid = 'catalog-listing-grid';
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!showFilters) return;
+      restoreFilterSnapshot();
+      setShowFilters(false);
+      filterHistoryEntry.current = false;
+      filterButton.current?.focus();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [showFilters]);
 
   useEffect(() => {
     if (!showFilters || (viewMode === 'grid' && window.innerWidth >= 1024)) return;
@@ -300,21 +359,33 @@ function BuyerCatalogContent() {
   }, [showFilters, viewMode]);
 
   return (
-    <div className={`mx-auto max-w-7xl px-4 py-6 pb-20 sm:px-6 lg:px-8 ${viewMode === 'grid' ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-12' : 'flex flex-col gap-5'}`}>
-      <button ref={filterButton} type="button" onClick={() => setShowFilters(value => !value)}
+    <>
+    <CatalogGarageBar fitOnly={fitOnly} onFitOnlyChange={setFitOnly} />
+    <div className={`catalog-layout mx-auto w-full max-w-[1600px] px-3 py-4 pb-24 sm:px-6 ${viewMode === 'grid' ? '' : 'flex flex-col gap-5'}`}>
+      <button ref={filterButton} type="button" onClick={() => showFilters ? closeFilters(false) : openFilters()}
         aria-expanded={showFilters} aria-controls="catalog-filters"
-        className={`flex h-11 items-center justify-center gap-2 rounded-md border border-[var(--border)] bg-white px-4 text-sm font-semibold hover:border-[var(--border-hover)] ${viewMode === 'grid' ? 'lg:hidden' : 'self-start'}`}>
+        className={`flex h-11 items-center justify-center gap-2 rounded-md border border-[#E4E7EC] bg-white px-4 text-sm font-semibold hover:border-[#C9D0D8] ${viewMode === 'grid' ? 'lg:hidden' : 'self-start'}`}>
         <SlidersHorizontal size={17} aria-hidden="true" />Filtrlar{chips.length > 0 && <span className="font-mono tabular-nums">({chips.length})</span>}
         <ChevronDown size={16} aria-hidden="true" className={showFilters ? 'rotate-180' : ''} />
       </button>
 
-      {showFilters && <button type="button" aria-label="Filtr oynasini yopish" onClick={closeFilters} className="fixed inset-0 z-40 bg-[#182230]/35 lg:hidden" />}
+      {showFilters && <button type="button" aria-label="Filtr oynasini yopish" onClick={() => closeFilters()} className="fixed inset-0 z-40 bg-[#182230]/35 lg:hidden" />}
       <aside ref={filtersPanel} id="catalog-filters" aria-label="E’lon filtrlari" role={showFilters ? 'dialog' : undefined} aria-modal={showFilters ? true : undefined}
-        onKeyDown={event => { if (event.key === 'Escape' && (viewMode === 'map' || window.innerWidth < 1024)) { event.preventDefault(); closeFilters(); } }}
-        className={`catalog-filter-scroll fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] w-full shrink-0 overflow-y-auto rounded-t-lg border border-[var(--border)] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] ${viewMode === 'grid' ? 'lg:sticky lg:top-20 lg:bottom-auto lg:col-span-3 lg:max-h-none lg:overflow-visible lg:rounded lg:pb-4 lg:self-start' : 'lg:inset-x-4 lg:top-24 lg:bottom-auto lg:mx-auto lg:max-h-[80vh] lg:max-w-md lg:rounded'} ${showFilters ? 'block' : viewMode === 'grid' ? 'hidden lg:block' : 'hidden'}`}>
+        onKeyDown={event => {
+          if (!showFilters) return;
+          if (event.key === 'Escape') { event.preventDefault(); closeFilters(); return; }
+          if (event.key !== 'Tab') return;
+          const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]'));
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }}
+        className={`catalog-filter-scroll z-50 w-full shrink-0 border border-[#E4E7EC] bg-white p-4 ${viewMode === 'grid' ? 'fixed inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:sticky lg:top-24 lg:bottom-auto lg:max-h-[calc(100dvh-7rem)] lg:rounded-md' : 'fixed inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:inset-x-4 lg:top-24 lg:bottom-auto lg:mx-auto lg:max-h-[80vh] lg:max-w-md lg:rounded-md'} ${showFilters ? 'block' : viewMode === 'grid' ? 'hidden lg:block' : 'hidden'}`}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-bold"><SlidersHorizontal size={16} aria-hidden="true" />Filtrlar</h2>
-          <button type="button" onClick={closeFilters} aria-label="Filtrlarni yopish" className="rounded p-1 text-muted hover:bg-slate-100"><X size={18} /></button>
+          <button type="button" onClick={() => closeFilters()} aria-label="Filtrlarni yopish" className="grid size-11 place-items-center rounded-md text-muted hover:bg-slate-100"><X size={18} /></button>
         </div>
         <section id="vehicle-selector" tabIndex={-1} aria-label="Avtomobil tanlash" className="scroll-mt-24">
           <CarSelector garage layout="sidebar" initialCar={selectedCar} onSelectCar={selectCar} />
@@ -337,9 +408,15 @@ function BuyerCatalogContent() {
           <fieldset>
             <legend className="mb-1 text-xs font-semibold text-muted">Qism holati</legend>
             <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted"><input type="radio" name="condition" checked={!condition} onChange={() => setCondition('')} className="accent-primary" />Barchasi</label>
-            {(Object.keys(LISTING_CONDITIONS) as (keyof typeof LISTING_CONDITIONS)[]).map(value => <label key={value} className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted">
-              <input type="radio" name="condition" checked={condition === value} onChange={() => setCondition(value)} className="accent-primary" />{{ NEW: 'Yangi', USED: 'Ishlatilgan', ORIGINAL: 'Original', ANALOG: 'Analog' }[value]}
+            {(['NEW', 'USED'] as const).map(value => <label key={value} className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted">
+              <input type="radio" name="condition" checked={condition === value} onChange={() => setCondition(value)} className="accent-primary" />{LISTING_CONDITIONS[value].label}
             </label>)}
+          </fieldset>
+          <fieldset className="mt-4">
+            <legend className="mb-1 text-xs font-semibold text-muted">Kelib chiqishi</legend>
+            <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted"><input type="radio" name="origin" checked={!origin} onChange={() => setOrigin('')} className="accent-primary" />Barchasi</label>
+            <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted"><input type="radio" name="origin" checked={origin === 'ORIGINAL'} onChange={() => setOrigin('ORIGINAL')} className="accent-primary" />Original</label>
+            <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted"><input type="radio" name="origin" checked={origin === 'ANALOG'} onChange={() => setOrigin('ANALOG')} className="accent-primary" />Analog</label>
           </fieldset>
           <label className="mt-4 block text-xs font-semibold text-muted">Hudud
             <select value={region} onChange={event => setRegion(event.target.value)} className="catalog-input mt-2 !text-xs"><option value="">Barcha hududlar</option>{REGIONS.map(value => <option key={value}>{value}</option>)}</select>
@@ -347,17 +424,19 @@ function BuyerCatalogContent() {
           <fieldset className="mt-4">
             <legend className="text-xs font-semibold text-muted">Narx oralig‘i <span className="font-mono tabular-nums">({currency})</span></legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <input aria-label="Minimal narx" type="number" min="0" step="any" value={minPrice} onChange={event => setMinPrice(event.target.value)} placeholder="Dan" className="catalog-input !px-2 font-mono !text-xs tabular-nums" />
-              <input aria-label="Maksimal narx" type="number" min="0" step="any" value={maxPrice} onChange={event => setMaxPrice(event.target.value)} placeholder="Gacha" className="catalog-input !px-2 font-mono !text-xs tabular-nums" />
+              <input aria-label="Minimal narx" type="number" min="0" step="any" value={minPrice} onChange={event => setMinPrice(event.target.value)} placeholder="Dan" className="catalog-input !px-2 font-mono !text-base tabular-nums" />
+              <input aria-label="Maksimal narx" type="number" min="0" step="any" value={maxPrice} onChange={event => setMaxPrice(event.target.value)} placeholder="Gacha" className="catalog-input !px-2 font-mono !text-base tabular-nums" />
             </div>
           </fieldset>
           <label className="mt-4 flex cursor-pointer items-start gap-2 text-xs leading-5 text-muted"><input type="checkbox" checked={delivery} onChange={event => setDelivery(event.target.checked)} className="mt-1 accent-primary" />Viloyatlarga yetkazib berish bor</label>
         </section>
-        <button type="button" onClick={clearFilters} className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded border border-[var(--border)] text-xs font-semibold text-muted hover:border-[var(--border-hover)] hover:bg-slate-50"><RotateCcw size={14} aria-hidden="true" />Filtrni tozalash</button>
-        <button type="button" onClick={() => { setShowFilters(false); document.getElementById('catalog-results')?.focus(); }} className="mt-2 h-11 w-full rounded bg-[var(--accent)] text-sm font-bold text-white hover:bg-[var(--accent-hover)] lg:hidden">Natijalarni ko‘rish</button>
+        <div className="sticky bottom-0 mt-5 grid grid-cols-2 gap-2 border-t border-[#E4E7EC] bg-white py-3 lg:static lg:grid-cols-1">
+          <button type="button" onClick={clearFilters} className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#E4E7EC] text-sm font-semibold text-[#586573] hover:bg-[#F7F8FA]"><RotateCcw size={14} aria-hidden="true" />Tozalash</button>
+          <button type="button" onClick={() => { closeFilters(true); document.getElementById('catalog-results')?.focus(); }} className="min-h-11 rounded-md bg-[#164E63] text-sm font-bold text-white hover:bg-[#123F50] lg:hidden">{formatSpaceGroupedNumber(total)} ta e’lonni ko‘rish</button>
+        </div>
       </aside>
 
-      <div className={`min-w-0 ${viewMode === 'grid' ? 'lg:col-span-9' : ''}`}>
+      <div className="min-w-0">
         <section id="catalog-search" tabIndex={-1} aria-labelledby="catalog-search-title" className="scroll-mt-24 border-b border-[var(--border)] bg-white py-4 sm:py-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h1 id="catalog-search-title" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight"><Search size={20} className="text-primary" aria-hidden="true" />Ehtiyot qismlar katalogi</h1>
@@ -446,7 +525,7 @@ function BuyerCatalogContent() {
           </div>
           {error ? <div role="alert" className="rounded-md border border-red-200 bg-white p-5"><AlertCircle size={20} className="mb-2 text-red-700" /><p className="text-sm text-muted">{error}</p><button type="button" onClick={() => setRetry(value => value + 1)} className="mt-2 text-sm font-semibold underline">Qayta urinish</button></div>
             : loading && page === 0 ? <div role="status" aria-label="E’lonlar yuklanmoqda" className={listingGrid}>{Array.from({ length: 6 }, (_, i) => <CatalogCardSkeleton key={i} />)}</div>
-            : viewMode === 'map' ? <CatalogMapView listings={listings} userCoords={userCoords} selectedRegion={region} query={query} category={category} />
+            : viewMode === 'map' ? <CatalogMapView listings={listings} userCoords={userCoords} selectedRegion={region} query={debouncedQuery} category={category} modelId={selectedCar?.modelId} year={selectedCar?.year} condition={condition} origin={origin} fitOnly={fitOnly} minPrice={minPrice} maxPrice={maxPrice} currency={currency} delivery={delivery} />
             : listings.length ? <div className={listingGrid}>{listings.map((listing, index) => <ListingCard key={listing.id} listing={listing} eager={index < 3} />)}</div>
             : <div className="flex flex-col items-center rounded-md border border-[var(--border)] bg-white px-5 py-10 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-md border border-[#E2E5EA] bg-[#F5F6F8] text-[#667085]">
@@ -489,6 +568,7 @@ function BuyerCatalogContent() {
         </section>
       </div>
     </div>
+    </>
   );
 }
 

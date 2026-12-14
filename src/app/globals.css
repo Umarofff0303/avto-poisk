@@ -214,10 +214,58 @@ textarea {
   .part-added-check { animation-duration: 1ms !important; }
 }
 
-.marketplace-width { width: min(90%, 1336px); margin-inline: auto; }
+.marketplace-width { width: min(calc(100% - 48px), 1600px); margin-inline: auto; }
 .marketplace-dialog { margin: auto; width: calc(100% - 32px); max-width: 640px; max-height: calc(var(--vvh, 100dvh) - 32px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 16px; padding: 24px; color: var(--ink); background: var(--canvas); }
 .marketplace-dialog::backdrop { background: rgb(10 31 68 / 36%); }
-@media (max-width: 767px) { .marketplace-width { width: calc(100% - 32px); } }
+@media (max-width: 767px) { .marketplace-width { width: calc(100% - 24px); } }
+
+.catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.catalog-listing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+.catalog-mobile-search-row { padding-block: 4px; }
+.catalog-mobile-search > div { height: 48px; gap: 8px; }
+.catalog-mobile-search > div > div { height: 48px; border-radius: 8px; }
+.catalog-mobile-search > div > div > button,
+.catalog-mobile-search > div > button[type="submit"] { height: 48px; }
+.catalog-mobile-search > div > div > button { width: 48px; }
+.catalog-mobile-search > div > button[type="submit"] { border-radius: 8px; background: #e9a23b; border-color: #e9a23b; color: #102a3a; }
+.catalog-mobile-search > div > button[type="submit"]:hover { background: #d8902f; border-color: #d8902f; }
+
+@media (min-width: 360px) {
+  .catalog-listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 768px) {
+  .catalog-listing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+}
+
+@media (min-width: 1024px) {
+  .catalog-layout { grid-template-columns: 232px minmax(0, 1fr); gap: 14px; }
+}
+
+@media (min-width: 1200px) {
+  .catalog-layout { grid-template-columns: 264px minmax(0, 1fr); gap: 16px; }
+}
+
+@media (min-width: 1440px) {
+  .catalog-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
+  .catalog-listing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+}
+
+@media (max-width: 359px) {
+  .catalog-filter-scroll { padding-inline: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

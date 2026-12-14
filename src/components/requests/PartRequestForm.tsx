@@ -8,12 +8,12 @@ import { ImageUploader } from '@/components/upload/ImageUploader';
 import { Button } from '@/components/ui/Button';
 import { LISTING_CONDITIONS, REGIONS } from '@/lib/catalog';
 
-export function PartRequestForm({ initialQuery = '', initialCar = null, compact = false, onSuccess }: { initialQuery?: string; initialCar?: SelectedCar | null; compact?: boolean; onSuccess?: () => void }) {
+export function PartRequestForm({ initialQuery = '', initialCar = null, initialImages = [], compact = false, onSuccess }: { initialQuery?: string; initialCar?: SelectedCar | null; initialImages?: string[]; compact?: boolean; onSuccess?: () => void }) {
   const router = useRouter();
   const [partName, setPartName] = useState(initialQuery);
   const [car, setCar] = useState<SelectedCar | null>(initialCar);
   const [phone, setPhone] = useState('');
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<string[]>(initialImages);
   const [uploading, setUploading] = useState(false);
   const [condition, setCondition] = useState('');
   const [region, setRegion] = useState('');
@@ -45,7 +45,7 @@ export function PartRequestForm({ initialQuery = '', initialCar = null, compact 
     <div className={`grid gap-3 ${compact ? 'sm:grid-cols-2 2xl:grid-cols-[1.3fr_1fr_1fr_auto]' : 'sm:grid-cols-2'}`}>
       <label className="block text-xs"><span className="mb-1 block">Detal nomi *</span><input required minLength={2} maxLength={200} value={partName} onChange={e => setPartName(e.target.value)} placeholder="Masalan, Cobalt old amortizator" className="catalog-input" /></label>
       <label className="block text-xs"><span className="mb-1 block">Telefon *</span><input required type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+998 90 123 45 67" className="catalog-input font-mono tabular-nums" /></label>
-      <div><p className="mb-1 text-xs">Detal rasmi <span className="opacity-60">(ixtiyoriy)</span></p><ImageUploader compact onUploadComplete={setImages} onBusyChange={setUploading} maxImages={3} /></div>
+      <div><p className="mb-1 text-xs">Detal rasmi <span className="opacity-60">(ixtiyoriy)</span></p><ImageUploader compact initialImages={initialImages} onUploadComplete={setImages} onBusyChange={setUploading} maxImages={3} /></div>
       {compact && <Button type="submit" disabled={submitting || uploading} className="mt-5 self-start"><Send size={15} />{submitting ? 'Yuborilmoqda…' : 'Sotuvchilardan narx so‘rash'}</Button>}
     </div>
     {!compact && <>

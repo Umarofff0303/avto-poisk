@@ -226,6 +226,7 @@ export async function registerBotCommands() {
       { command: 'search', description: '🔍 Zapchast qidirish (nom, OEM, rusum)' },
       { command: 'nearest', description: '📍 Eng yaqin ehtiyot qismlar do‘konlari' },
       { command: 'app', description: '📱 AvtoPoisk Mini App (Xarita & Katalog)' },
+      { command: 'compare', description: '⚖️ Detallarni solishtirish' },
       { command: 'catalog', description: '🚗 Avtomobil brendlari va modellari' },
       { command: 'seller', description: '🏪 Sotuvchilar kabineti / Do‘kon ochish' },
       { command: 'admin', description: '🛡 Admin paneli (faqat admin)' },
@@ -239,10 +240,11 @@ export async function registerBotCommands() {
 
 export function getRoleStartKeyboard(role: 'BUYER' | 'SELLER' | 'ADMIN'): InlineKeyboard {
   const keyboard = new InlineKeyboard()
-    .webApp('🔍 Katalog va qidiruv', `${APP_URL}/`)
+    .webApp('🔍 Katalog va qidiruv', `${APP_URL}/catalog`)
     .row()
     .webApp('🚘 Mening garajim', `${APP_URL}/garage`)
     .webApp('📋 Avto ro‘yxat', `${APP_URL}/parts-list`)
+    .webApp('⚖️ Solishtirish', `${APP_URL}/compare`)
     .row();
 
   if (role === 'ADMIN') {
@@ -359,14 +361,10 @@ export function formatListingMessage(item: FormattedListingItem): {
   photoUrl?: string;
 } {
   const { listing, storeLocation, distanceKm, mapUrls } = item;
-  const conditionLabel =
-    listing.condition === 'NEW'
-      ? 'Yangi'
-      : listing.condition === 'USED'
-      ? 'Ishlatilgan (B/U)'
-      : listing.condition === 'ORIGINAL'
-      ? 'Original GM / OEM'
-      : 'Analog';
+  const conditionLabel = listing.condition === 'USED' ? 'Ishlatilgan (B/U)' : 'Yangi';
+  const legacyOrigin = listing.condition === 'ORIGINAL' || listing.condition === 'ANALOG' ? listing.condition : null;
+  const originLabel = listing.origin === 'ORIGINAL' || legacyOrigin === 'ORIGINAL' ? ' · Original'
+    : listing.origin === 'ANALOG' || legacyOrigin === 'ANALOG' ? ' · Analog' : '';
 
   const priceNum = Number(listing.priceUzs);
   const priceUzsText = Number.isFinite(priceNum) && priceNum > 0
@@ -384,7 +382,7 @@ export function formatListingMessage(item: FormattedListingItem): {
     `🚗 <b>${escapeHtml(listing.title)}</b>\n` +
     `══════════════════════════════\n` +
     `💰 <b>Narxi:</b> <b>${priceUzsText}</b>${priceUsdNote}\n` +
-    `⚙️ <b>Holati:</b> ${conditionLabel}` +
+    `⚙️ <b>Holati:</b> ${conditionLabel}${originLabel}` +
     (listing.oemNumber ? ` | <b>OEM:</b> <code>${escapeHtml(listing.oemNumber)}</code>\n` : '\n') +
     `🏪 <b>Do‘kon:</b> ${escapeHtml(sellerStore)}\n` +
     `📍 <b>Manzil:</b> ${escapeHtml(storeLocation)}\n`;
@@ -578,6 +576,12 @@ bot.command(['app', 'mini', 'open', 'web'], async (ctx) => {
       .webApp('🚀 AvtoPoisk Mini App-ni ochish', APP_URL)
       .row()
       .webApp('🗺️ Xaritani ochish', `${APP_URL}/?view=map`),
+  });
+});
+
+bot.command('compare', async (ctx) => {
+  await ctx.reply('⚖️ Tanlangan detallarni AvtoPoisk katalogida solishtiring:', {
+    reply_markup: new InlineKeyboard().webApp('Solishtirishni ochish', `${APP_URL}/compare`),
   });
 });
 

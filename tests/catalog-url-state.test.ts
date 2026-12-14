@@ -13,7 +13,9 @@ describe('catalog URL filter synchronization', () => {
       modelId: 'model-cobalt-1',
       year: 2023,
       zone: 'electrics' as const,
-      condition: 'ORIGINAL' as const,
+      condition: 'NEW' as const,
+      origin: 'ORIGINAL' as const,
+      fitOnly: true,
       region: 'Toshkent shahar',
       minPrice: '100000',
       maxPrice: '900000',
@@ -27,7 +29,9 @@ describe('catalog URL filter synchronization', () => {
     expect(params.get('modelId')).toBe('model-cobalt-1');
     expect(params.get('year')).toBe('2023');
     expect(params.get('zone')).toBe('electrics');
-    expect(params.get('condition')).toBe('ORIGINAL');
+    expect(params.get('condition')).toBe('NEW');
+    expect(params.get('origin')).toBe('ORIGINAL');
+    expect(params.get('fitOnly')).toBe('true');
     expect(params.get('region')).toBe('Toshkent shahar');
     expect(params.get('delivery')).toBe('true');
     expect(params.get('sort')).toBe('price_asc');
@@ -41,6 +45,8 @@ describe('catalog URL filter synchronization', () => {
       q: '  ',
       zone: 'all',
       condition: '',
+      origin: '',
+      fitOnly: false,
       region: '',
       minPrice: '',
       maxPrice: '',
@@ -59,6 +65,8 @@ describe('catalog URL filter synchronization', () => {
       year: undefined,
       zone: 'all',
       condition: '',
+      origin: '',
+      fitOnly: false,
       region: '',
       minPrice: '',
       maxPrice: '',

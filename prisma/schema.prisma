@@ -46,6 +46,17 @@ enum Condition {
   ANALOG
 }
 
+enum PartOrigin {
+  ORIGINAL
+  ANALOG
+}
+
+enum FitmentStatus {
+  UNKNOWN
+  CONFIRMED
+  INCOMPATIBLE
+}
+
 enum PartRequestStatus {
   OPEN
   CLOSED
@@ -101,6 +112,10 @@ model User {
   sellerReviews         SellerReview[]      @relation("SellerReviews")
   buyerReviews          SellerReview[]      @relation("BuyerReviews")
   telegramLinkToken     TelegramLinkToken?
+  garageEntries         GarageEntry[]
+  favorites             Favorite[]
+  verifiedFitments      ListingCarModel[]   @relation("FitmentVerifier")
+  verifiedVehicleImages VehicleImage[]      @relation("VehicleImageVerifier")
 
   @@index([role])
   @@index([telegramId])
@@ -165,6 +180,8 @@ model CarModel {
   vinPrefixes    String[]          @default([]) // e.g. ["KL1SF", "XWB"] for VIN decoding
   listings       ListingCarModel[]
   partRequests   PartRequest[]
+  garageEntries  GarageEntry[]
+  vehicleImages  VehicleImage[]
 
   @@unique([brandId, name])
   @@index([brandId])
@@ -180,6 +197,7 @@ model Listing {
   oemNumber         String?           // OEM part identifier
   category          String?           // e.g. "Suspension", "Engine", "Body"
   condition         Condition         @default(NEW)
+  origin            PartOrigin?
   priceUsd          Decimal           @db.Decimal(12, 2)
   priceUzs          Decimal           @db.Decimal(14, 2)
   currency          String            @default("USD") // Base currency input by seller
@@ -192,6 +210,7 @@ model Listing {
   updatedAt         DateTime          @updatedAt
 
   compatibleModels  ListingCarModel[]
+  favorites         Favorite[]
 
   @@index([sellerId])
   @@index([status])
@@ -203,12 +222,69 @@ model Listing {
 
 model ListingCarModel {
   listingId   String
-  listing     Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing     Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
   carModelId  String
-  carModel    CarModel  @relation(fields: [carModelId], references: [id], onDelete: Cascade)
+  carModel    CarModel      @relation(fields: [carModelId], references: [id], onDelete: Cascade)
+  status      FitmentStatus @default(UNKNOWN)
+  yearFrom    Int?
+  yearTo      Int?
+  engineCodes String[]      @default([])
+  bodyStyles  String[]      @default([])
+  source      String?
+  verifiedAt  DateTime?
+  verifiedById String?
+  verifiedBy  User?         @relation("FitmentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@id([listingId, carModelId])
   @@index([carModelId])
+  @@index([status, carModelId])
+}
+
+model GarageEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carModelId String
+  carModel   CarModel @relation(fields: [carModelId], references: [id], onDelete: Cascade)
+  year       Int?
+  isActive   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, carModelId, year])
+  @@index([userId, isActive])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId, createdAt])
+}
+
+model VehicleImage {
+  id          String   @id @default(cuid())
+  carModelId  String
+  carModel    CarModel @relation(fields: [carModelId], references: [id], onDelete: Cascade)
+  imageUrl    String
+  yearFrom    Int?
+  yearTo      Int?
+  bodyStyle   String?
+  sourceUrl   String
+  usageBasis  String   @db.Text
+  isVerified  Boolean  @default(false)
+  verifiedAt  DateTime?
+  verifiedById String?
+  verifiedBy  User?    @relation("VehicleImageVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([carModelId, isVerified])
 }
 
 model PartRequest {

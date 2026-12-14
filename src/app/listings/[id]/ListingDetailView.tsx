@@ -39,7 +39,7 @@ import { resolveStoreYandexUrl } from '@/lib/geo-map';
 import { getOriginalUploadUrl, requiresUnoptimizedImage } from '@/lib/image-variants';
 import { PartListButton } from '@/components/listings/PartListButton';
 import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
-import { LISTING_CONDITIONS, sellerTelegramLink, type ListingCondition } from '@/lib/catalog';
+import { sellerTelegramLink } from '@/lib/catalog';
 import { useCurrency } from '@/context/CurrencyContext';
 import { telegramWebApp } from '@/context/TelegramContext';
 import { buildRequestBridgeHref } from '@/lib/catalog-url-state';
@@ -53,6 +53,7 @@ interface ListingDetail {
   oemNumber?: string;
   category?: string;
   condition: string;
+  origin?: 'ORIGINAL' | 'ANALOG' | null;
   priceUsd: number;
   priceUzs: number;
   currency: string;
@@ -417,23 +418,11 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
             {/* Condition badge */}
             <div className="mt-4 flex items-center gap-2">
               <span className="text-xs text-slate-500">Holati:</span>
-              <span
-                className={`inline-flex items-center gap-1 rounded border px-2.5 py-0.5 text-xs font-bold ${
-                  LISTING_CONDITIONS[listing.condition as ListingCondition]?.tone ||
-                  'border-emerald-200 bg-emerald-50 text-emerald-800'
-                }`}
-              >
+              <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>
-                  {listing.condition === 'NEW'
-                    ? 'Yangi mahsulot'
-                    : listing.condition === 'ORIGINAL'
-                    ? 'Original OEM/GM'
-                    : listing.condition === 'USED'
-                    ? 'Ishlatilgan (B/U)'
-                    : 'Analog / Dublikat'}
-                </span>
+                <span>{listing.condition === 'USED' ? 'Ishlatilgan (B/U)' : 'Yangi mahsulot'}</span>
               </span>
+              {(listing.origin || listing.condition === 'ORIGINAL' || listing.condition === 'ANALOG') && <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-bold text-slate-700">{listing.origin === 'ANALOG' || listing.condition === 'ANALOG' ? 'Analog' : 'Original'}</span>}
             </div>
 
             {/* Price */}
@@ -651,6 +640,7 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
                   category: listing.category,
                   oemNumber: listing.oemNumber,
                   condition: listing.condition,
+                  origin: listing.origin,
                   priceUzs: listing.priceUzs,
                   priceUsd: listing.priceUsd,
                   images: listing.images || [],

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import type { ModerationListing } from './types';
+import { AdminFitmentReview } from './AdminFitmentReview';
+import { AdminVehicleImageManager } from './AdminVehicleImageManager';
 
 interface BrandOption { id: string; name: string }
 interface AdminCatalogModerationTabProps { pendingListings: ModerationListing[] }
@@ -60,6 +62,8 @@ export function AdminCatalogModerationTab({ pendingListings }: AdminCatalogModer
         {pendingListings.length ? <ul className="divide-y divide-[var(--border)]">{pendingListings.slice(0, 20).map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-[var(--muted)]">{item.sellerName} · {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so‘m</p></div><span className="rounded bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--muted)]">{statusLabels[item.status] || 'Noma’lum holat'}</span></li>)}</ul> : <p className="py-8 text-sm text-[var(--muted)]">Hozircha e’lonlar mavjud emas.</p>}
         <p className="mt-4 rounded-md bg-[var(--surface-muted)] p-3 text-xs leading-5 text-[var(--muted)]">E’lon holatini bu sahifadan o‘zgartirib bo‘lmaydi. Ro‘yxat faqat ko‘rish uchun.</p>
       </section>
+      <AdminFitmentReview />
+      <AdminVehicleImageManager />
     </div>
   );
 }

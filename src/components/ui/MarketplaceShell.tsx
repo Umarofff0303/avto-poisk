@@ -33,7 +33,7 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
   const sellerRequestDetail = role === 'SELLER' && pathname.startsWith('/requests/');
   const buyerRoute = pathname === '/' || pathname === '/catalog' || pathname.startsWith('/listings/')
     || pathname === '/requests' || pathname.startsWith('/requests/') || pathname === '/garage'
-    || pathname === '/parts-list' || pathname === '/profile' || pathname === '/login' || pathname === '/register';
+    || pathname === '/parts-list' || pathname === '/compare' || pathname === '/profile' || pathname === '/login' || pathname === '/register';
   const links = [
     { href: '/', label: 'Qidiruv', Icon: Search, active: pathname === '/' || pathname.startsWith('/listings/') },
     { href: '/requests', label: 'So‘rovlarim', Icon: ClipboardList, active: pathname.startsWith('/requests') },

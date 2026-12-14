@@ -77,6 +77,7 @@ export async function GET(
       oemNumber: listing.oemNumber,
       category: listing.category,
       condition: listing.condition,
+      origin: listing.origin,
       priceUsd: Number(listing.priceUsd),
       priceUzs: Number(listing.priceUzs),
       currency: listing.currency,

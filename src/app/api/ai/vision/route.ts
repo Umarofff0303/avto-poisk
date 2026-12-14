@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/redis';
 import { validateImageMagicBytes } from '@/lib/file-security';
+import sharp from 'sharp';
 
 export const runtime = 'nodejs';
 
@@ -25,12 +26,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Rasm fayli yuklanmadi' }, { status: 400 });
     }
 
+    if (file.size > 8 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Rasm hajmi 8 MB dan oshmasin.' }, { status: 413 });
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
     // 2. Validate magic bytes (antivirus check)
     const magicCheck = validateImageMagicBytes(buffer);
-    if (!magicCheck.valid) {
+    if (!magicCheck.valid || !['jpeg', 'png', 'webp'].includes(magicCheck.detectedType || '')) {
       return NextResponse.json(
         { error: magicCheck.error || 'Noto‘g‘ri rasm formati' },
         { status: 400 }
@@ -86,13 +91,18 @@ Qat'iy faqat quyidagi JSON formatida javob ber:
   "description": string
 }`;
 
-    const base64Data = buffer.toString('base64');
-    const mimeType =
-      magicCheck.detectedType === 'png'
-        ? 'image/png'
-        : magicCheck.detectedType === 'jpeg'
-        ? 'image/jpeg'
-        : 'image/webp';
+    let normalizedImage: Buffer;
+    try {
+      normalizedImage = await sharp(buffer, { limitInputPixels: 20_000_000 })
+        .rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 }).toBuffer();
+    } catch {
+      return NextResponse.json({ error: 'Rasmni o‘qib bo‘lmadi. Boshqa fayl tanlang.' }, { status: 400 });
+    }
+
+    // Re-encoding strips EXIF and location metadata before sending the image to the model.
+    const base64Data = normalizedImage.toString('base64');
+    const mimeType = 'image/webp';
 
     const result = await model.generateContent([
       prompt,

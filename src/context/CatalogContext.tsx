@@ -1,16 +1,21 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import type { SelectedCar } from '@/components/search/CarSelector';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
+import { useCatalogGarage, type GarageVehicle } from '@/context/useCatalogGarage';
 
-const STORAGE_KEY = 'avtopoisk_vehicle';
 interface CatalogState {
   query: string;
   setQuery: (value: string) => void;
   selectedCar: SelectedCar | null;
+  garageEntries: GarageVehicle[];
   selectCar: (car: SelectedCar | null) => void;
+  activateGarageCar: (id: string) => void;
+  removeGarageCar: (id: string) => void;
   openRequest: () => void;
+  openRequestWithOptions: (options: { query?: string; images?: string[] }) => void;
 }
 const CatalogContext = createContext<CatalogState | null>(null);
 export function useCatalog() {
@@ -21,16 +26,12 @@ export function useCatalog() {
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState('');
-  const [selectedCar, setSelectedCar] = useState<SelectedCar | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
-
-  const selectCar = useCallback((car: SelectedCar | null) => {
-    setSelectedCar(car);
-    try {
-      if (car?.modelId) localStorage.setItem(STORAGE_KEY, JSON.stringify(car));
-      else localStorage.removeItem(STORAGE_KEY);
-    } catch { /* Selection still works without persistent storage. */ }
-  }, []);
+  const [requestImages, setRequestImages] = useState<string[]>([]);
+  const [requestQuery, setRequestQuery] = useState('');
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id;
+  const { garageEntries, selectedCar, selectCar, activateGarageCar, removeGarageCar } = useCatalogGarage(userId, status);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -67,23 +68,21 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       return () => controller.abort();
     }
 
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && typeof saved === 'object' && 'modelId' in saved && typeof saved.modelId === 'string'
-        && 'modelName' in saved && typeof saved.modelName === 'string') {
-        const car = saved as SelectedCar;
-        setSelectedCar({ modelId: car.modelId, modelName: car.modelName,
-          brandId: typeof car.brandId === 'string' ? car.brandId : undefined,
-          brandName: typeof car.brandName === 'string' ? car.brandName : undefined,
-          year: typeof car.year === 'number' && car.year >= 1950 && car.year <= 2100 ? car.year : undefined,
-          vin: typeof car.vin === 'string' && /^[A-HJ-NPR-Z0-9]{17}$/.test(car.vin) ? car.vin : undefined,
-        });
-      }
-    } catch { /* Private mode or an invalid saved preference must not block search. */ }
   }, [selectCar]);
 
-  return <CatalogContext.Provider value={{ query, setQuery, selectedCar, selectCar, openRequest: () => setRequestOpen(true) }}>
+  const openRequest = useCallback(() => {
+    setRequestQuery(query);
+    setRequestImages([]);
+    setRequestOpen(true);
+  }, [query]);
+  const openRequestWithOptions = useCallback((options: { query?: string; images?: string[] }) => {
+    setRequestQuery(options.query || query);
+    setRequestImages(options.images || []);
+    setRequestOpen(true);
+  }, [query]);
+
+  return <CatalogContext.Provider value={{ query, setQuery, selectedCar, garageEntries, selectCar, activateGarageCar, removeGarageCar, openRequest, openRequestWithOptions }}>
     {children}
-    {requestOpen && <PartRequestModal isOpen onClose={() => setRequestOpen(false)} initialQuery={query} initialCar={selectedCar} />}
+    {requestOpen && <PartRequestModal isOpen onClose={() => setRequestOpen(false)} initialQuery={requestQuery} initialCar={selectedCar} initialImages={requestImages} />}
   </CatalogContext.Provider>;
 }

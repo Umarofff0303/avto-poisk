@@ -24,10 +24,17 @@ const MapQuerySchema = z.object({
   maxLat: z.coerce.number().min(-90).max(90).optional(),
   maxLng: z.coerce.number().min(-180).max(180).optional(),
   modelId: z.string().max(100).optional(),
+  year: z.coerce.number().int().min(1950).max(2100).optional(),
   category: z.string().max(100).optional(),
   condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).optional(),
+  origin: z.enum(['ORIGINAL', 'ANALOG']).optional(),
+  fitOnly: z.enum(['true', 'false']).optional(),
+  minPrice: z.coerce.number().finite().min(0).optional(),
+  maxPrice: z.coerce.number().finite().min(0).optional(),
+  currency: z.enum(['UZS', 'USD']).default('UZS'),
+  delivery: z.enum(['true', 'false']).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(100),
-});
+}).refine(input => input.minPrice === undefined || input.maxPrice === undefined || input.minPrice <= input.maxPrice, { message: 'Minimal narx maksimal narxdan katta bo‘lmasin.' });
 
 export async function GET(req: NextRequest) {
   try {
@@ -51,8 +58,15 @@ export async function GET(req: NextRequest) {
       maxLat,
       maxLng,
       modelId,
+      year,
       category,
       condition,
+      origin,
+      fitOnly,
+      minPrice,
+      maxPrice,
+      currency,
+      delivery,
       limit,
     } = parsed.data;
 
@@ -83,7 +97,18 @@ export async function GET(req: NextRequest) {
     const where: Prisma.ListingWhereInput = {
       status: 'ACTIVE',
       ...(condition ? { condition } : {}),
-      ...(modelId ? { compatibleModels: { some: { carModelId: modelId } } } : {}),
+      ...(origin ? { origin } : {}),
+      ...(delivery === 'true' ? { deliveryAvailable: true } : {}),
+      ...(modelId ? { compatibleModels: { some: {
+        carModelId: modelId,
+        ...(fitOnly === 'true' ? { status: 'CONFIRMED' as const } : { status: { not: 'INCOMPATIBLE' as const } }),
+        ...(year ? { AND: [
+          { OR: [{ yearFrom: null }, { yearFrom: { lte: year } }] },
+          { OR: [{ yearTo: null }, { yearTo: { gte: year } }] },
+          { OR: [{ yearFrom: { not: null } }, { yearTo: { not: null } }, { carModel: { OR: [{ years: { has: year } }, { years: { isEmpty: true } }] } }] },
+        ] } : {}),
+      } } } : {}),
+      ...((minPrice !== undefined || maxPrice !== undefined) ? { [currency === 'USD' ? 'priceUsd' : 'priceUzs']: { gte: minPrice, lte: maxPrice } } : {}),
       ...(category && category !== 'all'
         ? { category: { contains: category, mode: 'insensitive' } }
         : {}),

@@ -3,7 +3,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ImageOff, Loader2, Check, Car } from 'lucide-react';
 import { requiresUnoptimizedImage } from '@/lib/image-variants';
-import { LISTING_CONDITIONS } from '@/lib/catalog';
 import { CarModelPicker } from '@/components/search/CarModelPicker';
 import type { InventoryRowState } from './useInventoryRow';
 export function InventoryDetailCell({ state }: { state: InventoryRowState }) {
@@ -16,7 +15,7 @@ export function InventoryDetailCell({ state }: { state: InventoryRowState }) {
           <span className="font-mono tabular-nums">{listing.oemNumber || 'OEM yo‘q'}</span>
           {listing.category && <><span>·</span><span>{listing.category}</span></>}
           <span>·</span>
-          <span>{LISTING_CONDITIONS[listing.condition]?.label}</span>
+          <span>{listing.condition === 'USED' ? 'Ishlatilgan' : 'Yangi'}{listing.origin ? ` · ${listing.origin === 'ORIGINAL' ? 'Original' : 'Analog'}` : ''}</span>
           {isDraft && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
               Model kutilmoqda

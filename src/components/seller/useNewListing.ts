@@ -19,7 +19,8 @@ export function useNewListing() {
   const [title, setTitle] = useState('');
   const [oemNumber, setOemNumber] = useState('');
   const [category, setCategory] = useState('');
-  const [condition, setCondition] = useState<'NEW' | 'USED' | 'ORIGINAL' | 'ANALOG'>('NEW');
+  const [condition, setCondition] = useState<'NEW' | 'USED'>('NEW');
+  const [origin, setOrigin] = useState<'ORIGINAL' | 'ANALOG' | ''>('');
   const [currency, setCurrency] = useState<'UZS' | 'USD'>('UZS');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -50,7 +51,9 @@ export function useNewListing() {
         if (data.title && !title) setTitle(data.title);
         if (data.category && !category) setCategory(data.category);
         if (data.description && !description) setDescription(data.description);
-        if (data.condition) setCondition(data.condition);
+        if (data.condition === 'USED') setCondition('USED');
+        else if (data.condition === 'NEW' || data.condition === 'ORIGINAL' || data.condition === 'ANALOG') setCondition('NEW');
+        if (data.condition === 'ORIGINAL' || data.condition === 'ANALOG') setOrigin(data.condition);
         if (data.oemNumber && !oemNumber) setOemNumber(data.oemNumber);
 
         // Look up an AI suggestion on the server; never load the full catalog into the browser.
@@ -148,6 +151,7 @@ export function useNewListing() {
           oemNumber: oemNumber.trim() || null,
           category: category.trim() || null,
           condition,
+          origin,
           currency,
           price: numericPrice,
           description: description.trim() || null,
@@ -176,7 +180,7 @@ export function useNewListing() {
     }
   };
 
-  return { title, setTitle, oemNumber, setOemNumber, category, setCategory, condition, setCondition, currency, setCurrency, price, setPrice, description, setDescription, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails, uploading, setUploading, selectedModels, setSelectedModels, images, setImages, billing, isSubmitting, isAutofilling, handleAiAutofill, errorMsg, calculatedFeeUzs, hasInsufficientBalance, handleSubmit };
+  return { title, setTitle, oemNumber, setOemNumber, category, setCategory, condition, setCondition, origin, setOrigin, currency, setCurrency, price, setPrice, description, setDescription, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails, uploading, setUploading, selectedModels, setSelectedModels, images, setImages, billing, isSubmitting, isAutofilling, handleAiAutofill, errorMsg, calculatedFeeUzs, hasInsufficientBalance, handleSubmit };
 }
 
 export type NewListingForm = ReturnType<typeof useNewListing>;

@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, CarFront, ChevronDown, LoaderCircle, Search } from 'lucide-react';
 import { z } from 'zod';
-import { decodeVin } from '@/lib/vin-decoder';
 import type { CarModelOption } from '@/components/search/CarModelPicker';
 
 const modelSearchSchema = z.object({ items: z.array(z.object({
@@ -11,6 +10,10 @@ const modelSearchSchema = z.object({ items: z.array(z.object({
   years: z.array(z.number()).default([]), vinPrefixes: z.array(z.string()).default([]),
   brand: z.object({ id: z.string(), name: z.string(), slug: z.string() }),
 })) });
+const vinDecodeSchema = z.object({
+  valid: z.boolean(), year: z.number().optional(), brandId: z.string().optional(),
+  brandName: z.string().optional(), modelName: z.string().optional(), error: z.string().optional(),
+});
 
 export interface SelectedCar {
   brandId?: string;
@@ -27,6 +30,7 @@ interface CarSelectorProps {
   className?: string;
   garage?: boolean;
   layout?: 'row' | 'sidebar';
+  initialMode?: 'model' | 'vin';
   action?: ReactNode;
 }
 
@@ -38,7 +42,7 @@ function getModelLabel(model: CarModelOption) {
   return `${model.brand.name} ${model.name}`;
 }
 
-export function CarSelector({ onSelectCar, initialCar = null, className = '', garage = false, layout = 'row', action }: CarSelectorProps) {
+export function CarSelector({ onSelectCar, initialCar = null, className = '', garage = false, layout = 'row', initialMode = 'model', action }: CarSelectorProps) {
   const id = useId();
   const sidebar = layout === 'sidebar';
   const lastEmitted = useRef(initialCar);
@@ -47,11 +51,12 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
   const [modelQuery, setModelQuery] = useState(initialCar?.modelName ? `${initialCar.brandName || ''} ${initialCar.modelName}`.trim() : '');
   const [matches, setMatches] = useState<CarModelOption[]>([]);
   const [showMatches, setShowMatches] = useState(false);
-  const [mode, setMode] = useState<Mode>('model');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [vin, setVin] = useState(initialCar?.vin || '');
   const [message, setMessage] = useState('');
   const [searching, setSearching] = useState(false);
   const [vinSearching, setVinSearching] = useState(false);
+  const [vinCandidate, setVinCandidate] = useState<SelectedCar | null>(null);
   const [searchError, setSearchError] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -140,41 +145,44 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
   }
 
   async function findVin() {
-    const parsed = decodeVin(vin);
-    if (!parsed.valid) { setMessage(parsed.error || 'VIN kodi noto‘g‘ri.'); return; }
-    if (!parsed.modelName) {
-      setMode('model');
-      setModelQuery(parsed.brandName || '');
-      setShowMatches(true);
-      setMessage(parsed.brandName ? `${parsed.brandName} aniqlandi. Modelni qidiruvdan tanlang.` : 'VIN bo‘yicha model aniqlanmadi. Brend va modelni qidiring.');
-      return;
-    }
-
+    setVinCandidate(null);
     setVinSearching(true);
     setMessage('');
     try {
+      const decodeResponse = await fetch('/api/vehicles/decode', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vin }),
+      });
+      const decoded = vinDecodeSchema.safeParse(await decodeResponse.json());
+      const parsed = decoded.success ? decoded.data : null;
+      if (!decodeResponse.ok || !parsed?.valid) { setMessage(parsed?.error || 'VIN kodini tekshirib bo‘lmadi.'); return; }
+      if (!parsed.modelName) {
+        setMode('model');
+        setModelQuery(parsed.brandName || '');
+        setShowMatches(true);
+        setMessage(parsed.brandName ? `${parsed.brandName} aniqlandi. Modelni qidiruvdan tanlang.` : 'VIN bo‘yicha model aniqlanmadi. Brend va modelni qidiring.');
+        return;
+      }
       const decodedName = parsed.modelName.split('/')[0].replace(/\s*\([^)]*\)/g, '').trim();
       const searchText = decodedName.length < 3 ? `${parsed.brandName || ''} ${decodedName}`.trim() : decodedName;
       const params = new URLSearchParams({ q: searchText });
       if (parsed.brandId) params.set('brandSlug', parsed.brandId);
-      const response = await fetch(`/api/cars/search?${params}`, { cache: 'no-store' });
-      const data = modelSearchSchema.parse(await response.json());
+      const modelResponse = await fetch(`/api/cars/search?${params}`, { cache: 'no-store' });
+      const data = modelSearchSchema.parse(await modelResponse.json());
       const normalized = decodedName.toLocaleLowerCase();
       const match = data.items.find((item) => item.name.toLocaleLowerCase() === normalized)
         || data.items.find((item) => item.name.toLocaleLowerCase().includes(normalized))
         || data.items[0];
-      if (!response.ok || !match) {
+      if (!modelResponse.ok || !match) {
         setMode('model');
         setModelQuery(decodedName);
         setShowMatches(true);
         setMessage(`${decodedName} avtomobil katalogida topilmadi. Modelni qo‘lda qidiring.`);
         return;
       }
-      update({ brandId: match.brand.id, brandName: match.brand.name, modelId: match.id, modelName: match.name, year: parsed.year, vin: parsed.cleanVin }, match);
+      setVinCandidate({ brandId: match.brand.id, brandName: match.brand.name, modelId: match.id, modelName: match.name, year: parsed.year, vin: vin.toUpperCase() });
       setModelQuery(getModelLabel(match));
-      setVin(parsed.cleanVin);
       setMode('model');
-      setMessage('VIN natijasini tekshirib tasdiqlang.');
+      setMessage('Topilgan modelni tasdiqlang.');
     } catch {
       setMessage('VIN modeli bazadan aniqlanmadi. Brend va modelni qidiruvdan tanlang.');
     } finally {
@@ -207,7 +215,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
             {searching ? <LoaderCircle aria-label="Model qidirilmoqda" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 animate-spin text-slate-400" /> : <Search aria-hidden="true" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />}
             <input aria-label="Brend yoki avtomobil modelini qidirish" role="combobox" aria-autocomplete="list" aria-expanded={showMatches && matches.length > 0} aria-controls={`${id}-models`}
               value={modelQuery} onFocus={() => setShowMatches(true)}
-              onChange={(event) => { const value = event.target.value; setModelQuery(value); setShowMatches(true); setMessage(''); if (car) update(null); }}
+          onChange={(event) => { const value = event.target.value; setModelQuery(value); setShowMatches(true); setMessage(''); setVinCandidate(null); if (car) update(null); }}
               placeholder="Brend yoki modelni qidiring" autoComplete="off" className={`${fieldClass} pl-9`} />
           </div>
           {showMatches && (matches.length > 0 || searching || (modelQuery.trim().length > 0 && modelQuery.trim().length < 3)) && <ul id={`${id}-models`} role="listbox" className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded border border-slate-200 bg-white py-1 text-slate-900 shadow-lg">
@@ -226,7 +234,7 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
       </> : <div className={`col-span-full flex min-w-0 ${sidebar ? 'flex-col gap-2' : 'gap-1.5 sm:gap-2'}`}>
         <input aria-label="VIN kodi" aria-describedby={message ? `${id}-vin-status` : undefined} value={vin} maxLength={17}
           autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          onChange={(event) => { setVin(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setMessage(''); if (car) update(null); }}
+          onChange={(event) => { setVin(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setMessage(''); setVinCandidate(null); if (car) update(null); }}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (!vinSearching) void findVin(); } }}
           placeholder="XWB… (17 belgi)" className={`h-11 min-w-0 rounded border border-[#E2E5EA] bg-white px-3 font-mono text-sm tabular-nums text-[#182230] placeholder:text-[#667085] ${sidebar ? 'w-full' : 'flex-1'}`} />
         <button type="button" disabled={vinSearching} onClick={() => void findVin()} className={`shrink-0 rounded px-2.5 text-xs disabled:opacity-60 ${sidebar ? 'h-10 w-full bg-[#0A1F44] font-bold text-white hover:bg-[#0D3E7C]' : 'border border-[#E2E5EA] bg-white font-semibold text-[#182230] hover:border-[#CBD1DA]'}`}>
@@ -237,6 +245,10 @@ export function CarSelector({ onSelectCar, initialCar = null, className = '', ga
     </div>
 
     {searchError && mode === 'model' && <p role="alert" className="mt-2 flex items-center gap-2 text-xs"><AlertCircle size={14} />Katalog qidirilmadi.<button type="button" onClick={() => setReload((value) => value + 1)} className="underline underline-offset-2">Qayta urinish</button></p>}
+    {vinCandidate && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#B7D7C8] bg-[#F0F8F4] p-3 text-sm">
+      <span>{vinCandidate.brandName} {vinCandidate.modelName}{vinCandidate.year ? ` · ${vinCandidate.year}` : ''}</span>
+      <button type="button" onClick={() => { update(vinCandidate); setVinCandidate(null); }} className="min-h-10 rounded-md bg-[#164E63] px-3 text-xs font-semibold text-white">VIN natijasini tasdiqlash</button>
+    </div>}
     {message && <p id={`${id}-vin-status`} role="status" className="mt-1 text-xs leading-5">{message}</p>}
     {car?.modelId && mode === 'model' && <p className="mt-1 text-[11px] text-slate-500">Tanlandi: {car.brandName} {car.modelName}{car.year ? <span className="ml-1 font-mono tabular-nums">· {car.year}</span> : null}</p>}
   </div>;

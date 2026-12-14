@@ -47,6 +47,7 @@ export async function setupMeiliSearchIndex() {
       'carBrands',
       'carModels',
       'condition',
+      'origin',
       'region',
       'priceUzs',
       'priceUsd',
@@ -109,6 +110,7 @@ export interface ListingSearchDoc {
   oemNumber?: string | null;
   category?: string | null;
   condition: string;
+  origin?: string | null;
   priceUsd: number;
   priceUzs: number;
   currency: string;

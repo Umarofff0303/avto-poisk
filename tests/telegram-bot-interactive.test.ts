@@ -68,11 +68,14 @@ describe('Telegram Bot Interactive Search & Location Experience', () => {
       const buyerMenu = JSON.stringify(getRoleStartKeyboard('BUYER'));
 
       expect(adminMenu).toContain('/admin');
+      expect(adminMenu).toContain('/compare');
       expect(adminMenu).not.toContain('/seller/');
       expect(sellerMenu).toContain('/seller/listings');
       expect(sellerMenu).toContain('/seller/requests');
+      expect(sellerMenu).toContain('/compare');
       expect(sellerMenu).not.toContain('/admin');
       expect(buyerMenu).toContain('/seller/register');
+      expect(buyerMenu).toContain('/compare');
       expect(buyerMenu).not.toContain('/admin');
       expect(buyerMenu).not.toContain('/seller/listings');
     });

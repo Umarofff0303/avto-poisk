@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ListingItem } from '@/components/listings/ListingCard';
+import type { Currency } from '@/context/CurrencyContext';
 import { PartListButton } from '@/components/listings/PartListButton';
 import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
@@ -66,6 +67,15 @@ export interface CatalogMapViewProps {
   selectedRegion?: string;
   query?: string;
   category?: string;
+  modelId?: string;
+  year?: number;
+  condition?: string;
+  origin?: string;
+  fitOnly?: boolean;
+  minPrice?: string;
+  maxPrice?: string;
+  currency?: Currency;
+  delivery?: boolean;
   onSelectListing?: (listing: ListingItem) => void;
 }
 
@@ -75,6 +85,15 @@ export function CatalogMapView({
   selectedRegion,
   query,
   category,
+  modelId,
+  year,
+  condition,
+  origin,
+  fitOnly,
+  minPrice,
+  maxPrice,
+  currency = 'UZS',
+  delivery,
 }: CatalogMapViewProps) {
   const [activeTab, setActiveTab] = useState<'stores' | 'listings'>('stores');
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
@@ -103,6 +122,15 @@ export function CatalogMapView({
     if (query?.trim()) params.set('q', query.trim());
     if (selectedRegion) params.set('region', selectedRegion);
     if (category && category !== 'all') params.set('category', category);
+    if (modelId) params.set('modelId', modelId);
+    if (year) params.set('year', String(year));
+    if (condition) params.set('condition', condition);
+    if (origin) params.set('origin', origin);
+    if (fitOnly) params.set('fitOnly', 'true');
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
+    if (currency) params.set('currency', currency);
+    if (delivery) params.set('delivery', 'true');
     if (userCoords) { params.set('lat', String(userCoords.lat)); params.set('lng', String(userCoords.lng)); }
     fetch(`/api/map?${params}`, { signal: controller.signal })
       .then(async response => {
@@ -112,7 +140,7 @@ export function CatalogMapView({
       })
       .catch(() => { if (!controller.signal.aborted) setMapStores(null); });
     return () => controller.abort();
-  }, [query, selectedRegion, category, userCoords]);
+  }, [query, selectedRegion, category, userCoords, modelId, year, condition, origin, fitOnly, minPrice, maxPrice, currency, delivery]);
 
   // Build a local fallback while the authoritative map query loads or is unavailable.
   const localStores: StoreMapItem[] = useMemo(() => {
@@ -155,8 +183,7 @@ export function CatalogMapView({
           coordinateSource: item.coordinateSource || 'market_estimate',
           distanceKm: item.distanceKm,
           isVerified: item.isVerified,
-          rating: 5.0,
-          reviewsCount: 1,
+          reviewsCount: 0,
           listingsCount: 0,
           listings: [],
           yandexUrl,

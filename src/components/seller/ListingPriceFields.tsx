@@ -3,10 +3,10 @@
 import type { NewListingForm } from './useNewListing';
 
 export function ListingPriceFields({ form }: { form: NewListingForm }) {
-  const { condition, setCondition, currency, setCurrency, price, setPrice, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails } = form;
+  const { condition, setCondition, origin, setOrigin, currency, setCurrency, price, setPrice, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails } = form;
   return <div className="space-y-4">
         {/* Condition & Price */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
               Holati
@@ -14,13 +14,19 @@ export function ListingPriceFields({ form }: { form: NewListingForm }) {
             <select
               aria-label="Holati"
               value={condition}
-              onChange={(e) => setCondition(e.target.value as 'NEW' | 'USED' | 'ORIGINAL' | 'ANALOG')}
+              onChange={(e) => setCondition(e.target.value as 'NEW' | 'USED')}
               className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
             >
               <option value="NEW">Yangi</option>
               <option value="USED">Ishlatilgan (B/U)</option>
-              <option value="ORIGINAL">Original GM/OEM</option>
-              <option value="ANALOG">Analog / Dublikat</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-700">Kelib chiqishi</label>
+            <select aria-label="Kelib chiqishi" value={origin} onChange={(e) => setOrigin(e.target.value as 'ORIGINAL' | 'ANALOG' | '')}
+              className="w-full rounded border border-[var(--border)] bg-[#F0F2F5] px-4 py-3 text-sm font-medium text-[var(--foreground)] focus:border-[var(--accent)] focus:bg-white focus:outline-none">
+              <option value="">Ko‘rsatilmagan</option><option value="ORIGINAL">Original</option><option value="ANALOG">Analog</option>
             </select>
           </div>
 

@@ -5,6 +5,7 @@ import { CurrencyProvider } from '@/context/CurrencyContext';
 import { TelegramProvider } from '@/context/TelegramContext';
 import { CatalogProvider } from '@/context/CatalogContext';
 import { PartListProvider } from '@/context/PartListContext';
+import { CompareProvider } from '@/context/CompareContext';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { MarketplaceShell } from '@/components/ui/MarketplaceShell';
 import { AppToaster } from '@/components/ui/AppToaster';
@@ -24,10 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return <html lang="uz" suppressHydrationWarning>
     <body className="flex min-h-screen flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
       <TelegramScript />
-      <TelegramProvider><AuthProvider><CurrencyProvider><CatalogProvider><PartListProvider>
+      <TelegramProvider><AuthProvider><CurrencyProvider><CatalogProvider><PartListProvider><CompareProvider>
         <MarketplaceShell telegramHref={telegramHref}>{children}</MarketplaceShell>
         <AppToaster />
-      </PartListProvider></CatalogProvider></CurrencyProvider></AuthProvider></TelegramProvider>
+      </CompareProvider></PartListProvider></CatalogProvider></CurrencyProvider></AuthProvider></TelegramProvider>
     </body>
   </html>;
 }

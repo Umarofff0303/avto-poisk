@@ -10,6 +10,7 @@ WORKDIR /app
 # ----------------------------------------------------
 FROM base AS deps
 COPY package.json package-lock.json* ./
+COPY vendor ./vendor/
 COPY prisma ./prisma/
 RUN npm ci --legacy-peer-deps
 

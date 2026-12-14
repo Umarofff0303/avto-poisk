@@ -12,6 +12,7 @@ export const listingInclude = {
       where: { status: 'APPROVED' as const }, orderBy: { reviewedAt: 'desc' as const }, take: 1,
       select: { storeName: true, address: true, marketName: true, marketRow: true, shopNumber: true, locationUrl: true, latitude: true, longitude: true },
     },
+    sellerReviews: { select: { rating: true } },
   } },
   compatibleModels: { include: { carModel: { select: { id: true, name: true, years: true, brand: { select: { name: true } } } } } },
 } satisfies Prisma.ListingInclude;
@@ -20,7 +21,8 @@ export type CatalogListing = Prisma.ListingGetPayload<{ include: typeof listingI
 
 export function serializeListing(
   item: CatalogListing,
-  userCoords?: unknown
+  userCoords?: unknown,
+  fitmentModelId?: string | null,
 ) {
   const coords =
     userCoords && typeof userCoords === 'object' && 'lat' in userCoords
@@ -33,6 +35,10 @@ export function serializeListing(
   const marketRow = item.seller.marketRow || app?.marketRow || null;
   const shopNumber = item.seller.shopNumber || app?.shopNumber || null;
   const locationUrl = item.seller.locationUrl || app?.locationUrl || null;
+  const reviews = item.seller.sellerReviews || [];
+  const matchedFitment = fitmentModelId
+    ? item.compatibleModels.find(model => model.carModelId === fitmentModelId)
+    : undefined;
 
   const hasSellerPin = item.seller.latitude != null && item.seller.longitude != null;
   const hasApprovedApplicationPin = app?.latitude != null && app.longitude != null;
@@ -71,6 +77,7 @@ export function serializeListing(
     oemNumber: item.oemNumber,
     category: item.category,
     condition: item.condition,
+    origin: item.origin,
     priceUsd: Number(item.priceUsd),
     priceUzs: Number(item.priceUzs),
     currency: item.currency,
@@ -88,6 +95,8 @@ export function serializeListing(
     coordinateSource,
     distanceKm,
     isVerified: item.seller.isVerified || false,
+    sellerRating: reviews.length ? reviews.reduce((total, review) => total + review.rating, 0) / reviews.length : null,
+    sellerReviewCount: reviews.length,
     sellerId: item.sellerId,
     sellerName: storeName,
     storeName,
@@ -97,6 +106,7 @@ export function serializeListing(
     carBrands: Array.from(new Set(item.compatibleModels.map(cm => cm.carModel.brand.name))),
     carModels: item.compatibleModels.map(cm => cm.carModel.name),
     carModelIds: item.compatibleModels.map(cm => cm.carModelId),
+    fitmentStatus: fitmentModelId ? matchedFitment ? matchedFitment.status === 'CONFIRMED' ? 'confirmed' : matchedFitment.status === 'INCOMPATIBLE' ? 'incompatible' : 'unknown' : 'incompatible' : 'not_selected',
     createdAt: item.createdAt ? item.createdAt.getTime() : Date.now(),
     updatedAt: item.updatedAt ? item.updatedAt.toISOString() : null,
     sellerLastActiveAt: item.seller.updatedAt ? item.seller.updatedAt.toISOString() : null,

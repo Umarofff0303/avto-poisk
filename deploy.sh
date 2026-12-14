@@ -19,9 +19,7 @@ chmod 750 storage/receipts 2>/dev/null || true
 
 # 3. Run database migrations
 echo "📦 Ma'lumotlar bazasi migratsiyalari tekshirilmoqda va bajarilmoqda..."
-docker compose -f docker-compose.prod.yml run --rm --build migrate || {
-  echo "⚠️ Migrator xizmati ishga tushmadi, davom etilmoqda..."
-}
+docker compose -f docker-compose.prod.yml run --rm --build migrate
 
 # 4. Rebuild app container
 echo "🔨 Yangilangan kod bilan Docker konteyneri qurilmoqda..."

@@ -1,0 +1,28 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  width: var(--part-icon-size, 24px);
+  height: var(--part-icon-size, 24px);
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.add {
+  -webkit-mask-image: url('/icons/part-add.svg');
+  mask-image: url('/icons/part-add.svg');
+}
+
+.saved {
+  -webkit-mask-image: url('/icons/part-saved.svg');
+  mask-image: url('/icons/part-saved.svg');
+}
+
+.list {
+  -webkit-mask-image: url('/icons/parts-list.svg');
+  mask-image: url('/icons/parts-list.svg');
+}

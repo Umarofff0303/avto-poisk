@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { ChevronDown, LogOut, Settings, ShieldCheck, Store, User } from 'lucide-react';
 import { useIsTelegram } from '@/context/TelegramContext';
-import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
 
 const menuLink = 'block rounded px-3 py-2.5 text-sm text-[#667085] hover:bg-slate-100 hover:text-[#182230]';
 const buyerMenuLink = 'block rounded px-3 py-2.5 text-sm text-[#667085] hover:bg-[#F0F2F5] hover:text-[#182230]';
@@ -98,7 +97,6 @@ export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = 
         <Link href="/profile" className={buyerWorkspace ? buyerMenuLink : menuLink}>Mening profilim</Link>
         {!isAdmin && <Link href="/requests" className={buyerWorkspace ? buyerMenuLink : menuLink}>{seller ? 'Mijoz so‘rovlari' : 'So‘rovlarim'}</Link>}
         {buyerWorkspace && !isAdmin && <button type="button" onClick={() => window.dispatchEvent(new Event('avtopoisk-help'))} className={`${buyerMenuLink} w-full text-left`}>AI yordamchi</button>}
-        {buyerWorkspace && <div className="border-t border-[#E2E5EA] px-3 py-2.5"><p className="mb-1 text-xs font-semibold text-[#52647A]">Narxlarni ko‘rsatish</p><p className="mb-2 text-[11px] leading-4 text-[#667085]">Bu tanlov faqat ko‘rsatiladigan narxni o‘zgartiradi.</p><CurrencyToggle variant="buyer" /></div>}
         {buyerWorkspace && seller && <Link href="/seller/listings" className={buyerMenuLink}>Sotuvchi kabineti</Link>}
         {buyerWorkspace && !seller && !isAdmin && <Link href="/seller/register" className={buyerMenuLink}>Sotuvchi bo‘lish</Link>}
         {!isTma && <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E2E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>}

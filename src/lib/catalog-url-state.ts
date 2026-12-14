@@ -1,4 +1,4 @@
-import { LISTING_CONDITIONS, REGIONS, type CatalogCategory, type ListingCondition } from '@/lib/catalog';
+import { REGIONS, type CatalogCategory, type ListingCondition } from '@/lib/catalog';
 import { parsePartZone } from '@/lib/part-zones';
 
 export type CatalogSort = 'newest' | 'nearest' | 'price_asc' | 'price_desc';
@@ -9,7 +9,9 @@ export interface CatalogUrlFilters {
   modelId?: string;
   year?: number;
   zone: CatalogCategory;
-  condition: ListingCondition | '';
+  condition: Extract<ListingCondition, 'NEW' | 'USED'> | '';
+  origin?: 'ORIGINAL' | 'ANALOG' | '';
+  fitOnly?: boolean;
   region: string;
   minPrice: string;
   maxPrice: string;
@@ -18,7 +20,6 @@ export interface CatalogUrlFilters {
   viewMode: CatalogViewMode;
 }
 
-const VALID_CONDITIONS = new Set<string>(Object.keys(LISTING_CONDITIONS));
 const VALID_REGIONS = new Set<string>(REGIONS);
 const VALID_SORTS = new Set<CatalogSort>(['newest', 'nearest', 'price_asc', 'price_desc']);
 
@@ -45,7 +46,10 @@ export function parseCatalogUrlFilters(params: URLSearchParams): CatalogUrlFilte
   const year = modelId ? parseYearInput(params.get('year')) : undefined;
   const zone = parsePartZone(params.get('zone'));
   const rawCondition = (params.get('condition') || '').trim();
-  const condition = VALID_CONDITIONS.has(rawCondition) ? (rawCondition as ListingCondition) : '';
+  const legacyOrigin = rawCondition === 'ORIGINAL' || rawCondition === 'ANALOG' ? rawCondition : '';
+  const condition = rawCondition === 'NEW' || rawCondition === 'USED' ? (rawCondition as Extract<ListingCondition, 'NEW' | 'USED'>) : '';
+  const rawOrigin = (params.get('origin') || legacyOrigin).trim();
+  const origin = rawOrigin === 'ORIGINAL' || rawOrigin === 'ANALOG' ? rawOrigin : '';
   const rawRegion = (params.get('region') || '').trim();
   const region = VALID_REGIONS.has(rawRegion) ? rawRegion : '';
   const minPrice = parsePositivePriceInput(params.get('minPrice'));
@@ -61,6 +65,8 @@ export function parseCatalogUrlFilters(params: URLSearchParams): CatalogUrlFilte
     year,
     zone,
     condition,
+    origin,
+    fitOnly: params.get('fitOnly') === 'true',
     region,
     minPrice,
     maxPrice,
@@ -80,7 +86,9 @@ export function buildCatalogUrlSearchParams(filters: CatalogUrlFilters): URLSear
     if (filters.year) params.set('year', String(filters.year));
   }
   if (filters.zone !== 'all') params.set('zone', filters.zone);
-  if (filters.condition) params.set('condition', filters.condition);
+  if (filters.condition === 'NEW' || filters.condition === 'USED') params.set('condition', filters.condition);
+  if (filters.origin) params.set('origin', filters.origin);
+  if (filters.fitOnly) params.set('fitOnly', 'true');
   if (filters.region) params.set('region', filters.region);
   if (filters.minPrice) params.set('minPrice', filters.minPrice);
   if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);

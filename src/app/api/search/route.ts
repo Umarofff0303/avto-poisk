@@ -13,7 +13,9 @@ const QuerySchema = z.object({
   q: z.string().trim().max(200).default(''),
   modelId: z.string().max(100).optional(),
   year: z.coerce.number().int().min(1950).max(2100).optional(),
-  condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).optional(),
+  condition: z.enum(['NEW', 'USED']).optional(),
+  origin: z.enum(['ORIGINAL', 'ANALOG']).optional(),
+  fitOnly: z.enum(['true', 'false']).optional(),
   region: z.string().max(100).optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
@@ -43,8 +45,20 @@ export async function GET(req: NextRequest) {
 
   const where: Prisma.ListingWhereInput = {
     status: 'ACTIVE',
-    ...(modelId ? { compatibleModels: { some: { carModelId: modelId } } } : {}),
+    ...(modelId ? { compatibleModels: { some: {
+      carModelId: modelId,
+      status: input.fitOnly === 'true' ? 'CONFIRMED' as const : { not: 'INCOMPATIBLE' as const },
+      ...(year ? { AND: [
+        { OR: [{ yearFrom: null }, { yearFrom: { lte: year } }] },
+        { OR: [{ yearTo: null }, { yearTo: { gte: year } }] },
+        { OR: [
+          { yearFrom: { not: null } }, { yearTo: { not: null } },
+          { carModel: { OR: [{ years: { has: year } }, { years: { isEmpty: true } }] } },
+        ] },
+      ] } : {}),
+    } } } : {}),
     ...(condition ? { condition } : {}),
+    ...(input.origin ? { origin: input.origin } : {}),
     ...(region
       ? {
           seller: {
@@ -59,8 +73,6 @@ export async function GET(req: NextRequest) {
     ...(minPrice !== undefined || maxPrice !== undefined ? { [priceField]: { gte: minPrice, lte: maxPrice } } : {}),
     ...(aliases.length ? { AND: [{ OR: aliases.map(category => ({ category: { contains: category, mode: 'insensitive' as const } })) }] } : {}),
   };
-  // Model-year compatibility is limited to the catalog's supported model years.
-  if (modelId && year) where.compatibleModels = { some: { carModelId: modelId, carModel: { OR: [{ years: { has: year } }, { years: { isEmpty: true } }] } } };
   const respond = (hits: ReturnType<typeof serializeListing>[], total: number, source: string) => {
     if (userCoords && (sort === 'nearest' || !req.nextUrl.searchParams.has('sort'))) {
       hits.sort((a, b) => {
@@ -76,7 +88,7 @@ export async function GET(req: NextRequest) {
   try {
     // Default catalog reads directly from the DB. Keyword search retains Meilisearch's synonyms.
     // New delivery/year filters use Prisma until every deployment has reindexed those attributes.
-    if (q && input.delivery !== 'true' && await isMeiliSearchHealthy()) {
+    if (q && input.delivery !== 'true' && !year && !input.origin && input.fitOnly !== 'true' && await isMeiliSearchHealthy()) {
       const filters = ['status = "ACTIVE"'];
       if (modelId) filters.push(`carModelIds = ${JSON.stringify(modelId)}`);
       if (condition) filters.push(`condition = ${JSON.stringify(condition)}`);
@@ -92,7 +104,7 @@ export async function GET(req: NextRequest) {
         // Hydrate seller location, delivery and current stock/price from the authoritative record.
         const authoritativeWhere = buildCatalogDatabaseWhere(q, where);
         const records = await prisma.listing.findMany({ where: { ...authoritativeWhere, id: { in: result.hits.map(hit => hit.id) } }, include: listingInclude });
-        const byId = new Map(records.map(item => [item.id, serializeListing(item, userCoords)]));
+        const byId = new Map(records.map(item => [item.id, serializeListing(item, userCoords, modelId)]));
         const hits = result.hits.flatMap(hit => { const current = byId.get(hit.id); return current ? [current] : []; });
         if (hits.length) return respond(hits, Math.max(hits.length, (result.estimatedTotalHits ?? hits.length) - (result.hits.length - hits.length)), 'meilisearch');
         // Empty or stale indexes must not hide real listings: continue with DB search.
@@ -110,7 +122,7 @@ export async function GET(req: NextRequest) {
       const redis = getRedisClient();
       if (redis) { void redis.lpush('avtopoisk:unmatched_queries', JSON.stringify({ q, time: Date.now() })).catch(() => {}); void redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {}); }
     }
-    return respond(items.map(item => serializeListing(item, userCoords)), total, 'database_fallback');
+    return respond(items.map(item => serializeListing(item, userCoords, modelId)), total, 'database_fallback');
   } catch (error) {
     console.error('[Search API]', error);
     return NextResponse.json({ error: 'SEARCH_UNAVAILABLE', message: 'E’lonlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 500 });

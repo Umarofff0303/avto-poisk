@@ -73,6 +73,7 @@ async function syncMeiliSearch() {
         oemNumber: item.oemNumber,
         category: item.category,
         condition: item.condition,
+        origin: item.origin,
         priceUsd: Number(item.priceUsd),
         priceUzs: Number(item.priceUzs),
         currency: item.currency,

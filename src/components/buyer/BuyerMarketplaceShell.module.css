@@ -1,24 +1,25 @@
 .shell {
-  --background: var(--canvas);
+  --background: #f7f8fa;
+  --ink: #17212b;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --foreground: var(--ink);
-  --muted: #52647A;
-  --border: var(--line);
-  --border-hover: #cbd1da;
-  --accent: #0a1f44;
-  --accent-hover: var(--brand-hover);
-  --accent-soft: var(--selected);
-  --success: #12634C;
-  --warning: #92400E;
-  --danger: #B42318;
+  --foreground: #17212b;
+  --muted: #586573;
+  --border: #e4e7ec;
+  --border-hover: #c9d0d8;
+  --accent: #164e63;
+  --accent-hover: #123f50;
+  --accent-soft: #e2eaf0;
+  --success: #16865c;
+  --warning: #92400e;
+  --danger: #b42318;
   display: flex;
   min-height: 100dvh;
   flex: 1;
   flex-direction: column;
   color-scheme: light;
-  background: var(--canvas);
-  color: var(--ink);
+  background: #f7f8fa;
+  color: #17212b;
   font-family: var(--font-sans), Arial, sans-serif;
 }
 
@@ -33,28 +34,33 @@
 .shell :global(.text-primary),
 .shell :global(.text-primary),
 .shell :global(.text-primary) {
-  color: #0a1f44 !important;
+  color: #164e63 !important;
 }
 
 .shell :global(.border-border),
 .shell :global(.border-border),
 .shell :global(.border-border),
 .shell :global(.border-border) {
-  border-color: var(--line) !important;
+  border-color: #e4e7ec !important;
 }
 
 .shell :global(.hover\:bg-primary-soft:hover),
 .shell :global(.hover\:bg-primary-soft:hover),
 .shell :global(.hover\:bg-primary-soft:hover) {
-  background-color: #f0f2f5 !important;
+  background-color: #f7f8fa !important;
 }
 
 .shell :global(.focus-visible\:ring-primary:focus-visible) {
-  --tw-ring-color: #0a1f44 !important;
+  --tw-ring-color: #164e63 !important;
+}
+
+@media (max-width: 767px) {
+  .shell :global(.buyer-header) { top: -52px; }
 }
 
 @media (max-width: 767px) {
   .shell {
     padding-bottom: calc(4rem + 1px + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
+  .shell :global(.buyer-header) { top: -52px; }
 }

@@ -6,6 +6,26 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { listingInclude, serializeListing } from '@/lib/listing-data';
 
+const ListingImageUrl = z.string().max(2048).refine(value => {
+  if (value.startsWith('/uploads/')) return true;
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+});
+
+const ListingInput = z.object({
+  title: z.string().trim().min(2).max(200),
+  oemNumber: z.string().trim().max(100).nullable().optional(),
+  category: z.string().trim().max(80).nullable().optional(),
+  condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).default('NEW'),
+  origin: z.enum(['ORIGINAL', 'ANALOG']).nullable().optional(),
+  currency: z.enum(['UZS', 'USD']).default('UZS'),
+  price: z.coerce.number().finite().positive(),
+  description: z.string().max(4000).nullable().optional(),
+  carModelIds: z.array(z.string().min(1).max(100)).min(1).max(20),
+  images: z.array(ListingImageUrl).max(10).default([]),
+  deliveryAvailable: z.boolean().default(false),
+  deliveryDetails: z.string().trim().max(160).nullable().optional(),
+});
+
 export async function GET(req: NextRequest) {
   try {
     const session = await auth();
@@ -27,7 +47,7 @@ export async function GET(req: NextRequest) {
       prisma.listing.count({ where }),
       prisma.listing.findMany({ where, include: listingInclude, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * 40, take: 40 }),
     ]);
-    return NextResponse.json({ listings: items.map(serializeListing), total, page, pageSize: 40 });
+    return NextResponse.json({ listings: items.map(item => serializeListing(item)), total, page, pageSize: 40 });
   } catch (error) {
     console.error('[Seller listings]', error);
     return NextResponse.json({ error: 'LOAD_FAILED', message: 'E’lonlarni yuklab bo‘lmadi.' }, { status: 500 });
@@ -54,24 +74,12 @@ export async function POST(req: NextRequest) {
     }
 
     const sellerId = session.user.id;
-    const body = await req.json();
-    const delivery = z.object({ deliveryAvailable: z.boolean().default(false), deliveryDetails: z.string().trim().max(160).nullable().optional() }).safeParse(body);
-    if (!delivery.success) return NextResponse.json({ error: 'INVALID_DELIVERY', message: 'Yetkazib berish ma’lumotlari noto‘g‘ri.' }, { status: 400 });
-    const {
-      title,
-      oemNumber,
-      category,
-      condition,
-      currency,
-      price,
-      description,
-      carModelIds,
-      images,
-    } = body;
-
-    if (!title || !price || !Array.isArray(carModelIds) || carModelIds.length === 0) {
-      return NextResponse.json({ error: 'Majburiy maydonlar to‘liq kiritilmadi' }, { status: 400 });
-    }
+    const input = ListingInput.safeParse(await req.json().catch(() => null));
+    if (!input.success) return NextResponse.json({ error: 'INVALID_LISTING', message: input.error.issues[0]?.message || 'E’lon ma’lumoti noto‘g‘ri.' }, { status: 400 });
+    const { title, oemNumber, category, currency, price, description, carModelIds, images, deliveryAvailable, deliveryDetails } = input.data;
+    const legacyCondition = input.data.condition;
+    const condition = legacyCondition === 'USED' ? 'USED' : 'NEW';
+    const origin = input.data.origin || (legacyCondition === 'ORIGINAL' || legacyCondition === 'ANALOG' ? legacyCondition : null);
 
     // 1. Fetch User and SystemConfig
     const [user, config] = await Promise.all([
@@ -132,7 +140,7 @@ export async function POST(req: NextRequest) {
     };
 
     const rate = Number(effectiveConfig.usdToUzsRate);
-    const numericPrice = parseFloat(price);
+    const numericPrice = price;
 
     // Compute dual prices
     let priceUsd: number;
@@ -220,13 +228,14 @@ export async function POST(req: NextRequest) {
             oemNumber: oemNumber || null,
             category: category || null,
             condition: condition || 'NEW',
+            origin,
             priceUsd,
             priceUzs,
             currency: currency || 'UZS',
             description: description || null,
             images: Array.isArray(images) ? images : [],
-            deliveryAvailable: delivery.data.deliveryAvailable,
-            deliveryDetails: delivery.data.deliveryDetails || null,
+            deliveryAvailable,
+            deliveryDetails: deliveryDetails || null,
             status: 'ACTIVE',
             compatibleModels: {
               create: carModelIds.map((modelId: string) => ({
@@ -282,6 +291,7 @@ export async function POST(req: NextRequest) {
         oemNumber: listing.oemNumber,
         category: listing.category,
         condition: listing.condition,
+        origin: listing.origin,
         priceUsd: Number(listing.priceUsd),
         priceUzs: Number(listing.priceUzs),
         currency: listing.currency,
