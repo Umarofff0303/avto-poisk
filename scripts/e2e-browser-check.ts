@@ -163,6 +163,36 @@ async function main() {
       }
     }
 
+    await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.getByRole('heading', { name: 'Qaysi detal kerak?' }).waitFor();
+    const profileButton = page.getByRole('button', { name: 'Profil' });
+    const profileMenuId = await profileButton.getAttribute('aria-controls');
+    assert(profileMenuId, role + ' profile button must identify its menu');
+    await profileButton.click();
+    const profileMenu = page.locator(`[id="${profileMenuId}"]`);
+    const currencyControl = profileMenu.getByRole('group', { name: 'Narx valyutasini tanlash' });
+    assert.equal(await currencyControl.count(), 1, role + ' must see one price display currency control');
+    assert.equal(await currencyControl.isVisible(), true, role + ' must be able to find the currency control in the profile menu');
+    await profileMenu.getByText('Bu tanlov faqat ko‘rsatiladigan narxni o‘zgartiradi.', { exact: true }).waitFor({ state: 'visible' });
+    const sellerCabinetLink = profileMenu.getByRole('link', { name: 'Sotuvchi kabineti', exact: true });
+    const sellerSignupLink = profileMenu.getByRole('link', { name: 'Sotuvchi bo‘lish', exact: true });
+    if (role === Role.ADMIN) {
+      assert.equal(await profileMenu.getByRole('link', { name: 'Admin paneli', exact: true }).isVisible(), true);
+      assert.equal(await sellerCabinetLink.count(), 0, 'Admin must not see the seller cabinet link in the buyer menu');
+      assert.equal(await sellerSignupLink.count(), 0, 'Admin must not see the seller signup link in the buyer menu');
+      assert.equal(await profileMenu.getByRole('link', { name: 'So‘rovlarim', exact: true }).count(), 0);
+      assert.equal(await profileMenu.getByRole('button', { name: 'AI yordamchi', exact: true }).count(), 0);
+    } else if (role === Role.SELLER) {
+      assert.equal(await sellerCabinetLink.isVisible(), true, 'Seller must see the seller cabinet link');
+      assert.equal(await sellerSignupLink.count(), 0, 'Seller must not see the seller signup link');
+    } else {
+      assert.equal(await sellerSignupLink.isVisible(), true, 'Buyer must see the seller signup link');
+      assert.equal(await sellerCabinetLink.count(), 0, 'Buyer must not see the seller cabinet link');
+    }
+    await page.screenshot({ path: `docs/evidence/avtopoisk-2050/after-${role.toLowerCase()}-profile-menu-desktop.png`, fullPage: false });
+    routeReport.push(role + ' buyer menu -> role-specific links and one explained currency selector');
+
+    await page.goto(baseUrl + '/admin', { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (role === Role.SELLER || role === Role.BUYER) {
       assert.equal(new URL(page.url()).pathname, '/', role + ' must be redirected away from /admin');
     } else {

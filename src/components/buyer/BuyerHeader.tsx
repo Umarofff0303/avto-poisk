@@ -74,7 +74,8 @@ export function BuyerHeader({ isTma }: { isTma: boolean }) {
       <LocationSelector />
       <div className="hidden min-w-0 flex-1 md:block">{pathname !== '/' && <CatalogSearch className="max-w-3xl" />}</div>
       <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0">
-        <Button variant="ghost" onClick={openRequest} className="hidden lg:inline-flex"><MessageSquare size={18} aria-hidden="true" />So‘rov qoldirish</Button><CurrencyToggle variant="buyer" className="hidden sm:inline-flex" />
+        <Button variant="ghost" onClick={openRequest} className="hidden lg:inline-flex"><MessageSquare size={18} aria-hidden="true" />So‘rov qoldirish</Button>
+        {status === 'unauthenticated' && <div className="hidden items-center gap-1.5 sm:flex"><span className="text-xs text-[#52647A]">Narx:</span><CurrencyToggle variant="buyer" title="Narxlarni so‘m yoki AQSH dollarida ko‘rsatish" /></div>}
         <Link href="/parts-list" aria-label={`Saralanganlar${items.length ? `, ${items.length} ta` : ''}`} title="Saralanganlar" className="relative grid size-11 place-items-center rounded text-[#182230] hover:bg-[#F0F2F5]">
           <Heart size={19} aria-hidden="true" />
           {items.length > 0 && <span className="absolute right-0.5 top-0.5 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#0A1F44] px-1 text-[9px] font-bold text-white">{items.length > 99 ? '99+' : items.length}</span>}
