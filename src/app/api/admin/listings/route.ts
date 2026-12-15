@@ -1,36 +1,86 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
-  try {
-    const session = await auth();
-    if (!session?.user?.id || (session.user as any).role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Ruxsat berilmagan' }, { status: 403 });
-    }
+const ListingInput = z.object({
+  sellerId: z.string().min(1),
+  title: z.string().trim().min(3).max(180),
+  oemNumber: z.string().trim().max(80).optional(),
+  category: z.string().trim().max(80).optional(),
+  condition: z.enum(['NEW', 'USED']).default('NEW'),
+  priceUzs: z.coerce.number().positive().max(1_000_000_000_000),
+  description: z.string().trim().max(5000).optional(),
+});
 
-    const items = await prisma.listing.findMany({
-      take: 50,
+export async function GET() {
+  const session = await auth();
+  if (session?.user?.role !== 'ADMIN') return NextResponse.json({ error: 'Ruxsat berilmagan.' }, { status: 403 });
+  try {
+    const listings = await prisma.listing.findMany({
+      take: 20,
       orderBy: { createdAt: 'desc' },
-      include: {
-        seller: { select: { name: true } },
+      select: {
+        id: true, title: true, priceUzs: true, priceUsd: true, status: true, createdAt: true,
+        seller: { select: { name: true, storeName: true } },
       },
     });
-
-    const listings = items.map((l) => ({
-      id: l.id,
-      title: l.title,
-      priceUzs: Number(l.priceUzs),
-      priceUsd: Number(l.priceUsd),
-      status: l.status,
-      sellerName: l.seller.name || 'Sotuvchi',
-      createdAt: l.createdAt.toISOString(),
-    }));
-
-    return NextResponse.json({ listings });
+    return NextResponse.json({ listings: listings.map((listing) => ({
+      id: listing.id,
+      title: listing.title,
+      priceUzs: Number(listing.priceUzs),
+      priceUsd: Number(listing.priceUsd),
+      status: listing.status,
+      createdAt: listing.createdAt.toISOString(),
+      sellerName: listing.seller.storeName || listing.seller.name || 'Sotuvchi',
+    })) });
   } catch (error) {
-    console.error('Admin listings fetch error:', error);
-    return NextResponse.json({ error: 'Server xatosi' }, { status: 500 });
+    console.error('Admin listing preview load error:', error);
+    return NextResponse.json({ error: 'E’lonlarni yuklab bo‘lmadi.' }, { status: 500 });
   }
 }
 
+export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (session?.user?.role !== 'ADMIN') return NextResponse.json({ error: 'Ruxsat berilmagan.' }, { status: 403 });
+  const input = ListingInput.safeParse(await request.json().catch(() => null));
+  if (!input.success) return NextResponse.json({ error: 'E’lon ma’lumotlarini tekshiring.' }, { status: 400 });
+  const seller = await prisma.user.findUnique({ where: { id: input.data.sellerId }, select: { id: true, role: true } });
+  if (!seller || seller.role !== 'SELLER') return NextResponse.json({ error: 'Sotuvchi hisobi topilmadi.' }, { status: 404 });
+  const rate = Number((await prisma.systemConfig.findUnique({ where: { id: 'singleton' }, select: { usdToUzsRate: true } }))?.usdToUzsRate || 12800);
+  const listing = await prisma.listing.create({
+    data: {
+      sellerId: seller.id,
+      title: input.data.title,
+      normalizedTitle: input.data.title.toLocaleLowerCase(),
+      oemNumber: input.data.oemNumber || null,
+      category: input.data.category || null,
+      condition: input.data.condition,
+      priceUzs: input.data.priceUzs,
+      priceUsd: Math.round((input.data.priceUzs / rate) * 100) / 100,
+      currency: 'UZS',
+      description: input.data.description || null,
+      status: 'ACTIVE',
+    },
+    select: { id: true, title: true },
+  });
+  return NextResponse.json({ item: listing }, { status: 201 });
+}
+
+const StatusInput = z.object({
+  listingId: z.string().min(1),
+  status: z.enum(['ACTIVE', 'DRAFT', 'SOLD', 'REJECTED', 'INACTIVE']),
+});
+
+export async function PATCH(request: NextRequest) {
+  const session = await auth();
+  if (session?.user?.role !== 'ADMIN') return NextResponse.json({ error: 'Ruxsat berilmagan.' }, { status: 403 });
+  const input = StatusInput.safeParse(await request.json().catch(() => null));
+  if (!input.success) return NextResponse.json({ error: 'E’lon holati noto‘g‘ri.' }, { status: 400 });
+  const result = await prisma.listing.updateMany({
+    where: { id: input.data.listingId },
+    data: { status: input.data.status },
+  });
+  if (!result.count) return NextResponse.json({ error: 'E’lon topilmadi.' }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}

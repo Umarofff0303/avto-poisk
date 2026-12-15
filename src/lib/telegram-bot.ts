@@ -29,6 +29,9 @@ export const isBotConfigured = Boolean(botToken && botToken.trim() !== '');
 export const bot = new Bot(botToken || 'DUMMY_TOKEN_WHEN_DISABLED');
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avtopoisk.uz';
+const BOT_LOGIN_URL = new URL('/bot-connect', APP_URL).href;
+const BOT_LOGIN_LABEL = '🔐 Saytdagi login bilan kirish';
+const BOT_LOGIN_HINT = 'Admin yoki sotuvchi hisobingizni ulash uchun tugmani bosing. Parolni faqat ochilgan AvtoPoisk oynasiga kiriting.';
 const BOT_WELCOME_BANNER_PATH = join(process.cwd(), 'public/images/avtopoisk-bot-welcome.png');
 const BOT_WELCOME_BANNER_URL = `${APP_URL.replace(/\/$/, '')}/images/avtopoisk-bot-welcome.png?v=2`;
 const BOT_WALLPAPER_URL = process.env.TELEGRAM_BG_URL?.trim() || null;
@@ -230,6 +233,7 @@ export async function registerBotCommands() {
       { command: 'catalog', description: '🚗 Avtomobil brendlari va modellari' },
       { command: 'seller', description: '🏪 Sotuvchilar kabineti / Do‘kon ochish' },
       { command: 'admin', description: '🛡 Admin paneli (faqat admin)' },
+      { command: 'login', description: 'Admin yoki sotuvchi sifatida kirish' },
       { command: 'unlink', description: '🔗 Telegram akkauntini uzish' },
       { command: 'help', description: 'ℹ️ Yordam va qo‘llab-quvvatlash' },
     ]);
@@ -454,6 +458,7 @@ function roleLabel(role: 'BUYER' | 'SELLER' | 'ADMIN'): string {
 
 // 1. /start handler: role-aware navigation and one-time account linking.
 bot.command('start', async (ctx) => {
+  if (ctx.chat?.type !== 'private') return ctx.reply('Bot bilan shaxsiy chatda davom eting.');
   const telegramId = ctx.from?.id;
   const username = ctx.from?.username?.replace(/^@/, '').trim();
   const startParam = ctx.match;
@@ -509,8 +514,9 @@ bot.command('start', async (ctx) => {
 
   const role = account?.role ?? 'BUYER';
   const inlineKeyboard = getRoleStartKeyboard(role);
+  if (role === 'BUYER') inlineKeyboard.row().webApp(BOT_LOGIN_LABEL, BOT_LOGIN_URL);
   if (!account) {
-    inlineKeyboard.row().url('🔗 Mavjud akkauntni ulash', `${APP_URL}/login?callbackUrl=%2Fprofile`);
+    inlineKeyboard.row().url('🔗 Xaridor profilini ulash', `${APP_URL}/login?callbackUrl=%2Fprofile`);
   }
 
   if (BOT_WALLPAPER_URL && /^https?:\/\/|^tg:\/\//i.test(BOT_WALLPAPER_URL)) {
@@ -627,11 +633,17 @@ bot.command(['catalog', 'brands', 'rusumlar'], async (ctx) => {
   await sendBrandsKeyboard(ctx);
 });
 
+bot.command('login', async ctx => {
+  if (ctx.chat.type !== 'private') return ctx.reply('Bot bilan shaxsiy chatda /login buyrug‘ini yuboring.');
+  await ctx.reply(BOT_LOGIN_HINT, { reply_markup: new InlineKeyboard().webApp(BOT_LOGIN_LABEL, BOT_LOGIN_URL) });
+});
+
 bot.command('seller', async (ctx) => {
   await sendSellerMenu(ctx);
 });
 
 bot.command('admin', async (ctx) => {
+  if (ctx.chat?.type !== 'private') return ctx.reply('Bot bilan shaxsiy chatda davom eting.');
   const telegramId = ctx.from?.id;
   const account = telegramId
     ? await prisma.user.findUnique({
@@ -642,8 +654,8 @@ bot.command('admin', async (ctx) => {
 
   if (account?.role !== 'ADMIN') {
     await ctx.reply(
-      '🛡 Admin paneli faqat admin akkaunti uchun. Saytda shu akkauntga kiring, Profil → Telegramni ulash bo‘limidan bir martalik havola oling.',
-      { reply_markup: new InlineKeyboard().url('🌐 AvtoPoisk profilini ochish', `${APP_URL}/login?callbackUrl=%2Fprofile`) }
+      BOT_LOGIN_HINT,
+      { reply_markup: new InlineKeyboard().webApp(BOT_LOGIN_LABEL, BOT_LOGIN_URL) }
     );
     return;
   }
@@ -655,6 +667,7 @@ bot.command('admin', async (ctx) => {
 });
 
 bot.command('unlink', async (ctx) => {
+  if (ctx.chat?.type !== 'private') return ctx.reply('Bot bilan shaxsiy chatda davom eting.');
   const telegramId = ctx.from?.id;
   if (!telegramId) return;
 
@@ -674,7 +687,7 @@ bot.command('unlink', async (ctx) => {
       data: { telegramId: null, telegramUsername: null, telegramPhotoUrl: null },
     }),
   ]);
-  await ctx.reply('✅ Telegram ulanishi uzildi. AvtoPoisk profilingiz va rolingiz saqlanib qoldi. Qayta ulash uchun saytdagi Profil bo‘limidan yangi havola oling.');
+  await ctx.reply('✅ Telegram ulanishi uzildi. AvtoPoisk profilingiz va rolingiz saqlanib qoldi. Admin yoki sotuvchi sifatida qayta kirish uchun /login ni bosing.');
 });
 
 bot.command(['help', 'support', 'aloqa'], async (ctx) => {
@@ -683,6 +696,7 @@ bot.command(['help', 'support', 'aloqa'], async (ctx) => {
       `• <b>Ehtiyot qism qidirish:</b> Botga to‘g‘ridan-to‘g‘ri detal nomini yozing (masalan: <i>Cobalt fara</i>)\n` +
       `• <b>Eng yaqin do‘konlar:</b> "📍 Eng yaqin do‘konlar" tugmasini bosib lokatsiyangizni yuboring\n` +
       `• <b>Mini App ochish:</b> /app komandasi yoki pastdagi "🚀 AvtoPoisk" tugmasini bosing\n` +
+      `• /login — admin yoki sotuvchi sifatida kirish\n` +
       `• <b>Sotuvchi bo‘lish:</b> Do‘koningizni ro‘yxatdan o‘tkazish uchun /seller orqali "Do‘kon ochish" ga o‘ting\n` +
       `• <b>Akkauntni ulash:</b> Saytda Profil bo‘limidan Telegram ulash havolasini oling\n` +
       `• <b>Admin paneli:</b> Bog‘langan admin akkaunt uchun /admin buyrug‘ini yuboring\n` +
@@ -750,6 +764,7 @@ async function sendBrandsKeyboard(ctx: any) {
 }
 
 async function sendSellerMenu(ctx: any) {
+  if (ctx.chat?.type !== 'private') return ctx.reply('Bot bilan shaxsiy chatda davom eting.');
   const telegramId = ctx.from?.id;
   let sellerUser = null;
 
@@ -792,13 +807,13 @@ async function sendSellerMenu(ctx: any) {
         `• Excel/CSV orqali tovarlaringizni bir zumda yuklang\n` +
         `• Xaridorlar qidirganda sizning do‘koningiz, manzilingiz va narxlaringiz ko‘rinadi\n` +
         `• Telegram orqali yangi so‘rovlarga zudlik bilan narx taklif qiling\n\n` +
-        `Agar sizda sotuvchi akkaunti bo‘lsa, saytdagi Profil bo‘limidan Telegramni ulang.`,
+        `Sotuvchi hisobingiz bo‘lsa, sayt logini bilan kiring.`,
       {
         parse_mode: 'HTML',
         reply_markup: new InlineKeyboard()
           .webApp('🏪 Do‘kon ochish (Ro‘yxatdan o‘tish)', `${APP_URL}/seller/register`)
           .row()
-          .url('🔗 Mavjud akkauntni ulash', `${APP_URL}/login?callbackUrl=%2Fprofile`)
+          .webApp(BOT_LOGIN_LABEL, BOT_LOGIN_URL)
           .row()
           .url('💬 Savollar bo‘yicha operator', 'https://t.me/avtopoisk_support'),
       }

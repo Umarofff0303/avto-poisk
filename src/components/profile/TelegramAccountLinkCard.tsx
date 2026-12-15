@@ -38,7 +38,7 @@ export function TelegramAccountLinkCard({
               type="button"
               onClick={handleDisconnect}
               disabled={link.busy}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded border border-[#CBD1DA] px-3 text-xs font-semibold text-[#52647A] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded border border-[#CBD1DA] px-3 text-xs font-semibold text-[#52647A] hover:bg-slate-50 disabled:opacity-50"
             >
               <Unlink size={14} aria-hidden="true" />
               Telegramni uzish
@@ -49,7 +49,7 @@ export function TelegramAccountLinkCard({
             href={link.telegramLinkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
           >
             <ExternalLink size={14} aria-hidden="true" />
             Telegram botni ochish
@@ -59,7 +59,7 @@ export function TelegramAccountLinkCard({
             type="button"
             onClick={() => void link.createLink()}
             disabled={link.busy}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Send size={14} aria-hidden="true" />
             {link.busy ? 'Havola tayyorlanmoqda…' : 'Telegramni ulash'}

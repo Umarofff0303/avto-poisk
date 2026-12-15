@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { CarFront, ClipboardList, MapPin, Plus, Search, Send, ShieldCheck, Store, User } from 'lucide-react';
+import { ClipboardList, MapPin, Plus, Search, Send, ShieldCheck, ShoppingCart, Store, User } from 'lucide-react';
 import { SuspensionIcon } from '@/components/ui/SuspensionIcon';
 import { useIsTelegram } from '@/context/TelegramContext';
 import { useMobileKeyboardOpen } from '@/hooks/useMobileKeyboardOpen';
@@ -26,7 +26,8 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
   const pathname = usePathname();
   const role = (session?.user as { role?: string } | undefined)?.role;
   const isAdmin = role === 'ADMIN';
-  const adminWorkspace = isAdmin && pathname.startsWith('/admin');
+  // The server-protected /admin route is authoritative; do not wait for the client session fetch to choose its shell.
+  const adminWorkspace = pathname.startsWith('/admin');
   const isSeller = role === 'SELLER';
   const sellerAccess = isSeller || isAdmin;
   const sellerWorkspace = pathname.startsWith('/seller') && pathname !== '/seller/register' && (sellerAccess || status === 'loading');
@@ -39,9 +40,10 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
     { href: '/requests', label: 'So‘rovlarim', Icon: ClipboardList, active: pathname.startsWith('/requests') },
     { href: isAdmin ? '/admin' : isSeller ? '/seller/listings' : '/seller/register', label: isAdmin ? 'Admin panel' : isSeller ? 'Kabinet' : 'Sotuvchi', Icon: isAdmin ? ShieldCheck : Store, active: isAdmin ? pathname.startsWith('/admin') : pathname.startsWith('/seller') },
     { href: '/profile', label: 'Profil', Icon: User, active: pathname === '/profile' || pathname === '/login' },
-    { href: '/parts-list', label: 'Avto ro‘yxat', Icon: CarFront, active: pathname === '/parts-list' },
+    { href: '/parts-list', label: 'Savatcha', Icon: ShoppingCart, active: pathname === '/parts-list' },
   ];
 
+  if (pathname === '/bot-connect') return <>{children}</>;
   if (sellerWorkspace || sellerRequestDetail) return <SellerCabinetShell>{children}</SellerCabinetShell>;
   if (buyerRoute && !adminWorkspace) return <BuyerMarketplaceShell telegramHref={telegramHref}>{children}</BuyerMarketplaceShell>;
 
@@ -54,12 +56,6 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
             <span>Avto<span className="text-[var(--accent)]">Poisk</span></span>
             <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent-hover)]">Admin</span>
           </Link>
-          <div className="hidden items-center gap-1 border-l border-[#E2E5EA] pl-3 sm:flex">
-            <Link href="/" className="inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-xs font-semibold text-[#667085] hover:bg-slate-100 hover:text-[#182230]">
-              <Search size={14} aria-hidden="true" />
-              <span>Katalog</span>
-            </Link>
-          </div>
           <div className="ml-auto flex items-center gap-2">
             <UserNav key={pathname} user={session?.user} role={role} adminWorkspace loading={status === 'loading'} />
           </div>
@@ -70,13 +66,13 @@ export function MarketplaceShell({ children, telegramHref }: { children: React.R
           {sellerAccess && <span className="ml-1 rounded bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary">{isAdmin ? 'Admin' : 'Sotuvchi'}</span>}
         </Link>
         {pathname === '/' && <div className="hidden min-w-0 flex-1 xl:block"><CatalogSearch className="mx-auto max-w-2xl" /></div>}
-        {pathname !== '/' && !sellerWorkspace && <Link href="/" className="ml-3 hidden h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-[#667085] hover:bg-slate-100 md:inline-flex"><Search size={16} />Katalog</Link>}
-        {sellerWorkspace && <Link href="/" className="ml-3 hidden h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-[#667085] hover:bg-slate-100 md:inline-flex"><Search size={16} />Xaridor bozori</Link>}
+        {pathname !== '/' && !sellerWorkspace && <Link href="/catalog" className="ml-3 hidden h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-[#667085] hover:bg-slate-100 md:inline-flex"><Search size={16} />Katalog</Link>}
+        {sellerWorkspace && <Link href="/catalog" className="ml-3 hidden h-9 items-center gap-1.5 rounded px-2 text-sm font-semibold text-[#667085] hover:bg-slate-100 md:inline-flex"><Search size={16} />Xaridor katalogi</Link>}
         {isAdmin && <Link href="/admin" className="ml-2 hidden h-9 items-center gap-1.5 rounded border border-[#E2E5EA] bg-[var(--accent-soft)] px-2.5 text-xs font-bold text-[var(--accent-hover)] hover:border-[var(--border-hover)] md:inline-flex"><ShieldCheck size={15} />Admin panel</Link>}
         {sellerAccess && !sellerWorkspace && !isAdmin && <Link href="/seller/listings" className="ml-3 hidden h-9 items-center gap-1.5 rounded bg-[var(--accent-soft)] px-2.5 text-xs font-bold text-[var(--accent-hover)] hover:bg-primary-soft md:inline-flex"><Store size={15} />Kabinetga qaytish</Link>}
         <nav aria-label="Katalog amallari" className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
           <Button aria-label="So‘rov qoldirish" title="So‘rov qoldirish" onClick={openRequest} className="h-9 w-9 px-0 min-[380px]:w-auto min-[380px]:px-2 sm:px-3"><Plus size={16} strokeWidth={2.5} /><span className="hidden min-[380px]:inline">So‘rov<span className="hidden sm:inline"> qoldirish</span></span></Button>
-          <Link href="/parts-list" aria-label={`Avto ro‘yxat, ${partListItems.length} detal`} title="Avto ro‘yxat" className="hidden h-9 items-center justify-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] px-2 text-sm font-semibold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] lg:inline-flex"><CarFront size={16} aria-hidden="true" /><span className="hidden xl:inline">Avto ro‘yxat</span>{partListItems.length > 0 && <span className="min-w-4 rounded-sm bg-white/20 px-1 text-center text-[10px] tabular-nums">{partListItems.length > 99 ? '99+' : partListItems.length}</span>}</Link>
+          <Link href="/parts-list" aria-label={`Savatcha, ${partListItems.length} detal`} title="Savatcha" className="hidden h-9 items-center justify-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] px-2 text-sm font-semibold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] lg:inline-flex"><ShoppingCart size={16} aria-hidden="true" /><span className="hidden xl:inline">Savatcha</span>{partListItems.length > 0 && <span className="min-w-4 rounded-sm bg-white/20 px-1 text-center text-[10px] tabular-nums">{partListItems.length > 99 ? '99+' : partListItems.length}</span>}</Link>
           {!isTma && telegramHref && <a href={telegramHref} target="_blank" rel="noopener noreferrer" title="Telegram botini ochish" aria-label="Telegram botini ochish"
             className="hidden h-9 w-9 items-center justify-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] text-sm font-semibold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:inline-flex xl:w-auto xl:px-2"><Send size={16} aria-hidden="true" /><span className="hidden xl:inline">Telegram</span></a>}
           <UserNav key={pathname} user={session?.user} role={role} loading={status === 'loading'} />

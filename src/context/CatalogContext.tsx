@@ -1,12 +1,17 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { REGIONS } from '@/lib/catalog';
 import { useSession } from 'next-auth/react';
 import type { SelectedCar } from '@/components/search/CarSelector';
 import { PartRequestModal } from '@/components/requests/PartRequestModal';
 import { useCatalogGarage, type GarageVehicle } from '@/context/useCatalogGarage';
 
+const regionKey = 'avtopoisk_buyer_region';
+
 interface CatalogState {
+  region: string | null;
+  setRegion: (value: string) => void;
   query: string;
   setQuery: (value: string) => void;
   selectedCar: SelectedCar | null;
@@ -25,6 +30,23 @@ export function useCatalog() {
 }
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
+  const [region, updateRegion] = useState<string | null>(null);
+  const setRegion = useCallback((value: string) => {
+    updateRegion(value);
+    try {
+      if (value) localStorage.setItem(regionKey, value);
+      else localStorage.removeItem(regionKey);
+    } catch { /* Keep the selection in memory. */ }
+  }, []);
+
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('region');
+    let saved = '';
+    try { saved = localStorage.getItem(regionKey) || ''; } catch { /* Storage may be disabled. */ }
+    const value = fromUrl ?? saved;
+    updateRegion(REGIONS.includes(value) ? value : '');
+  }, []);
+
   const [query, setQuery] = useState('');
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestImages, setRequestImages] = useState<string[]>([]);
@@ -81,7 +103,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setRequestOpen(true);
   }, [query]);
 
-  return <CatalogContext.Provider value={{ query, setQuery, selectedCar, garageEntries, selectCar, activateGarageCar, removeGarageCar, openRequest, openRequestWithOptions }}>
+  return <CatalogContext.Provider value={{ region, setRegion, query, setQuery, selectedCar, garageEntries, selectCar, activateGarageCar, removeGarageCar, openRequest, openRequestWithOptions }}>
     {children}
     {requestOpen && <PartRequestModal isOpen onClose={() => setRequestOpen(false)} initialQuery={requestQuery} initialCar={selectedCar} initialImages={requestImages} />}
   </CatalogContext.Provider>;

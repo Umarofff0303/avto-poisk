@@ -14,6 +14,7 @@ import './globals.css';
 /* eslint-disable @next/next/no-page-custom-font -- The App Router root layout is the intended shared font location; next/font/google requires a build-time network fetch in this environment. */
 
 export const metadata: Metadata = {
+  icons: { icon: '/icons/parts-list.svg' },
   title: 'AvtoPoisk — O‘zbekiston avto ehtiyot qismlari bozori',
   description: 'OEM, detal nomi va avtomobil modeli bo‘yicha ehtiyot qismlarni toping. Sotuvchilar bilan bog‘laning yoki narx so‘rang.',
 };

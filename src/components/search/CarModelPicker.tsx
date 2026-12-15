@@ -155,7 +155,7 @@ export function CarModelPicker({
     {hint && <p className="mb-2 text-[11px] leading-4 text-slate-500">{hint}</p>}
 
     <div className={`relative ${compact ? '' : 'space-y-2'}`}>
-      <div className="flex h-11 items-center gap-2 rounded-md border border-[var(--border)] bg-white px-3 focus-within:border-[var(--accent)]">
+      <div className="field-group flex h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-white px-3">
         {searching ? <LoaderCircle size={16} className="shrink-0 animate-spin text-slate-400" /> : <Search size={16} className="shrink-0 text-slate-400" />}
         <input
           value={query}
@@ -172,7 +172,7 @@ export function CarModelPicker({
         {query && <button type="button" onClick={() => { setQuery(''); setResults([]); setError(''); }} aria-label="Qidiruvni tozalash" className="grid h-7 w-7 shrink-0 place-items-center rounded text-slate-500 hover:bg-slate-100"><X size={14} /></button>}
       </div>
 
-      {searching || results.length > 0 || (query.trim().length > 0 && query.trim().length < 3) ? <div className="mt-1 overflow-hidden rounded border border-[var(--border)] bg-white shadow-md">
+      {searching || results.length > 0 || (query.trim().length > 0 && query.trim().length < 3) ? <div className="mt-1 overflow-hidden rounded border border-[var(--border)] bg-white">
         {searching ? <p role="status" className="p-3 text-xs text-slate-500">Modellar qidirilmoqda…</p>
           : results.length > 0 ? <ul id={`${id}-results`} role="listbox" className="max-h-56 overflow-auto py-1">
             {results.map((model) => <li key={model.id} role="option" aria-selected={selectedModels.some((item) => item.id === model.id)}>

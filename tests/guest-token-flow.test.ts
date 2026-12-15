@@ -18,10 +18,14 @@ vi.mock('@/lib/redis', () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true }),
 }));
 
-vi.mock('@/lib/realtime', () => ({
-  subscribeToRealtimeEvents: vi.fn().mockReturnValue(() => {}),
-  publishRealtimeEvent: vi.fn().mockResolvedValue(true),
-}));
+vi.mock('@/lib/realtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/realtime')>();
+  return {
+    ...actual,
+    subscribeToRealtimeEvents: vi.fn().mockReturnValue(() => {}),
+    publishRealtimeEvent: vi.fn().mockResolvedValue(true),
+  };
+});
 
 import { prisma } from '@/lib/prisma';
 

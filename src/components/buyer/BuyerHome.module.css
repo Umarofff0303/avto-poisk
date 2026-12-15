@@ -5,9 +5,12 @@
 .intro > p { margin: 12px 0 24px; color: var(--muted); font-size: 16px; }
 .search > div:first-child { gap: 0; border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: var(--canvas); }
 .search > div:first-child > div { height: 46px; border: 0; }
+.search > div:first-child:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.search > div:first-child > div:has(input:focus-visible) { outline: none; }
+.categories a:focus-visible { outline-offset: -2px; border-radius: 8px; }
 .search > div:first-child > button { height: 46px; border-radius: 8px; }
 .under { display: flex; align-items: center; gap: 24px; margin-top: 8px; }
-.drawing { position: absolute; width: 58%; right: -3%; aspect-ratio: 2.5; }
+.drawing { position: absolute; width: 58%; right: 0; aspect-ratio: 2.5; }
 .car { width: 100%; height: 100%; object-fit: contain; }
 .pin { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; padding: 0; border-radius: 50%; }
 .pin span { display: grid; place-items: center; width: 24px; height: 24px; background: var(--brand); color: white; border: 2px solid white; border-radius: 50%; }

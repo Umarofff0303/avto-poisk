@@ -5,6 +5,8 @@ import type { FormEvent } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import type { AdminRecordTable } from './types';
 import { AdminRecordsTable } from './AdminRecordsTable';
+import { AdminListingCreateDialog } from './AdminListingCreateDialog';
+import { Button } from '@/components/ui/Button';
 
 interface AdminDataExplorerProps { initialTable: AdminRecordTable }
 interface RecordsResponse { page: number; pageCount: number; total: number; items: Array<Record<string, unknown>> }
@@ -24,6 +26,7 @@ export function AdminDataExplorer({ initialTable }: AdminDataExplorerProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,6 +62,7 @@ export function AdminDataExplorer({ initialTable }: AdminDataExplorerProps) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] px-4 py-4 sm:px-5">
         <div><h2 className="text-base font-semibold">{TITLES[initialTable]}</h2><p className="mt-1 text-xs text-[var(--muted)]">Jami {total.toLocaleString('uz-UZ')} ta yozuv</p></div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {initialTable === 'listings' && <Button onClick={() => setCreateOpen(true)}>Detal e’loni qo‘shish</Button>}
           <form onSubmit={submitSearch} role="search" className="flex min-w-0 flex-1 sm:w-72 sm:flex-none">
             <label className="sr-only" htmlFor="admin-record-search">Qidirish</label>
             <input id="admin-record-search" name="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={initialTable === 'listings' ? 'E’lon yoki sotuvchi…' : initialTable === 'requests' ? 'Detal yoki hudud…' : 'Hisob egasi yoki izoh…'} className="min-h-10 min-w-0 flex-1 rounded-l-md border border-r-0 border-[var(--border)] px-3 text-sm" />
@@ -70,7 +74,8 @@ export function AdminDataExplorer({ initialTable }: AdminDataExplorerProps) {
       </div>
       {error ? <div role="alert" className="m-4 rounded-md bg-red-50 p-4 text-sm text-red-800">{error}</div>
         : loading ? <p role="status" className="p-10 text-center text-sm text-[var(--muted)]">Ma’lumotlar yuklanmoqda…</p>
-          : <AdminRecordsTable items={items} page={page} pageCount={pageCount} onPageChange={setPage} />}
+          : <AdminRecordsTable items={items} page={page} pageCount={pageCount} onPageChange={setPage} listings={initialTable === 'listings'} onListingUpdated={() => setRetry(value => value + 1)} />}
+      {createOpen && <AdminListingCreateDialog onClose={() => setCreateOpen(false)} onCreated={() => { setCreateOpen(false); setPage(1); setSubmittedSearch(''); setSubmittedStatus(''); setSearch(''); setStatus(''); setRetry(value => value + 1); }} />}
     </section>
   );
 }

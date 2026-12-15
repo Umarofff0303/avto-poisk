@@ -1,3 +1,4 @@
+import { connectBotLogin } from '@/lib/telegram-account-link';
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
@@ -111,6 +112,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Parol', type: 'password' },
+        botInitData: { label: 'Telegram', type: 'text' },
         turnstileToken: { label: 'Turnstile', type: 'text' },
       },
       async authorize(credentials, request) {
@@ -132,15 +134,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const adminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
         const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
         const credentialVersion = getAdminCredentialVersion(adminEmail, adminPasswordHash);
-        if (adminEmail && credentialVersion && submittedEmail === adminEmail) {
+        const user = await prisma.user.findUnique({ where: { email: submittedEmail } });
+        // The configured password bootstraps the account until its first password change.
+        if (adminEmail && credentialVersion && submittedEmail === adminEmail && !user?.passwordHash && (!user || user.role === 'ADMIN')) {
           const envPasswordValid = await verifyAdminPassword(submittedPassword, adminPasswordHash);
           if (envPasswordValid) {
             const admin = await prisma.user.upsert({
               where: { email: adminEmail },
-              update: { role: 'ADMIN' },
+              update: {},
               create: { email: adminEmail, name: 'AvtoPoisk Admin', role: 'ADMIN', emailVerified: new Date() },
             });
+            const linkedId = credentials.botInitData ? await connectBotLogin(admin, String(credentials.botInitData)) : null;
+            if (credentials.botInitData && !linkedId) return null;
             return {
+              ...(linkedId ? { linkedTelegramId: linkedId } : {}),
               id: admin.id,
               email: admin.email,
               name: admin.name,
@@ -150,15 +157,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: submittedEmail },
-        });
         if (!user || !user.passwordHash) return null;
 
         const passwordIsValid = await verifyAdminPassword(submittedPassword, user.passwordHash);
         if (!passwordIsValid) return null;
 
+        const linkedId = credentials.botInitData ? await connectBotLogin(user, String(credentials.botInitData)) : null;
+        if (credentials.botInitData && !linkedId) return null;
         return {
+          ...(linkedId ? { linkedTelegramId: linkedId } : {}),
           id: user.id,
           email: user.email,
           name: user.name,
@@ -209,7 +216,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user = await prisma.user.update({
             where: { id: user.id },
             data: {
-              name: fullName || user.name,
+              name: user.name || fullName,
               telegramUsername: rawUsername || user.telegramUsername,
               telegramPhotoUrl: telegramUser.photo_url || user.telegramPhotoUrl,
             },
@@ -217,6 +224,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         return {
+          linkedTelegramId: String(telegramIdBigInt),
           id: user.id,
           email: user.email,
           name: user.name,
@@ -232,8 +240,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.linkedTelegramId = 'linkedTelegramId' in user ? user.linkedTelegramId : undefined;
         token.role = (user as { role?: 'BUYER' | 'SELLER' | 'ADMIN' }).role || 'BUYER';
         token.adminCredentialVersion = (user as { adminCredentialVersion?: string | null }).adminCredentialVersion ?? null;
+      }
+      if (token.linkedTelegramId && token.id) {
+        const linked = await prisma.user.findUnique({ where: { id: String(token.id) }, select: { telegramId: true } });
+        if (String(linked?.telegramId) !== token.linkedTelegramId) return null;
       }
       return token;
     },
@@ -244,7 +257,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // and never trust role values sent through useSession().update().
         const user = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { role: true, email: true },
+          select: { role: true, email: true, name: true },
         });
         const adminEmail = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
         const credentialVersion = getAdminCredentialVersion(adminEmail, process.env.ADMIN_PASSWORD_HASH);
@@ -257,6 +270,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         const effectiveRole = rotatedEnvAdmin ? 'BUYER' : (user?.role ?? 'BUYER');
         session.user.role = effectiveRole;
+        if (user) session.user.name = user.name;
       }
       return session;
     },

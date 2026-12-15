@@ -16,7 +16,7 @@ export async function POST(
 ) {
   try {
     const session = await auth();
-    if (!session?.user || (session.user as any).role !== 'ADMIN') {
+    if (!session?.user || session.user.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Ruxsat etilmagan' }, { status: 403 });
     }
 
@@ -44,7 +44,7 @@ export async function POST(
     if (action === 'APPROVE') {
       const finalContract =
         contractNumber?.trim() ||
-        `SH-${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
+        `SH-${new Date().getFullYear()}/${id.slice(-8).toUpperCase()}`;
 
       // Resolve coordinates if not provided directly
       const parsedCoords =
@@ -55,7 +55,7 @@ export async function POST(
       await prisma.$transaction([
         // 1. Mark application as APPROVED
         prisma.sellerApplication.update({
-          where: { id },
+          where: { id, status: 'PENDING' },
           data: {
             status: 'APPROVED',
             reviewedAt: new Date(),
@@ -66,7 +66,7 @@ export async function POST(
         }),
         // 2. Upgrade user to SELLER with official contract number, verified status, and map location
         prisma.user.update({
-          where: { id: application.userId },
+          where: { id: application.userId, role: 'BUYER' },
           data: {
             role: 'SELLER',
             name: application.storeName,
@@ -74,7 +74,7 @@ export async function POST(
             phone: application.phone,
             region: application.region,
             marketAddress: application.address,
-            marketName: application.marketName || (parsedCoords as any)?.marketName || null,
+            marketName: application.marketName || (parsedCoords && 'marketName' in parsedCoords ? parsedCoords.marketName : null) || null,
             marketRow: application.marketRow || null,
             shopNumber: application.shopNumber || null,
             locationUrl: application.locationUrl || null,
@@ -90,12 +90,12 @@ export async function POST(
 
       return NextResponse.json({
         success: true,
-        message: `Ariza tasdiqlandi! Sotuvchiga shartnoma raqami biriktirildi: ${finalContract}`,
+        message: `Sotuvchi roli berildi. Shartnoma raqami ${finalContract}`,
       });
     } else {
       // REJECT
       await prisma.sellerApplication.update({
-        where: { id },
+        where: { id, status: 'PENDING' },
         data: {
           status: 'REJECTED',
           rejectionReason: rejectionReason?.trim() || 'Moderator talablariga mos kelmadi',
@@ -109,7 +109,10 @@ export async function POST(
         message: 'Ariza rad etildi',
       });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Ariza yoki hisob holati o‘zgargan. Ro‘yxatni yangilang.' }, { status: 409 });
+    }
     console.error('[AdminApplicationReview Error]:', error);
     return NextResponse.json({ error: 'Arizani ko‘rib chiqishda xatolik' }, { status: 500 });
   }

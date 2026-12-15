@@ -44,7 +44,7 @@ export default function SellerListingsPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex h-10 min-w-52 flex-1 items-center rounded border border-gray-300 bg-white px-3">
+        <div className="field-group flex h-10 min-w-52 flex-1 items-center rounded border border-gray-300 bg-white px-3">
           <Search size={16} className="text-gray-400" />
           <input
             aria-label="O‘z e’lonlaringizni qidirish"

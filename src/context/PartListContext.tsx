@@ -19,6 +19,35 @@ export interface SavedPart {
   carModels?: string[];
 }
 
+export interface SavedPartSource {
+  id: string;
+  title: string;
+  category?: string | null;
+  oemNumber?: string | null;
+  condition: string;
+  origin?: 'ORIGINAL' | 'ANALOG' | null;
+  priceUzs: number;
+  priceUsd: number;
+  images?: string[];
+  carModels?: string[];
+}
+
+/** Converts a listing or map item into a normalized cart item payload. */
+export function toSavedPart(source: SavedPartSource, fallbackModels?: string[]): SavedPart {
+  return {
+    id: source.id,
+    title: source.title,
+    category: source.category,
+    oemNumber: source.oemNumber,
+    condition: source.condition,
+    origin: source.origin,
+    priceUzs: source.priceUzs,
+    priceUsd: source.priceUsd,
+    images: source.images || [],
+    carModels: source.carModels ?? fallbackModels,
+  };
+}
+
 const SavedPartSchema = z.object({
   id: z.string(), title: z.string(), category: z.string().nullable().optional(),
   oemNumber: z.string().nullable().optional(), condition: z.string(),

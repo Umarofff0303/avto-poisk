@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CarFront, Check, Pencil, Search, X } from 'lucide-react';
+import { CarFront, Pencil, Search, X } from 'lucide-react';
 import { useCatalog } from '@/context/CatalogContext';
 import { CarSelector, type SelectedCar } from './CarSelector';
 import { CatalogSearch } from './CatalogSearch';
@@ -10,12 +10,6 @@ export function GarageSearchBar() {
   const { selectedCar, selectCar } = useCatalog();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<SelectedCar | null>(null);
-
-  function save() {
-    if (!draft?.modelId) return;
-    selectCar(draft);
-    setEditing(false);
-  }
 
   return <section aria-label="Avtomobil va detal qidiruvi" className="border-b border-slate-700 bg-[#182230] text-white">
     <div className="catalog-width grid items-start gap-4 py-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-6 lg:py-5">
@@ -36,12 +30,7 @@ export function GarageSearchBar() {
             </div>
           </div>
         </> : <>
-          <CarSelector garage initialCar={draft} onSelectCar={setDraft} action={
-            <button type="button" onClick={save} disabled={!draft?.modelId} title="Tanlash" aria-label="Tanlash"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded border border-slate-500 bg-slate-700 px-2.5 text-xs font-semibold text-white hover:border-slate-300 disabled:cursor-not-allowed disabled:text-slate-300">
-              <Check size={16} aria-hidden="true" /><span className="hidden sm:inline">Tanlash</span>
-            </button>
-          } />
+          <CarSelector garage initialCar={draft} expanded onSelectCar={car => { selectCar(car); setDraft(car); setEditing(false); }} />
           {editing && <button type="button" onClick={() => setEditing(false)} className="mt-2 rounded text-xs text-slate-300 underline underline-offset-2">Bekor qilish</button>}
         </>}
       </div>

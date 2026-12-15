@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           message: 'Mavjud foydalanuvchi muvaffaqiyatli sotuvchiga (SELLER) aylantirildi',
           user: {
-            ...updated,
+            ...updated, passwordHash: undefined,
             telegramId: updated.telegramId ? updated.telegramId.toString() : null,
             walletBalance: Number(updated.walletBalance),
           },
@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       message: 'Yangi sotuvchi shartnoma asosida muvaffaqiyatli yaratildi',
       user: {
-        ...newSeller,
+        ...newSeller, passwordHash: undefined,
         telegramId: newSeller.telegramId ? newSeller.telegramId.toString() : null,
         walletBalance: Number(newSeller.walletBalance),
       },
@@ -303,7 +303,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({
       message: 'Foydalanuvchi muvaffaqiyatli yangilandi',
       user: {
-        ...updated,
+        ...updated, passwordHash: undefined,
         telegramId: updated.telegramId ? updated.telegramId.toString() : null,
         walletBalance: Number(updated.walletBalance),
       },

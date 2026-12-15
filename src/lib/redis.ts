@@ -1,4 +1,5 @@
 import Redis from 'ioredis';
+import { checkMemoryRateLimit } from '@/lib/bot-protection';
 
 let redisInstance: Redis | null = null;
 
@@ -11,6 +12,8 @@ export function getRedisClient(): Redis | null {
       redisInstance = new Redis(redisUrl, {
         lazyConnect: true,
         maxRetriesPerRequest: 1,
+        connectTimeout: 1500,
+        commandTimeout: 1500,
         enableOfflineQueue: false,
       });
 
@@ -26,7 +29,8 @@ export function getRedisClient(): Redis | null {
 }
 
 /**
- * Atomic sliding or fixed-window rate limiter using Redis
+ * Atomic fixed-window rate limiter using Redis with automatic in-memory fallback
+ * so rate limiting stays active even if Redis restarts or times out under burst load.
  */
 export async function checkRateLimit(
   key: string,
@@ -35,25 +39,40 @@ export async function checkRateLimit(
 ): Promise<{ allowed: boolean; remaining: number }> {
   const client = getRedisClient();
   if (!client) {
-    // If Redis is not available, allow by default
-    return { allowed: true, remaining: maxRequests };
+    const fallback = checkMemoryRateLimit(`rlfallback:${key}`, maxRequests, windowSeconds);
+    return { allowed: fallback.allowed, remaining: fallback.remaining };
   }
 
   try {
     if (client.status === 'wait') {
       await client.connect().catch(() => {});
     }
+    if (client.status !== 'ready') {
+      const fallback = checkMemoryRateLimit(`rlfallback:${key}`, maxRequests, windowSeconds);
+      return { allowed: fallback.allowed, remaining: fallback.remaining };
+    }
 
-    const current = await client.incr(key);
-    if (current === 1) {
-      await client.expire(key, windowSeconds);
+    const tx = client.multi();
+    tx.incr(key);
+    tx.ttl(key);
+    const results = await tx.exec();
+    const current = Number(results?.[0]?.[1] ?? 0);
+    const ttl = Number(results?.[1]?.[1] ?? -1);
+
+    if (!Number.isFinite(current) || current <= 0) {
+      const fallback = checkMemoryRateLimit(`rlfallback:${key}`, maxRequests, windowSeconds);
+      return { allowed: fallback.allowed, remaining: fallback.remaining };
+    }
+
+    if (current === 1 || ttl === -1) {
+      await client.expire(key, windowSeconds).catch(() => {});
     }
 
     const allowed = current <= maxRequests;
     const remaining = Math.max(0, maxRequests - current);
-
     return { allowed, remaining };
   } catch {
-    return { allowed: true, remaining: maxRequests };
+    const fallback = checkMemoryRateLimit(`rlfallback:${key}`, maxRequests, windowSeconds);
+    return { allowed: fallback.allowed, remaining: fallback.remaining };
   }
 }

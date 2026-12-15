@@ -9,6 +9,7 @@ import {
 } from '@/lib/geo-map';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { queryCatalogDatabase } from '@/lib/catalog-search-service';
+import { getClientIp } from '@/lib/request-ip';
 
 // ─── Validation schema ───────────────────────────────────────────────────────
 
@@ -22,14 +23,6 @@ const SearchQuerySchema = z.object({
 });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown'
-  );
-}
 
 function resolveSellerCoords(seller: {
   latitude: any;
@@ -65,7 +58,7 @@ function resolveSellerCoords(seller: {
 export async function GET(req: NextRequest) {
   try {
     // ── Rate limiting ────────────────────────────────────────────────────────
-    const ip = getClientIp(req);
+    const ip = getClientIp(req.headers);
     const rlKey = `rl:search:${ip}`;
     const { allowed, remaining } = await checkRateLimit(rlKey, 30, 60);
 

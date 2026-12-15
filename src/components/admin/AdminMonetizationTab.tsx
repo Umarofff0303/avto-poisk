@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Dispatch, FormEvent, ReactNode, SetStateAction } from 'react';
 import { CheckCircle2, Eye, EyeOff, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { AdminSettingsSection, SystemConfigState } from './types';
 
 interface AdminMonetizationTabProps {
@@ -24,6 +25,8 @@ export function AdminMonetizationTab({ config, setConfig, savedConfig, onSaved, 
   const [section, setSection] = useState<AdminSettingsSection>(initialSection);
   const [saving, setSaving] = useState(false);
   const [showCard, setShowCard] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'save' | 'section' | null>(null);
+  const [nextSection, setNextSection] = useState<AdminSettingsSection | null>(null);
   const dirty = JSON.stringify(config) !== JSON.stringify(savedConfig);
 
   useEffect(() => {
@@ -34,8 +37,7 @@ export function AdminMonetizationTab({ config, setConfig, savedConfig, onSaved, 
   }, [dirty]);
 
   const changeSection = (next: AdminSettingsSection) => {
-    if (dirty && next !== section && !window.confirm('Saqlanmagan o‘zgarishlar bor. Bo‘limni almashtirasizmi?')) return;
-    if (dirty && next !== section) setConfig(savedConfig);
+    if (dirty && next !== section) { setNextSection(next); setConfirmAction('section'); return; }
     setSection(next);
     onSectionChange(next);
   };
@@ -43,17 +45,15 @@ export function AdminMonetizationTab({ config, setConfig, savedConfig, onSaved, 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (section === 'GENERAL' || section === 'INTEGRATIONS') return;
-    if (section === 'MONETIZATION' && (!Number.isInteger(config.freeListingLimit) || config.freeListingLimit < 0 || config.fixedFeeAmount < 0 || config.percentageRate < 0 || config.percentageRate > 100)) {
-      toast.error('Tarif qiymatlarini tekshiring. Foiz 0–100 oralig‘ida bo‘lishi kerak.'); return;
-    }
-    if (section === 'RATES' && (!Number.isFinite(config.usdToUzsRate) || config.usdToUzsRate <= 0)) {
-      toast.error('Valyuta kursi noldan katta bo‘lishi kerak.'); return;
-    }
-    if (section === 'PAYMENT' && (!/^\d{16}$/.test(config.adminCardNumber.replace(/\s/g, '')) || !config.adminCardName.trim())) {
-      toast.error('16 xonali karta raqami va karta egasi ismini kiriting.'); return;
-    }
-    if (dirty && !window.confirm('Bu moliyaviy sozlama platformadagi hisob-kitoblarga ta’sir qiladi. O‘zgarishni saqlaysizmi?')) return;
+    if (section === 'MONETIZATION' && (!Number.isInteger(config.freeListingLimit) || config.freeListingLimit < 0 || config.fixedFeeAmount < 0 || config.percentageRate < 0 || config.percentageRate > 100)) { toast.error('Tarif qiymatlarini tekshiring. Foiz 0–100 oralig‘ida bo‘lishi kerak.'); return; }
+    if (section === 'RATES' && (!Number.isFinite(config.usdToUzsRate) || config.usdToUzsRate <= 0)) { toast.error('Valyuta kursi noldan katta bo‘lishi kerak.'); return; }
+    if (section === 'PAYMENT' && (!/^\d{16}$/.test(config.adminCardNumber.replace(/\s/g, '')) || !config.adminCardName.trim())) { toast.error('16 xonali karta raqami va karta egasi ismini kiriting.'); return; }
+    if (dirty) { setConfirmAction('save'); return; }
+    await persist();
+  };
 
+  const persist = async () => {
+    if (section === 'GENERAL' || section === 'INTEGRATIONS') return;
     const fields: Record<Exclude<AdminSettingsSection, 'GENERAL' | 'INTEGRATIONS'>, Partial<SystemConfigState>> = {
       MONETIZATION: { chargeMode: config.chargeMode, freeListingLimit: config.freeListingLimit, fixedFeeAmount: config.fixedFeeAmount, percentageRate: config.percentageRate },
       RATES: { usdToUzsRate: config.usdToUzsRate, manualOverride: config.manualOverride },
@@ -69,7 +69,7 @@ export function AdminMonetizationTab({ config, setConfig, savedConfig, onSaved, 
       toast.success('Sozlamalar saqlandi.');
     } catch (failure) {
       toast.error(failure instanceof Error ? failure.message : 'Saqlashda xatolik yuz berdi.');
-    } finally { setSaving(false); }
+    } finally { setSaving(false); setConfirmAction(null); }
   };
 
   const inputClass = 'mt-1.5 min-h-10 w-full max-w-xl rounded-md border border-[var(--border)] bg-white px-3 text-sm text-[var(--foreground)] focus:border-[var(--accent)]';
@@ -114,6 +114,11 @@ export function AdminMonetizationTab({ config, setConfig, savedConfig, onSaved, 
           {!dirty && <p aria-live="polite" className="flex items-center gap-2 text-sm text-[var(--success)]"><CheckCircle2 aria-hidden="true" className="size-4" />Sozlamalar saqlangan.</p>}
         </form>
       )}
+      <ConfirmDialog open={Boolean(confirmAction)} title={confirmAction === 'save' ? 'Sozlamani saqlaysizmi?' : 'Boshqa bo‘limga o‘tasizmi?'} description={confirmAction === 'save' ? 'Yangi tarif yoki to‘lov qiymatlari platforma hisob-kitoblariga ta’sir qiladi.' : 'Saqlanmagan qiymatlar bekor qilinadi.'} confirmLabel={confirmAction === 'save' ? 'Saqlash' : 'Bekor qilib o‘tish'} tone={confirmAction === 'save' ? 'primary' : 'danger'} busy={saving} onCancel={() => { setConfirmAction(null); setNextSection(null); }} onConfirm={async () => {
+        if (confirmAction === 'save') { await persist(); return; }
+        if (nextSection) { setConfig(savedConfig); setSection(nextSection); onSectionChange(nextSection); }
+        setNextSection(null); setConfirmAction(null);
+      }} />
     </section>
   );
 }

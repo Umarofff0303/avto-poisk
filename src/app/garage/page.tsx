@@ -33,7 +33,7 @@ export default function GaragePage() {
 
     <section aria-labelledby="vehicle-search-title" className="rounded border border-[#E2E5EA] bg-white p-4 sm:p-5">
       <h2 id="vehicle-search-title" className="mb-3 text-sm font-semibold text-[#182230]">Avtomobil tanlash</h2>
-      <CarSelector garage layout="sidebar" initialCar={selectedCar} onSelectCar={selectCar} />
+      <CarSelector initialCar={selectedCar} onSelectCar={selectCar} />
       {selectedCar?.modelId && <p className="mt-3 border-t border-[#E2E5EA] pt-3 text-sm text-[#667085]">Tanlandi: <strong className="font-medium text-[#182230]">{selectedCar.brandName} {selectedCar.modelName}{selectedCar.year ? ` · ${selectedCar.year}` : ''}</strong></p>}
       {garageEntries.length > 0 && <ul aria-label="Mening avtomobillarim" className="mt-4 divide-y divide-[#E4E7EC] rounded-md border border-[#E4E7EC]">
         {garageEntries.map(vehicle => <li key={vehicle.id} className="flex items-center justify-between gap-3 p-3">

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { vehiclePhoto } from '@/lib/vehicle-photo';
 import { prisma } from '@/lib/prisma';
+import { getOrSetShortMemoryCache } from '@/lib/load-guard';
 
 const ImageQuery = z.object({
   modelId: z.string().min(1).max(100),
@@ -11,22 +13,44 @@ const ImageQuery = z.object({
 export async function GET(req: NextRequest) {
   const parsed = ImageQuery.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   if (!parsed.success) return NextResponse.json({ image: null }, { status: 400 });
+
+  const { modelId, year, bodyStyle } = parsed.data;
+  const cacheKey = `vehicle-img:${modelId}:${year ?? ''}:${bodyStyle ?? ''}`;
+
   try {
-    const images = await prisma.vehicleImage.findMany({
-      where: {
-        carModelId: parsed.data.modelId,
-        isVerified: true,
-        ...(parsed.data.year ? { AND: [
-          { OR: [{ yearFrom: null }, { yearFrom: { lte: parsed.data.year } }] },
-          { OR: [{ yearTo: null }, { yearTo: { gte: parsed.data.year } }] },
-        ] } : {}),
-        ...(parsed.data.bodyStyle ? { bodyStyle: parsed.data.bodyStyle } : {}),
-      },
-      select: { imageUrl: true, yearFrom: true, yearTo: true, bodyStyle: true, usageBasis: true },
-      orderBy: { verifiedAt: 'desc' }, take: 1,
+    const image = await getOrSetShortMemoryCache(cacheKey, 60_000, async () => {
+      const images = await prisma.vehicleImage.findMany({
+        where: {
+          carModelId: modelId,
+          isVerified: true,
+          ...(year
+            ? {
+                AND: [
+                  { OR: [{ yearFrom: null }, { yearFrom: { lte: year } }] },
+                  { OR: [{ yearTo: null }, { yearTo: { gte: year } }] },
+                ],
+              }
+            : {}),
+          ...(bodyStyle ? { bodyStyle } : {}),
+        },
+        select: { imageUrl: true, yearFrom: true, yearTo: true, bodyStyle: true, usageBasis: true },
+        orderBy: { verifiedAt: 'desc' },
+        take: 1,
+      });
+
+      if (images[0] || bodyStyle) return images[0] || null;
+      const model = await prisma.carModel.findUnique({
+        where: { id: modelId },
+        select: { name: true, brand: { select: { name: true } } },
+      });
+      return model ? await vehiclePhoto(model.brand.name, model.name, year) : null;
     });
-    return NextResponse.json({ image: images[0] || null }, { headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' } });
+
+    return NextResponse.json(
+      { image },
+      { headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600' } }
+    );
   } catch {
-    return NextResponse.json({ image: null }, { status: 503 });
+    return NextResponse.json({ image: null }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

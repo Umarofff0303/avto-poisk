@@ -32,6 +32,16 @@ function conditionLabel(condition: string, origin?: string | null) {
   return [quality, source].filter(Boolean).join(' · ') || 'Holati ko‘rsatilmagan';
 }
 
+function formatCartTotal(
+  totals: ReturnType<typeof calculatePartsListTotals>,
+  currency: 'UZS' | 'USD'
+) {
+  if (currency === 'UZS') {
+    return totals.pricedUzsCount > 0 ? `${formatSpaceGroupedNumber(totals.totalUzs)} so'm` : 'Kelishiladi';
+  }
+  return totals.pricedUsdCount > 0 ? `$${totals.totalUsd.toFixed(2)}` : 'Kelishiladi';
+}
+
 const sharedPartSchema = z.object({
   id: z.string(), title: z.string(), category: z.string().nullish(), oemNumber: z.string().nullish(),
   condition: z.string().default('NEW'), priceUzs: z.coerce.number().default(0), priceUsd: z.coerce.number().default(0),
@@ -96,8 +106,8 @@ function PartsListContent() {
     }
     toast.success(
       added > 0
-        ? `${added} ta detal saqlandi`
-        : 'Bu detallar allaqachon saqlangan'
+        ? `${added} ta detal savatga qo‘shildi`
+        : 'Bu detallar allaqachon savatchada'
     );
   };
 
@@ -112,7 +122,7 @@ function PartsListContent() {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-      title: 'AvtoPoisk — Saqlangan detallar',
+      title: 'AvtoPoisk — Savatcha',
           text: shareText,
           url: shareUrl,
         });
@@ -161,13 +171,7 @@ function PartsListContent() {
     [displayedItems, selectedCar?.modelId, selectedCar?.year]
   );
 
-  const totalText = currency === 'UZS'
-    ? totals.pricedUzsCount > 0
-      ? `${formatSpaceGroupedNumber(totals.totalUzs)} so'm`
-      : 'Kelishiladi'
-    : totals.pricedUsdCount > 0
-    ? `$${totals.totalUsd.toFixed(2)}`
-    : 'Kelishiladi';
+  const totalText = formatCartTotal(totals, currency);
 
   const negotiableCount = currency === 'UZS' ? totals.negotiableUzsCount : totals.negotiableUsdCount;
   const pricedCount = currency === 'UZS' ? totals.pricedUzsCount : totals.pricedUsdCount;
@@ -186,13 +190,13 @@ function PartsListContent() {
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">
-                {viewingSharedLink ? 'Ulashilgan ro‘yxat' : 'AvtoPoisk'}
+                {viewingSharedLink ? 'Ulashilgan savatcha' : 'AvtoPoisk'}
               </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Saqlanganlar</h1>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Savatcha</h1>
               <p className="mt-1 text-sm text-slate-600">
                 {viewingSharedLink
-                  ? 'Ulashilgan detallarni ko‘ring yoki o‘zingizga saqlang.'
-                  : 'Saqlangan ehtiyot qismlaringiz.'}
+                  ? 'Ulashilgan savatchadagi detallarni ko‘ring yoki o‘z savatchangizga qo‘shing.'
+                  : 'Savatga qo‘shilgan ehtiyot qismlar va umumiy narx.'}
               </p>
             </div>
           </div>
@@ -204,7 +208,7 @@ function PartsListContent() {
                 onClick={handleSaveSharedToMine}
                 className="inline-flex h-9 items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent)] px-3 text-xs font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
               >
-                <Plus size={14} aria-hidden="true" />Saqlanganlarga qo‘shish
+                <Plus size={14} aria-hidden="true" />Savatga qo‘shish
               </button>
             )}
             {!viewingSharedLink && items.length > 0 && (
@@ -213,7 +217,7 @@ function PartsListContent() {
                 onClick={clear}
                 className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
               >
-                <Trash2 size={14} aria-hidden="true" />Ro‘yxatni tozalash
+                <Trash2 size={14} aria-hidden="true" />Savatchani tozalash
               </button>
             )}
           </div>
@@ -221,7 +225,7 @@ function PartsListContent() {
 
         {!isBusy && displayedItems.length > 0 && (
           <section
-            aria-label="Ro‘yxat umumiy summasi va ulashish"
+            aria-label="Savatcha umumiy summasi va ulashish"
             className="mb-5 flex flex-col justify-between gap-4 rounded-md border border-[#E2E5EA] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
           >
             <div>
@@ -272,16 +276,18 @@ function PartsListContent() {
 
         {isBusy ? (
           <div className="rounded-md border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Ro‘yxat yuklanmoqda…
+            Savatcha yuklanmoqda…
           </div>
         ) : displayedItems.length === 0 ? (
           <section className="rounded-md border border-slate-200 bg-white px-5 py-12 text-center">
-            <PartListIcon kind="list" size={40} />
-            <h2 className="mt-3 text-base font-bold">Saqlanganlar bo‘sh</h2>
+            <div className="mx-auto grid size-14 place-items-center rounded-full bg-[#F5F6F8] text-[#164E63]">
+              <PartListIcon kind="list" size={28} />
+            </div>
+            <h2 className="mt-3 text-base font-bold">Savatchangiz bo‘sh</h2>
             <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
               {viewingSharedLink
-                ? 'Ulashilgan ro‘yxatdagi e’lonlar topilmadi yoki sotuvdan olib tashlangan.'
-                : 'Katalogda kerakli detalni saqlang.'}
+                ? 'Ulashilgan savatchadagi e’lonlar topilmadi yoki sotuvdan olib tashlangan.'
+                : 'Katalogdan kerakli detallarni savatga qo‘shing.'}
             </p>
             <Link
               href="/catalog"
@@ -303,7 +309,7 @@ function PartsListContent() {
                   {part.oemNumber && <p className="mt-1 truncate font-mono text-[11px] font-medium text-[#667085]">OEM: {part.oemNumber}</p>}
                   {part.carModels?.length ? <p className="mt-1 truncate text-[11px] text-[#667085]">Mos: {part.carModels.slice(0, 2).join(', ')}</p> : null}
                   <PriceDisplay priceUzs={part.priceUzs} priceUsd={part.priceUsd} showSecondary monospace={false} className="mt-2 text-base font-bold text-[#182230]" secondaryClassName="ml-1 text-[10px] text-[#667085]" />
-                  {!viewingSharedLink && <button type="button" onClick={() => remove(part.id)} aria-label={`${part.title} saqlanganlardan olib tashlash`} className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded border border-[#E4E7EC] text-xs font-medium text-[#586573] hover:bg-[#F7F8FA]"><Trash2 size={14} />Olib tashlash</button>}
+                  {!viewingSharedLink && <button type="button" onClick={() => remove(part.id)} aria-label={`${part.title} savatdan olib tashlash`} className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded border border-[#E4E7EC] text-xs font-medium text-[#586573] hover:bg-[#F7F8FA]"><Trash2 size={14} />Olib tashlash</button>}
                 </div>
               </article>
             ))}
@@ -319,7 +325,7 @@ export default function PartsListPage() {
     <Suspense
       fallback={
         <main className="min-h-[calc(100dvh-60px)] bg-[#F5F6F8] px-4 py-8 text-center text-sm text-slate-500">
-          Saqlanganlar yuklanmoqda…
+          Savatcha yuklanmoqda…
         </main>
       }
     >

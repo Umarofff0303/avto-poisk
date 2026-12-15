@@ -68,16 +68,25 @@ interface RateLimitBucket {
   resetTime: number;
 }
 
+const MAX_MEMORY_BUCKETS = 25_000;
 const memoryRateLimitStore = new Map<string, RateLimitBucket>();
 
-// Cleanup stale entries every 5 minutes to avoid memory leaks
-setInterval(() => {
-  const now = Date.now();
+function pruneMemoryBuckets(now: number) {
   for (const [key, bucket] of memoryRateLimitStore.entries()) {
     if (now > bucket.resetTime) {
       memoryRateLimitStore.delete(key);
     }
   }
+  while (memoryRateLimitStore.size >= MAX_MEMORY_BUCKETS) {
+    const oldestKey = memoryRateLimitStore.keys().next().value;
+    if (!oldestKey) break;
+    memoryRateLimitStore.delete(oldestKey);
+  }
+}
+
+// Cleanup stale entries every 5 minutes to avoid memory leaks
+setInterval(() => {
+  pruneMemoryBuckets(Date.now());
 }, 5 * 60 * 1000).unref?.();
 
 /**
@@ -93,6 +102,9 @@ export function checkMemoryRateLimit(
   const bucket = memoryRateLimitStore.get(key);
 
   if (!bucket || now > bucket.resetTime) {
+    if (!bucket && memoryRateLimitStore.size >= MAX_MEMORY_BUCKETS) {
+      pruneMemoryBuckets(now);
+    }
     memoryRateLimitStore.set(key, { count: 1, resetTime: now + windowMs });
     return { allowed: true, remaining: maxRequests - 1, resetInSeconds: windowSeconds };
   }

@@ -8,6 +8,7 @@ import { buildCatalogDatabaseWhere, queryCatalogDatabase } from '@/lib/catalog-s
 import { getRedisClient } from '@/lib/redis';
 import { getCatalogCategoryAliases } from '@/lib/catalog';
 import { listingInclude, serializeListing } from '@/lib/listing-data';
+import { getOrSetShortMemoryCache, withTimeout } from '@/lib/load-guard';
 
 const QuerySchema = z.object({
   q: z.string().trim().max(200).default(''),
@@ -73,19 +74,21 @@ export async function GET(req: NextRequest) {
     ...(minPrice !== undefined || maxPrice !== undefined ? { [priceField]: { gte: minPrice, lte: maxPrice } } : {}),
     ...(aliases.length ? { AND: [{ OR: aliases.map(category => ({ category: { contains: category, mode: 'insensitive' as const } })) }] } : {}),
   };
-  const respond = (hits: ReturnType<typeof serializeListing>[], total: number, source: string) => {
-    if (userCoords && (sort === 'nearest' || !req.nextUrl.searchParams.has('sort'))) {
-      hits.sort((a, b) => {
-        const distA = a.distanceKm ?? 999999;
-        const distB = b.distanceKm ?? 999999;
-        return distA - distB;
-      });
-    }
-    return NextResponse.json(input.autocomplete === 'true'
-      ? { suggestions: hits.map(hit => ({ id: hit.id, title: hit.title, oemNumber: hit.oemNumber, priceUzs: hit.priceUzs, priceUsd: hit.priceUsd, carModels: hit.carModels })), source }
-      : { hits, total, source });
-  };
-  try {
+  const cacheKey = `search:${req.nextUrl.searchParams.toString()}`;
+  const buildSearchPayload = async () => {
+    const applyDistanceSort = (hits: ReturnType<typeof serializeListing>[]) => {
+      if (userCoords && (sort === 'nearest' || !req.nextUrl.searchParams.has('sort'))) {
+        hits.sort((a, b) => (a.distanceKm ?? 999999) - (b.distanceKm ?? 999999));
+      }
+      return hits;
+    };
+    const shapePayload = (hits: ReturnType<typeof serializeListing>[], total: number, source: string) => {
+      const sorted = applyDistanceSort([...hits]);
+      return input.autocomplete === 'true'
+        ? { suggestions: sorted.map(hit => ({ id: hit.id, title: hit.title, oemNumber: hit.oemNumber, priceUzs: hit.priceUzs, priceUsd: hit.priceUsd, carModels: hit.carModels })), source }
+        : { hits: sorted, total, source };
+    };
+
     // Default catalog reads directly from the DB. Keyword search retains Meilisearch's synonyms.
     // New delivery/year filters use Prisma until every deployment has reindexed those attributes.
     if (q && input.delivery !== 'true' && !year && !input.origin && input.fitOnly !== 'true' && await isMeiliSearchHealthy()) {
@@ -97,16 +100,20 @@ export async function GET(req: NextRequest) {
       if (maxPrice !== undefined) filters.push(`${priceField} <= ${maxPrice}`);
       if (aliases.length) filters.push(`(${aliases.map(category => `category = ${JSON.stringify(category)}`).join(' OR ')})`);
       try {
-        const result = await meiliClient.index(LISTINGS_INDEX_NAME).search<ListingSearchDoc>(query, {
-          filter: filters.join(' AND '), limit, offset,
-          sort: [sort === 'newest' ? 'createdAt:desc' : `${priceField}:${sort === 'price_asc' ? 'asc' : 'desc'}`],
-        });
+        const result = await withTimeout(
+          meiliClient.index(LISTINGS_INDEX_NAME).search<ListingSearchDoc>(query, {
+            filter: filters.join(' AND '), limit, offset,
+            sort: [sort === 'newest' ? 'createdAt:desc' : `${priceField}:${sort === 'price_asc' ? 'asc' : 'desc'}`],
+          }),
+          1500,
+          'Meilisearch search'
+        );
         // Hydrate seller location, delivery and current stock/price from the authoritative record.
         const authoritativeWhere = buildCatalogDatabaseWhere(q, where);
         const records = await prisma.listing.findMany({ where: { ...authoritativeWhere, id: { in: result.hits.map(hit => hit.id) } }, include: listingInclude });
         const byId = new Map(records.map(item => [item.id, serializeListing(item, userCoords, modelId)]));
         const hits = result.hits.flatMap(hit => { const current = byId.get(hit.id); return current ? [current] : []; });
-        if (hits.length) return respond(hits, Math.max(hits.length, (result.estimatedTotalHits ?? hits.length) - (result.hits.length - hits.length)), 'meilisearch');
+        if (hits.length) return shapePayload(hits, Math.max(hits.length, (result.estimatedTotalHits ?? hits.length) - (result.hits.length - hits.length)), 'meilisearch');
         // Empty or stale indexes must not hide real listings: continue with DB search.
       } catch { /* Any index setting or service failure falls back to Prisma. */ }
     }
@@ -122,7 +129,11 @@ export async function GET(req: NextRequest) {
       const redis = getRedisClient();
       if (redis) { void redis.lpush('avtopoisk:unmatched_queries', JSON.stringify({ q, time: Date.now() })).catch(() => {}); void redis.ltrim('avtopoisk:unmatched_queries', 0, 999).catch(() => {}); }
     }
-    return respond(items.map(item => serializeListing(item, userCoords, modelId)), total, 'database_fallback');
+    return shapePayload(items.map(item => serializeListing(item, userCoords, modelId)), total, 'database_fallback');
+  };
+  try {
+    const payload = await getOrSetShortMemoryCache(cacheKey, 3000, buildSearchPayload);
+    return NextResponse.json(payload);
   } catch (error) {
     console.error('[Search API]', error);
     return NextResponse.json({ error: 'SEARCH_UNAVAILABLE', message: 'E’lonlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 500 });

@@ -38,6 +38,7 @@ import { coordinateSourceLabel, type CoordinateSource } from '@/lib/coordinate-s
 import { resolveStoreYandexUrl } from '@/lib/geo-map';
 import { getOriginalUploadUrl, requiresUnoptimizedImage } from '@/lib/image-variants';
 import { PartListButton } from '@/components/listings/PartListButton';
+import { toSavedPart } from '@/context/PartListContext';
 import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { sellerTelegramLink } from '@/lib/catalog';
 import { useCurrency } from '@/context/CurrencyContext';
@@ -634,18 +635,10 @@ export default function ListingDetailView({ listingId }: { listingId: string }) 
               </div>
               <PartListButton
                 className="mt-2 w-full py-2.5 text-xs"
-                part={{
-                  id: listing.id,
-                  title: listing.title,
-                  category: listing.category,
-                  oemNumber: listing.oemNumber,
-                  condition: listing.condition,
-                  origin: listing.origin,
-                  priceUzs: listing.priceUzs,
-                  priceUsd: listing.priceUsd,
-                  images: listing.images || [],
-                  carModels: listing.compatibleModels?.map((model) => `${model.brandName} ${model.name}`),
-                }}
+                part={toSavedPart(
+                  listing,
+                  listing.compatibleModels?.map((model) => `${model.brandName} ${model.name}`)
+                )}
               />
             </div>
 

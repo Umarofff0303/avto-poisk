@@ -516,7 +516,7 @@ export default function LivePartRequestPage({
                       type="button"
                       onClick={() => setConfirmOfferId(offer.id)}
                       disabled={acceptingOfferId === offer.id}
-                      className="flex w-full items-center justify-center space-x-1.5 rounded bg-emerald-600 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                      className="flex w-full items-center justify-center space-x-1.5 rounded bg-emerald-600 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       <span>{acceptingOfferId === offer.id ? 'Qabul qilinmoqda...' : 'Ushbu taklifni tanlash'}</span>

@@ -156,7 +156,7 @@ export function AiChatWidget({ keyboardOpen = false, hideLauncher = false }: { k
         <div
           role="dialog"
           aria-label="AvtoPoisk AI maslahatchi"
-          className={`fixed z-50 flex flex-col overflow-hidden border border-[var(--border)] bg-white shadow-lg ${
+          className={`fixed z-50 flex flex-col overflow-hidden border border-[var(--border)] bg-white ${
             isMinimized
               ? `${floatingBottomClass} h-14 w-80 rounded-md`
               : 'bottom-0 right-0 h-[min(85dvh,calc(var(--vvh,100dvh)-8px))] max-h-[calc(var(--vvh,100dvh)-8px)] w-full rounded-t-md md:bottom-6 md:right-6 md:h-[min(620px,calc(var(--vvh,100dvh)-48px))] md:w-[440px] md:rounded-md'
@@ -285,7 +285,7 @@ export function AiChatWidget({ keyboardOpen = false, hideLauncher = false }: { k
 
               {/* Input Bar */}
               <div className="border-t border-[var(--border)] bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-                <div className="relative flex items-center rounded-md border border-[var(--border)] bg-[#F5F6F8] p-1.5 focus-within:border-[var(--accent)] focus-within:bg-white">
+                <div className="field-group relative flex items-center rounded-lg border border-[var(--border)] bg-[#F5F6F8] p-1.5 focus-within:bg-white">
                   <textarea
                     ref={textareaRef}
                     rows={1}

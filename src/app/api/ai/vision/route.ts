@@ -2,45 +2,64 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/redis';
 import { validateImageMagicBytes } from '@/lib/file-security';
-import sharp from 'sharp';
+import { getClientIp } from '@/lib/request-ip';
+import { normalizeVisionImage, uploadAdmissionLimiter } from '@/lib/image-processing';
+import {
+  checkContentLengthLimit,
+  createConcurrencyLimiter,
+  QueueSaturatedError,
+  serviceBusyResponse,
+  TimeoutError,
+  withTimeout,
+} from '@/lib/load-guard';
 
 export const runtime = 'nodejs';
+
+const MAX_VISION_BYTES = 8 * 1024 * 1024;
+const aiVisionLimiter = createConcurrencyLimiter('AI Vision', 6, 18, 8000);
 
 export async function POST(req: NextRequest) {
   try {
     // 1. Rate limiting: 15 visual inspections per 5 minutes per IP
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const clientIp = getClientIp(req.headers);
     const rateCheck = await checkRateLimit(`ratelimit:ai_vision:${clientIp}`, 15, 300);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { error: 'Rasm orqali qidiruv limiti oshdi. Iltimos, 5 daqiqa kuting.' },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': '60' } }
       );
     }
 
-    const formData = await req.formData();
-    const file = formData.get('image') as File | null;
+    const tooLarge = checkContentLengthLimit(req, MAX_VISION_BYTES + 128 * 1024, 'Rasm hajmi 8 MB dan oshmasin.');
+    if (tooLarge) return tooLarge;
 
-    if (!file) {
-      return NextResponse.json({ error: 'Rasm fayli yuklanmadi' }, { status: 400 });
-    }
+    const { buffer, normalizedImage } = await uploadAdmissionLimiter.run(async () => {
+      const formData = await req.formData();
+      const file = formData.get('image') as File | null;
 
-    if (file.size > 8 * 1024 * 1024) {
-      return NextResponse.json({ error: 'Rasm hajmi 8 MB dan oshmasin.' }, { status: 413 });
-    }
+      if (!file) {
+        throw { status: 400, message: 'Rasm fayli yuklanmadi' };
+      }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+      if (file.size > MAX_VISION_BYTES) {
+        throw { status: 413, message: 'Rasm hajmi 8 MB dan oshmasin.' };
+      }
 
-    // 2. Validate magic bytes (antivirus check)
-    const magicCheck = validateImageMagicBytes(buffer);
-    if (!magicCheck.valid || !['jpeg', 'png', 'webp'].includes(magicCheck.detectedType || '')) {
-      return NextResponse.json(
-        { error: magicCheck.error || 'Noto‘g‘ri rasm formati' },
-        { status: 400 }
-      );
-    }
+      const raw = Buffer.from(await file.arrayBuffer());
+      const magicCheck = validateImageMagicBytes(raw);
+      if (!magicCheck.valid || !['jpeg', 'png', 'webp'].includes(magicCheck.detectedType || '')) {
+        throw { status: 400, message: magicCheck.error || 'Noto‘g‘ri rasm formati' };
+      }
+
+      try {
+        const normalized = await normalizeVisionImage(raw);
+        return { buffer: raw, normalizedImage: normalized };
+      } catch (err) {
+        if (err instanceof QueueSaturatedError) throw err;
+        throw { status: 400, message: 'Rasmni o‘qib bo‘lmadi. Boshqa fayl tanlang.' };
+      }
+    });
+    void buffer;
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -91,28 +110,25 @@ Qat'iy faqat quyidagi JSON formatida javob ber:
   "description": string
 }`;
 
-    let normalizedImage: Buffer;
-    try {
-      normalizedImage = await sharp(buffer, { limitInputPixels: 20_000_000 })
-        .rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 82 }).toBuffer();
-    } catch {
-      return NextResponse.json({ error: 'Rasmni o‘qib bo‘lmadi. Boshqa fayl tanlang.' }, { status: 400 });
-    }
-
     // Re-encoding strips EXIF and location metadata before sending the image to the model.
     const base64Data = normalizedImage.toString('base64');
     const mimeType = 'image/webp';
 
-    const result = await model.generateContent([
-      prompt,
-      {
-        inlineData: {
-          data: base64Data,
-          mimeType,
-        },
-      },
-    ]);
+    const result = await aiVisionLimiter.run(() =>
+      withTimeout(
+        model.generateContent([
+          prompt,
+          {
+            inlineData: {
+              data: base64Data,
+              mimeType,
+            },
+          },
+        ]),
+        15_000,
+        'Gemini Vision'
+      )
+    );
 
     const rawText = result.response.text();
     let parsedAnalysis: any;
@@ -160,6 +176,15 @@ Qat'iy faqat quyidagi JSON formatida javob ber:
       matchedListings,
     });
   } catch (error: any) {
+    if (error instanceof QueueSaturatedError) {
+      return serviceBusyResponse(error);
+    }
+    if (error instanceof TimeoutError) {
+      return NextResponse.json({ error: 'AI javobi kechikdi. Qayta urinib ko‘ring.' }, { status: 504 });
+    }
+    if (error && typeof error.status === 'number' && typeof error.message === 'string' && !(error instanceof Error)) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('[AI Vision Error]:', error);
     return NextResponse.json(
       { error: 'Rasm tahlilida xatolik yuz berdi: ' + (error.message || 'Noma‘lum xato') },

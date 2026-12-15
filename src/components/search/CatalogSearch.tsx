@@ -168,9 +168,9 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onSubmit={event => { event.preventDefault(); submit(searchTerm); }}>
     <div className="flex items-stretch gap-2">
-      <div className="flex h-11 min-w-0 flex-1 items-center rounded border border-[#E2E5EA] bg-white text-slate-900 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20">
-        {oem ? <span className="ml-2 flex items-center gap-1 rounded bg-slate-100 px-1.5 py-1 font-mono text-[10px] font-bold text-slate-600"><ScanBarcode size={13} aria-hidden="true" />OEM</span>
-          : <Search size={18} className="ml-3 shrink-0 text-slate-500" aria-hidden="true" />}
+      <div className="field-group flex h-11 min-w-0 flex-1 items-center rounded-lg border border-[#E2E5EA] bg-white text-slate-900">
+        {oem ? <span className="ml-2 hidden items-center gap-1 rounded lg:flex bg-slate-100 px-1.5 py-1 font-mono text-[10px] font-bold text-slate-600"><ScanBarcode size={13} aria-hidden="true" />OEM</span>
+          : <Search size={18} className="ml-3 hidden shrink-0 text-slate-500 sm:block" aria-hidden="true" />}
         <input ref={input} aria-label="OEM yoki detal nomi" role="combobox" aria-autocomplete="list"
           aria-controls={showOptions ? `${id}-options` : undefined} aria-expanded={showOptions}
           aria-activedescendant={showOptions && highlighted >= 0 ? `${id}-option-${highlighted}` : undefined}
@@ -198,20 +198,20 @@ export function CatalogSearch({ className = '' }: { className?: string }) {
             }
           }}
           placeholder="OEM kodi yoki detal nomi"
-          className={`h-full min-w-0 flex-1 rounded border-0 bg-transparent px-2 text-sm placeholder:text-slate-500 focus-visible:!outline-none ${oem ? 'font-mono tabular-nums' : ''}`} />
-        {query && <button type="button" aria-label="Qidiruvni tozalash" className="grid size-11 shrink-0 place-items-center rounded text-slate-600 hover:text-slate-900"
+          className={`h-full min-w-0 flex-1 rounded border-0 bg-transparent px-2 text-sm placeholder:text-slate-500 ${oem ? 'font-mono tabular-nums' : ''}`} />
+        {query && <button type="button" aria-label="Qidiruvni tozalash" className="grid h-full w-11 shrink-0 place-items-center rounded text-slate-600 hover:text-slate-900"
           onClick={() => { setQuery(''); setOpen(false); input.current?.focus(); }}><X size={15} /></button>}
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
           onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; choosePhoto(file); }} />
         <button type="button" aria-label="Rasm orqali qidirish" title="Rasm orqali qidirish" disabled={busy}
-          onClick={() => fileInput.current?.click()} className="inline-flex size-11 shrink-0 items-center justify-center rounded border-l border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-60">
+          onClick={() => fileInput.current?.click()} className="inline-flex h-full w-11 shrink-0 items-center justify-center rounded-r-lg border-l border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-60">
           {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Camera size={18} />}
         </button>
       </div>
       <button type="submit" className="inline-flex h-11 shrink-0 items-center justify-center rounded border border-[var(--accent)] bg-[var(--accent)] px-3 text-sm font-bold text-white hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] sm:px-5">Qidirish</button>
     </div>
     {showOptions && <ul role="listbox" id={`${id}-options`} aria-label="Qidiruv tavsiyalari"
-      className="absolute inset-x-0 top-full z-50 mt-1 rounded border border-[#D1D1D6] bg-white p-1 text-slate-900">
+      className="absolute inset-x-0 top-full z-50 mt-1 rounded-xl border border-[#D1D1D6] bg-white p-1 text-slate-900">
       {suggestions.map((item, index) => <li role="option" aria-selected={index === highlighted} key={item.id} id={`${id}-option-${index}`}
         onMouseDown={event => event.preventDefault()} onMouseMove={() => setHighlighted(index)} onClick={() => choose(item)}
         className={`flex cursor-pointer items-center justify-between gap-3 rounded px-3 py-2 text-sm ${index === highlighted ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>

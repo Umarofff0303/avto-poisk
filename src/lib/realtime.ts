@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import type { NextRequest } from 'next/server';
 
 export type RealtimeEventType =
   | 'PART_REQUEST_CREATED'
@@ -25,8 +26,10 @@ const localEmitter: EventEmitter = global.__realtimeEmitter || new EventEmitter(
 if (process.env.NODE_ENV !== 'production') {
   global.__realtimeEmitter = localEmitter;
 }
-localEmitter.setMaxListeners(200);
+const MAX_SSE_CONNECTIONS = 1000;
+localEmitter.setMaxListeners(MAX_SSE_CONNECTIONS + 50);
 
+let activeSseConnections = 0;
 let redisPublisher: any = null;
 let redisSubscriber: any = null;
 
@@ -39,18 +42,21 @@ async function initRedis() {
       redisPublisher = new Redis(process.env.REDIS_URL, {
         lazyConnect: true,
         maxRetriesPerRequest: 1,
+        connectTimeout: 1500,
+        commandTimeout: 1500,
         enableOfflineQueue: false,
       });
       redisSubscriber = new Redis(process.env.REDIS_URL, {
         lazyConnect: true,
         maxRetriesPerRequest: 1,
+        connectTimeout: 1500,
         enableOfflineQueue: false,
       });
 
-      redisPublisher.on('error', (err: any) => {
+      redisPublisher.on('error', () => {
         // Silently capture error in dev/build
       });
-      redisSubscriber.on('error', (err: any) => {
+      redisSubscriber.on('error', () => {
         // Silently capture error in dev/build
       });
 
@@ -68,9 +74,8 @@ async function initRedis() {
             }
           }
         });
-        console.log('[Realtime] Redis Pub/Sub connected successfully');
       }
-    } catch (err) {
+    } catch {
       redisPublisher = null;
       redisSubscriber = null;
     }
@@ -97,7 +102,6 @@ export async function publishRealtimeEvent(event: Omit<RealtimeEvent, 'timestamp
     }
   }
 
-  // Local fallback
   localEmitter.emit('realtime_event', fullEvent);
 }
 
@@ -111,3 +115,107 @@ export function subscribeToRealtimeEvents(listener: (event: RealtimeEvent) => vo
   };
 }
 
+export function getRealtimeStats() {
+  return {
+    activeSseConnections,
+    listenerCount: localEmitter.listenerCount('realtime_event'),
+    maxSseConnections: MAX_SSE_CONNECTIONS,
+  };
+}
+
+/**
+ * Creates a bounded, leak-free SSE Response whose listener and heartbeat interval
+ * are cleaned up idempotently on request abort, stream cancel, or enqueue error.
+ */
+export function createManagedSseResponse(
+  req: NextRequest,
+  options: {
+    initialPayload: Record<string, unknown>;
+    heartbeatMs?: number;
+    onEvent: (event: RealtimeEvent) => { type: string; payload: unknown } | null;
+  }
+): Response {
+  if (activeSseConnections >= MAX_SSE_CONNECTIONS) {
+    return new Response(
+      JSON.stringify({ error: 'REALTIME_BUSY', message: 'Jonli ulanishlar soni chegaraga yetdi. Qayta urinib ko‘ring.' }),
+      {
+        status: 503,
+        headers: {
+          'Content-Type': 'application/json',
+          'Retry-After': '5',
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
+  }
+
+  const encoder = new TextEncoder();
+  const heartbeatMs = options.heartbeatMs ?? 20_000;
+  let cleanup = () => {};
+
+  const stream = new ReadableStream({
+    start(controller) {
+      activeSseConnections += 1;
+      let cleanedUp = false;
+      let pingInterval: ReturnType<typeof setInterval> | undefined;
+      let unsubscribe = () => {};
+
+      const safeClose = () => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        activeSseConnections = Math.max(0, activeSseConnections - 1);
+        if (pingInterval) clearInterval(pingInterval);
+        unsubscribe();
+        req.signal.removeEventListener('abort', safeClose);
+        try {
+          controller.close();
+        } catch {
+          // Stream already closed
+        }
+      };
+      cleanup = safeClose;
+
+      const sendChunk = (chunk: string) => {
+        if (cleanedUp) return false;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+          return true;
+        } catch {
+          safeClose();
+          return false;
+        }
+      };
+
+      sendChunk(`event: connected\ndata: ${JSON.stringify(options.initialPayload)}\n\n`);
+
+      pingInterval = setInterval(() => {
+        sendChunk(': ping\n\n');
+      }, heartbeatMs);
+      pingInterval.unref?.();
+
+      unsubscribe = subscribeToRealtimeEvents((event: RealtimeEvent) => {
+        const mapped = options.onEvent(event);
+        if (!mapped) return;
+        sendChunk(`event: ${mapped.type}\ndata: ${JSON.stringify(mapped.payload)}\n\n`);
+      });
+
+      if (req.signal.aborted) {
+        safeClose();
+        return;
+      }
+      req.signal.addEventListener('abort', safeClose);
+    },
+    cancel() {
+      cleanup();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}

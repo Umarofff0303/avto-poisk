@@ -12,7 +12,7 @@ import { ListingCard, type ListingItem } from '@/components/listings/ListingCard
 import { BuyerCategoryTiles } from './BuyerCategoryTiles';
 
 export default function BuyerHomePage() {
-  const { selectedCar, openRequest } = useCatalog();
+  const { region, selectedCar, openRequest } = useCatalog();
   const [items, setItems] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -23,6 +23,7 @@ export default function BuyerHomePage() {
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: '8', sort: nearby ? 'nearest' : 'newest' });
+    if (region && !nearby) params.set('region', region);
     if (selectedCar?.modelId) params.set('modelId', selectedCar.modelId);
     if (selectedCar?.year) params.set('year', String(selectedCar.year));
     if (coordinates) {
@@ -40,7 +41,7 @@ export default function BuyerHomePage() {
       .catch(() => { if (!controller.signal.aborted) setError('E’lonlarni yuklab bo‘lmadi.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [selectedCar?.modelId, selectedCar?.year, coordinates, nearby, retry]);
+  }, [selectedCar?.modelId, selectedCar?.year, coordinates, nearby, retry, region]);
 
   function showNearby() {
     if (!navigator.geolocation) {
@@ -60,7 +61,7 @@ export default function BuyerHomePage() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="home-listings-title" className="text-xl font-semibold text-foreground sm:text-3xl">Ehtiyot qismlar</h2>
           {selectedCar?.modelId && <p className="mt-0.5 text-sm text-[#667085]">{selectedCar.brandName} {selectedCar.modelName}{selectedCar.year ? ` · ${selectedCar.year}` : ''}</p>}</div>
-        <div className="flex items-center gap-3"><Link href="/catalog" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"><SlidersHorizontal size={16} aria-hidden="true" /><span className="hidden sm:inline">Filtrlar</span></Link><button type="button" aria-label={nearby ? 'Eng yangilari' : 'Yaqin atrofda'} onClick={nearby ? () => { setNearby(false); setCoordinates(null); } : showNearby} className="inline-flex min-h-11 items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 text-xs font-semibold text-[#182230] hover:bg-[#F0F2F5]">
+        <div className="flex items-center gap-3"><Link href="/catalog" aria-label="Filtrlar" className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"><SlidersHorizontal size={16} aria-hidden="true" /><span className="hidden sm:inline">Filtrlar</span></Link><button type="button" aria-label={nearby ? 'Eng yangilari' : 'Yaqin atrofda'} onClick={nearby ? () => { setNearby(false); setCoordinates(null); } : showNearby} className="inline-flex min-h-11 items-center gap-1.5 rounded border border-[#E2E5EA] bg-white px-3 text-xs font-semibold text-[#182230] hover:bg-[#F0F2F5]">
           <MapPin size={15} /><span className="hidden sm:inline">{nearby ? 'Eng yangilari' : 'Yaqin atrofda'}</span>
         </button></div>
       </div>

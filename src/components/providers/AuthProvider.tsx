@@ -8,6 +8,7 @@ function TelegramAuthBridge() {
   const attempted = useRef(false);
   useEffect(() => {
     const tg = telegramWebApp();
+    if (window.location.pathname === '/bot-connect') return;
     if (!isTma || status !== 'unauthenticated' || !tg?.initData || attempted.current) return;
     attempted.current = true;
     void signIn('telegram-initdata', { initData: tg.initData, redirect: false }).catch(() => { attempted.current = false; });

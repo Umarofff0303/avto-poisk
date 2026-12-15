@@ -168,7 +168,7 @@ export function StoreLocationMapModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative my-auto flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-[#E2E5EA] bg-white shadow-lg"
+        className="relative my-auto flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-md border border-[#E2E5EA] bg-white"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E2E5EA] bg-[#F5F6F8] px-4 py-3">
@@ -249,7 +249,7 @@ export function StoreLocationMapModal({
                   href={primaryYandexUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-10 items-center justify-center gap-2 rounded bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)]"
+                  className="flex min-h-10 items-center justify-center gap-2 rounded bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
                 >
                   <Navigation className="h-4 w-4" />
                   <span>Yandex Maps’da ochish</span>
@@ -354,7 +354,7 @@ export function StoreLocationMapModal({
                       key={part.id}
                       href={`/listings/${part.id}`}
                       onClick={onClose}
-                      className="group flex flex-col rounded border border-[#E2E5EA] bg-white p-2 hover:border-[#D1D1D6] hover:shadow-sm"
+                      className="group flex flex-col rounded border border-[#E2E5EA] bg-white p-2 hover:border-[#D1D1D6]"
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-slate-100">
                         {part.images?.[0] ? (

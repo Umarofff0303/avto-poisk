@@ -280,7 +280,7 @@ export function StoreLocationLinkBuilder({
             )}
           </div>
 
-          <div className="flex items-center gap-2 rounded border border-[#E2E5EA] bg-[#F5F6F8] px-2.5 py-2">
+          <div className="field-group flex items-center gap-2 rounded border border-[#E2E5EA] bg-[#F5F6F8] px-2.5 py-2">
             <input
               type="text"
               readOnly

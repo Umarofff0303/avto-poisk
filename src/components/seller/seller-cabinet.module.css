@@ -32,8 +32,8 @@
   box-shadow: none;
 }
 
-.workspace :global(.rounded) { border-radius: 6px; }
-.workspace :global(.rounded-md) { border-radius: 7px; }
+.workspace :global(.rounded) { border-radius: 8px; }
+.workspace :global(.rounded-md) { border-radius: 8px; }
 .workspace :global(.rounded-lg),
 .workspace :global(.rounded-xl) { border-radius: 8px; }
 
@@ -41,17 +41,8 @@
 .workspace :global(select),
 .workspace :global(textarea) {
   border-color: var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--foreground);
-}
-
-.workspace :global(input:focus-visible),
-.workspace :global(select:focus-visible),
-.workspace :global(textarea:focus-visible),
-.workspace :global(button:focus-visible),
-.workspace :global(a:focus-visible) {
-  outline: 2px solid var(--brand-hover);
-  outline-offset: 2px;
 }
 
 .workspace :global(.text-primary),
@@ -107,7 +98,7 @@
 .headerActions { gap: 20px; }
 .marketLink { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; }
 .marketLink:hover { color: #0a1f44; }
-.menuButton { display: none; height: 38px; width: 38px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.menuButton { display: none; height: 38px; width: 38px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 
 .sidebar {
   position: fixed;
@@ -125,7 +116,7 @@
 .shopLabel { padding: 0 10px 18px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
 .navSection { margin-top: 15px; }
 .sectionLabel { margin: 0 10px 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
-.navLink { position: relative; display: flex; min-height: 40px; align-items: center; gap: 11px; border-radius: 6px; padding: 0 10px; color: #475467; font-size: 13px; font-weight: 500; text-decoration: none; }
+.navLink { position: relative; display: flex; min-height: 40px; align-items: center; gap: 11px; border-radius: 8px; padding: 0 10px; color: #475467; font-size: 13px; font-weight: 500; text-decoration: none; }
 .navLink:hover { background: #f0f2f5; color: var(--ink); }
 .navLinkActive { background: var(--selected); color: #0a1f44; font-weight: 650; }
 .navLinkActive::before { position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: #0a1f44; content: ''; }

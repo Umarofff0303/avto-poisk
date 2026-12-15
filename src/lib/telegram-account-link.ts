@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { User } from '@prisma/client';
+import { validateTelegramInitData } from './telegram-auth';
 import { prisma } from '@/lib/prisma';
 
 export type TelegramLinkedAccount = Pick<
@@ -97,6 +98,30 @@ export async function redeemTelegramLinkToken(
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
       return { status: 'already_linked' };
     }
+    throw error;
+  }
+}
+
+// Called only after the normal website password and Turnstile checks succeed.
+export async function connectBotLogin(account: Pick<User, 'id' | 'role' | 'passwordHash'>, initData: string) {
+  if (account.role !== 'ADMIN' && account.role !== 'SELLER') return null;
+  const signed = validateTelegramInitData(initData, process.env.TELEGRAM_BOT_TOKEN ?? '', 600);
+  if (!signed.isValid || !signed.user || !Number.isSafeInteger(signed.user.id) || signed.user.id <= 0 ||
+    !signed.authDate || signed.authDate > Date.now() / 1000 + 30) return null;
+  const telegramId = BigInt(signed.user.id);
+  try {
+    return await prisma.$transaction(async tx => {
+      const result = await tx.user.updateMany({
+        where: { id: account.id, role: account.role, passwordHash: account.passwordHash,
+          OR: [{ telegramId: null }, { telegramId }] },
+        data: { telegramId, telegramUsername: signed.user?.username || null },
+      });
+      if (!result.count) return null;
+      await tx.telegramLinkToken.deleteMany({ where: { userId: account.id } });
+      return String(telegramId);
+    });
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') return null;
     throw error;
   }
 }

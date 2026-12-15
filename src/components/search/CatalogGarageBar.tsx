@@ -1,90 +1,132 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import { Car, ChevronDown, X } from 'lucide-react';
-import { z } from 'zod';
+import { useEffect, useState } from 'react';
+import { CarFront, ChevronDown, ScanBarcode, Trash2 } from 'lucide-react';
 import { useCatalog } from '@/context/CatalogContext';
-import { CarSelector } from '@/components/search/CarSelector';
+import { BuyerVehicleDialog } from '@/components/buyer/BuyerVehicleDialog';
+import { Button } from '@/components/ui/Button';
+import { VehiclePhoto } from './VehiclePhoto';
 
 interface CatalogGarageBarProps {
   fitOnly: boolean;
   onFitOnlyChange: (value: boolean) => void;
 }
 
-const VehicleImageResponse = z.object({ image: z.object({ imageUrl: z.string().url() }).nullable() });
-
+/** Active-vehicle toolbar for switching, clearing, VIN lookup, and fitment filtering. */
 export function CatalogGarageBar({ fitOnly, onFitOnlyChange }: CatalogGarageBarProps) {
-  const { selectedCar, garageEntries, selectCar, activateGarageCar } = useCatalog();
-  const [open, setOpen] = useState(false);
-  const [pickerMode, setPickerMode] = useState<'model' | 'vin'>('model');
-  const [vehicleImage, setVehicleImage] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { selectedCar, garageEntries, activateGarageCar, selectCar } = useCatalog();
+  const [picker, setPicker] = useState<'model' | 'vin' | null>(null);
 
   useEffect(() => {
-    if (open) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [open]);
+    const openVin = () => {
+      if (window.location.hash !== '#vehicle-selector') return;
+      setPicker('vin');
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    };
+    openVin();
+    window.addEventListener('hashchange', openVin);
+    return () => window.removeEventListener('hashchange', openVin);
+  }, []);
 
-  useEffect(() => {
-    if (!selectedCar?.modelId) { setVehicleImage(''); return; }
-    const controller = new AbortController();
-    const params = new URLSearchParams({ modelId: selectedCar.modelId });
-    if (selectedCar.year) params.set('year', String(selectedCar.year));
-    void fetch(`/api/vehicles/images?${params}`, { signal: controller.signal })
-      .then(async response => response.ok ? VehicleImageResponse.safeParse(await response.json()) : null)
-      .then(result => { if (!controller.signal.aborted) setVehicleImage(result?.success ? result.data.image?.imageUrl || '' : ''); })
-      .catch(() => { if (!controller.signal.aborted) setVehicleImage(''); });
-    return () => controller.abort();
-  }, [selectedCar?.modelId, selectedCar?.year]);
-
-  const openPicker = (mode: 'model' | 'vin') => {
-    setPickerMode(mode);
-    setOpen(true);
+  const handleClearCar = () => {
+    selectCar(null);
+    if (fitOnly) onFitOnlyChange(false);
   };
 
-  return <>
-    <section aria-label="Mening avtomobilim" className="catalog-garage-bar mx-auto flex min-h-[88px] max-w-[1600px] items-center gap-4 border-b border-[#E4E7EC] bg-white px-3 py-3 sm:px-6">
-      <div aria-hidden="true" className="relative grid h-11 w-[88px] shrink-0 place-items-center overflow-hidden rounded-md bg-[#F1F3F5] text-[#586573] md:h-[76px] md:w-[200px]">
-        {vehicleImage ? <Image src={vehicleImage} alt="" fill sizes="200px" unoptimized className="object-contain" /> : <Car className="size-8 md:size-14" strokeWidth={1.25} />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-[#586573]">{selectedCar ? 'Mening avtomobilim' : 'Mos detallarni toping'}</p>
-        <div className="mt-1 flex min-w-0 items-center gap-2">
-          <button type="button" onClick={() => openPicker('model')} className="line-clamp-2 min-h-10 min-w-0 flex-1 text-left text-xs font-semibold leading-4 text-[#17212B] md:hidden">
-            {selectedCar ? `${selectedCar.brandName || ''} ${selectedCar.modelName || ''}${selectedCar.year ? ` · ${selectedCar.year}` : ''}`.trim() : 'Avtomobil tanlanmagan · Tanlash'}
-          </button>
-          <p className="hidden truncate text-sm font-semibold text-[#17212B] md:block md:text-base">
-            {selectedCar ? `${selectedCar.brandName || ''} ${selectedCar.modelName || ''}${selectedCar.year ? ` · ${selectedCar.year}` : ''}`.trim() : 'Avtomobil tanlanmagan'}
-          </p>
-          <button type="button" onClick={() => openPicker('model')} className="hidden min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[#164E63] hover:bg-[#E2EAF0] md:inline-flex">
-            {selectedCar ? 'Almashtirish' : 'Tanlash'}<ChevronDown size={14} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      {garageEntries.length > 1 && <label className="basis-full md:basis-auto">
-        <span className="sr-only">Garajdan avtomobil tanlash</span>
-        <select aria-label="Garajdan avtomobil tanlash" value={garageEntries.find(item => item.isActive)?.id || ''}
-          onChange={event => activateGarageCar(event.target.value)}
-          className="min-h-10 w-full rounded-md border border-[#E4E7EC] bg-white px-3 text-xs font-semibold text-[#17212B] md:w-52">
-          {garageEntries.map(item => <option key={item.id} value={item.id}>{item.brandName} {item.modelName}{item.year ? ` · ${item.year}` : ''}</option>)}
-        </select>
-      </label>}
-      <button type="button" onClick={() => onFitOnlyChange(!fitOnly)} role="switch" aria-checked={fitOnly} disabled={!selectedCar?.modelId}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 text-xs font-semibold text-[#17212B] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3">
-        <span aria-hidden="true" className={`relative h-6 w-11 rounded-full transition-colors ${fitOnly ? 'bg-[#164E63]' : 'bg-[#CBD2D9]'}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white transition-transform ${fitOnly ? 'translate-x-5' : 'translate-x-0.5'}`} /></span>
-        <span className="hidden sm:inline">Faqat mos detallar</span>
-        <span className="sm:hidden">Mos</span>
-      </button>
-      {!selectedCar && <button type="button" onClick={() => openPicker('vin')} className="hidden min-h-10 shrink-0 rounded-md px-2 text-xs font-semibold text-[#164E63] hover:bg-[#E2EAF0] md:inline-flex">VIN orqali izlash</button>}
-    </section>
+  const selectedLabel = [selectedCar?.brandName, selectedCar?.modelName].filter(Boolean).join(' ');
 
-    <dialog ref={dialog} onClose={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }} aria-labelledby="catalog-vehicle-title" className="marketplace-dialog">
-      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#E4E7EC] pb-3">
-        <div><h2 id="catalog-vehicle-title" className="text-lg font-semibold text-[#17212B]">Avtomobil tanlash</h2><p className="mt-1 text-sm text-[#586573]">Modelni tanlang yoki VIN kiriting.</p></div>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Oynani yopish" className="grid size-11 shrink-0 place-items-center rounded-md hover:bg-[#F7F8FA]"><X size={18} /></button>
-      </div>
-      {open && <CarSelector garage layout="sidebar" initialCar={selectedCar} initialMode={pickerMode} onSelectCar={car => { selectCar(car); setOpen(false); }} />}
-    </dialog>
-  </>;
+  return (
+    <>
+      <section
+        aria-label="Mening avtomobilim"
+        className="marketplace-width mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-white p-3 sm:gap-4 sm:p-4"
+      >
+        {(selectedCar || garageEntries.length > 0) && (
+          <div className="flex w-full min-w-0 items-center gap-3 xl:w-auto xl:flex-1">
+            {selectedCar && <VehiclePhoto car={selectedCar} />}
+            <div className="min-w-0 flex-1">
+              <p className="mb-1 text-xs text-muted">{selectedCar ? 'Mening avtomobilim' : 'Garaj'}</p>
+              {garageEntries.length > (selectedCar ? 1 : 0) ? (
+                <select
+                  aria-label="Garajdan avtomobil tanlash"
+                  value={garageEntries.find(item => item.isActive)?.id || ''}
+                  onChange={event => activateGarageCar(event.target.value)}
+                  className="h-11 w-full max-w-xs rounded-lg border border-border bg-white px-2 text-sm font-semibold"
+                >
+                  {!selectedCar && (
+                    <option value="" disabled>
+                      Garajdan tanlash
+                    </option>
+                  )}
+                  {garageEntries.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.brandName} {item.modelName}
+                      {item.year ? ` · ${item.year}` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="break-words font-semibold">
+                  {selectedLabel}
+                  {selectedCar?.year ? ` · ${selectedCar.year}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button
+            size="sm"
+            aria-haspopup="dialog"
+            onClick={() => setPicker('model')}
+            className="flex-1 whitespace-nowrap sm:flex-auto"
+          >
+            <CarFront size={18} aria-hidden="true" />
+            <span>{selectedCar ? 'Almashtirish' : 'Avtomobil tanlash'}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+          {selectedCar && (
+            <Button
+              size="sm"
+              variant="danger"
+              aria-label="Tanlangan avtomobilni tozalash"
+              title="Tanlangan avtomobilni tozalash"
+              onClick={handleClearCar}
+              className="whitespace-nowrap"
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              <span>Tozalash</span>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-haspopup="dialog"
+            aria-label="VIN orqali izlash"
+            onClick={() => setPicker('vin')}
+          >
+            <ScanBarcode size={18} aria-hidden="true" />
+            <span>
+              VIN<span className="hidden sm:inline"> orqali izlash</span>
+            </span>
+          </Button>
+        </div>
+
+        <Button
+          variant="ghost"
+          onClick={() => (selectedCar ? onFitOnlyChange(!fitOnly) : setPicker('model'))}
+          role="switch"
+          aria-checked={fitOnly}
+          className="w-full px-2 sm:ml-auto sm:w-auto"
+        >
+          <span aria-hidden="true" className={`relative h-6 w-11 rounded-full ${fitOnly ? 'bg-primary' : 'bg-slate-300'}`}>
+            <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white ${fitOnly ? 'translate-x-5' : ''}`} />
+          </span>
+          <span>Faqat mos detallar</span>
+        </Button>
+      </section>
+      {picker && <BuyerVehicleDialog initialMode={picker} onClose={() => setPicker(null)} />}
+    </>
+  );
 }

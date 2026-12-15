@@ -12,6 +12,7 @@ import {
 } from '@/lib/geo-map';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
 import { buildCatalogSearchWhere } from '@/lib/catalog-search-query';
+import { getOrSetShortMemoryCache } from '@/lib/load-guard';
 
 const MapQuerySchema = z.object({
   q: z.string().trim().max(200).default(''),
@@ -132,6 +133,9 @@ export async function GET(req: NextRequest) {
       };
     }
 
+    // Fetch and aggregate map listings with short singleflight cache to absorb concurrent bursts
+    const mapCacheKey = `map:${req.nextUrl.searchParams.toString()}`;
+    const payload = await getOrSetShortMemoryCache(mapCacheKey, 5000, async () => {
     // Fetch active listings with complete seller and vehicle data
     const listingsRaw = await prisma.listing.findMany({
       where,
@@ -331,7 +335,7 @@ export async function GET(req: NextRequest) {
       processedListings.sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
     }
 
-    return NextResponse.json({
+    return {
       center: {
         lat: centerLat,
         lng: centerLng,
@@ -344,7 +348,10 @@ export async function GET(req: NextRequest) {
       },
       stores,
       listings: processedListings,
+    };
     });
+
+    return NextResponse.json(payload);
   } catch (error) {
     console.error('[Map API Error]:', error);
     return NextResponse.json(

@@ -6,6 +6,8 @@ import { checkRateLimit } from '@/lib/redis';
 import { publishRealtimeEvent } from '@/lib/realtime';
 import { notifySellersAboutPartRequest } from '@/lib/telegram-bot';
 import { appendGuestTokenId } from '@/lib/guest-token';
+import { getClientIp } from '@/lib/request-ip';
+import { checkContentLengthLimit, getOrSetShortMemoryCache } from '@/lib/load-guard';
 
 const CreatePartRequestSchema = z.object({
   partName: z.string().min(2, 'Detal nomi kamida 2 ta belgi bo‘lishi kerak').max(200),
@@ -31,36 +33,44 @@ export async function GET(req: NextRequest) {
     if (mine && !session?.user?.id) return NextResponse.json({ error: 'UNAUTHORIZED', message: 'So‘rovlaringizni ko‘rish uchun tizimga kiring.' }, { status: 401 });
     const where = mine ? { buyerId: session!.user!.id! } : { status: 'OPEN' as const };
 
-    const [total, items] = await Promise.all([
-      prisma.partRequest.count({ where }),
-      prisma.partRequest.findMany({
-        where,
-        take: limit,
-        skip: offset,
-        include: {
-          carModel: {
-            include: { brand: true },
+    const fetchRequests = async () => {
+      const [total, items] = await Promise.all([
+        prisma.partRequest.count({ where }),
+        prisma.partRequest.findMany({
+          where,
+          take: limit,
+          skip: offset,
+          include: {
+            carModel: {
+              include: { brand: true },
+            },
+            _count: { select: { offers: true } },
           },
-          _count: { select: { offers: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
 
-    const requests = items.map((r) => ({
-      id: r.id,
-      partName: r.partName,
-      carBrand: r.carModel?.brand?.name || 'Noma‘lum',
-      carModel: r.carModel?.name || r.carModelName || 'Noma‘lum',
-      year: r.year,
-      condition: r.condition,
-      region: r.region,
-      status: r.status,
-      offersCount: r._count.offers,
-      createdAt: r.createdAt.toISOString(),
-    }));
+      const requests = items.map((r) => ({
+        id: r.id,
+        partName: r.partName,
+        carBrand: r.carModel?.brand?.name || 'Noma‘lum',
+        carModel: r.carModel?.name || r.carModelName || 'Noma‘lum',
+        year: r.year,
+        condition: r.condition,
+        region: r.region,
+        status: r.status,
+        offersCount: r._count.offers,
+        createdAt: r.createdAt.toISOString(),
+      }));
 
-    return NextResponse.json({ requests, total });
+      return { requests, total };
+    };
+
+    const payload = mine
+      ? await fetchRequests()
+      : await getOrSetShortMemoryCache(`requests:open:${limit}:${offset}`, 2000, fetchRequests);
+
+    return NextResponse.json(payload);
   } catch (error) {
     console.error('List requests error:', error);
     return NextResponse.json({ error: 'Server xatosi' }, { status: 500 });
@@ -69,8 +79,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const clientIp = getClientIp(req.headers);
 
     const session = await auth().catch(() => null);
     const buyerId = session?.user?.id || null;
@@ -81,9 +90,12 @@ export async function POST(req: NextRequest) {
     if (!limit.allowed) {
       return NextResponse.json(
         { error: 'So‘rovlar soni oshib ketdi. Iltimos, 10 daqiqadan so‘ng qayta urinib ko‘ring' },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': '60' } }
       );
     }
+
+    const tooLarge = checkContentLengthLimit(req, 64 * 1024, 'So‘rov hajmi juda katta.');
+    if (tooLarge) return tooLarge;
 
     const body = await req.json().catch(() => null);
     const parsed = CreatePartRequestSchema.safeParse(body);
@@ -146,6 +158,7 @@ export async function POST(req: NextRequest) {
           { specializationBrands: { isEmpty: true } }, // General sellers receive all
         ],
       },
+      take: 500,
       select: {
         id: true,
         telegramId: true,

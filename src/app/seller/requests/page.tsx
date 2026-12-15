@@ -70,7 +70,7 @@ export default function SellerRequestsPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2 border border-[var(--border)] bg-white p-3">
-        <label className="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded border border-[var(--border)] px-3 text-slate-500">
+        <label className="field-group flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded border border-[var(--border)] px-3 text-slate-500">
           <Search size={16} aria-hidden="true" />
           <input aria-label="Detal, avtomobil yoki hudud bo‘yicha qidirish" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Detal, avtomobil yoki hudud" className="w-full border-0 bg-transparent text-sm outline-none focus-visible:outline-none" />
         </label>

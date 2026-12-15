@@ -94,8 +94,8 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
         <div className={styles.headerActions}>
-          <Link href="/" className={styles.marketLink}>
-            Xaridorlar sahifasi <ChevronRight size={15} aria-hidden="true" />
+          <Link href="/catalog" className={styles.marketLink}>
+            Xaridor katalogi <ChevronRight size={15} aria-hidden="true" />
           </Link>
           <UserNav user={session?.user} role={role} sellerWorkspace loading={status === 'loading'} />
         </div>

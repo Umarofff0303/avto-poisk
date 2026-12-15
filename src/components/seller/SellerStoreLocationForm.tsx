@@ -12,6 +12,7 @@ import {
   Store,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { RegionPicker } from '@/components/ui/RegionPicker';
 import { StoreLocationLinkBuilder } from '@/components/map/StoreLocationLinkBuilder';
 import { REGIONS } from '@/lib/catalog';
 
@@ -256,18 +257,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                 >
                   Viloyat / Shahar *
                 </label>
-                <select
-                  id="seller-region"
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className="min-h-10 w-full rounded border border-[#E2E5EA] bg-white px-3 py-2 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
-                >
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
+                <RegionPicker id="seller-region" value={region} onChange={setRegion} regions={REGIONS} allowAll={false} />
               </div>
 
               <div>

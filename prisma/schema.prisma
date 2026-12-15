@@ -214,6 +214,7 @@ model Listing {
 
   @@index([sellerId])
   @@index([status])
+  @@index([status, createdAt])
   @@index([oemNumber])
   @@index([priceUzs])
   @@index([priceUsd])

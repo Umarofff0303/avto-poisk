@@ -31,21 +31,15 @@ export function AdminAnalyticsTab({
               Xaridorlar topa olmagan ehtiyot qismlar bo‘yicha talab.
             </p>
           </div>
-          <div className="flex items-center space-x-2">
-            <div className="rounded bg-[var(--accent-soft)] px-3.5 py-1.5 font-mono text-xs font-bold tabular-nums text-[var(--accent-hover)]">
-              Qidiruvlar: {totalUnmatchedCount}
-            </div>
-            <div className="rounded bg-slate-100 px-3.5 py-1.5 font-mono text-xs font-bold tabular-nums text-[var(--foreground)]">
-              Noyob so‘rovlar: {uniqueQueriesCount}
-            </div>
-          </div>
         </div>
 
         {!available ? (
-          <div className="mt-6 rounded-md bg-[var(--surface-muted)] p-5 text-sm text-[var(--muted)]">Qidiruv ma’lumotlari hozircha mavjud emas.</div>
+          <div className="mt-4 border-t border-[var(--divider)] py-5 text-sm text-[var(--muted)]">Qidiruv tahlili hozircha mavjud emas.</div>
         ) : unmatchedQueries.length > 0 ? (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="mt-4">
+            <div className="mb-3 flex flex-wrap gap-5 text-sm"><span className="text-[var(--muted)]">Jami qidiruv <strong className="ml-1 font-semibold tabular-nums text-[var(--foreground)]">{totalUnmatchedCount}</strong></span><span className="text-[var(--muted)]">Noyob so‘rov <strong className="ml-1 font-semibold tabular-nums text-[var(--foreground)]">{uniqueQueriesCount}</strong></span></div>
+            <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-[var(--muted)]">
                   <th className="pb-3 font-semibold">Qidirilgan ehtiyot qismi</th>
@@ -71,9 +65,10 @@ export function AdminAnalyticsTab({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         ) : (
-          <div className="mt-6 rounded border border-dashed border-[var(--border)] p-8 text-center text-xs text-[var(--muted)]">
+          <div className="mt-4 border-t border-[var(--divider)] py-5 text-sm text-[var(--muted)]">
             Hozircha natijasiz qidiruvlar qayd etilmagan.
           </div>
         )}

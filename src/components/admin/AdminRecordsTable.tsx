@@ -8,6 +8,8 @@ interface AdminRecordsTableProps {
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
+  listings?: boolean;
+  onListingUpdated?: () => void;
 }
 
 const labels: Record<string, string> = {
@@ -27,8 +29,10 @@ function format(value: unknown) {
   return String(value);
 }
 
-export function AdminRecordsTable({ items, page, pageCount, onPageChange }: AdminRecordsTableProps) {
+export function AdminRecordsTable({ items, page, pageCount, onPageChange, listings = false, onListingUpdated }: AdminRecordsTableProps) {
   const [sort, setSort] = useState<{ key: string; descending: boolean } | null>(null);
+  const [updatingId, setUpdatingId] = useState('');
+  const [actionError, setActionError] = useState('');
   const columns = items[0] ? Object.keys(items[0]).filter((key) => key !== 'id') : [];
   const sortedItems = useMemo(() => {
     if (!sort) return items;
@@ -43,10 +47,11 @@ export function AdminRecordsTable({ items, page, pageCount, onPageChange }: Admi
   return <>
     {items.length ? <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-left text-sm">
-        <thead className="bg-[var(--surface-muted)] text-xs font-medium text-[var(--muted)]"><tr>{columns.map((column) => <th scope="col" key={column} className="whitespace-nowrap px-4 py-3"><button type="button" onClick={() => setSort((current) => ({ key: column, descending: current?.key === column ? !current.descending : false }))} className="text-left hover:text-[var(--foreground)]">{labels[column] || column}{sort?.key === column ? (sort.descending ? ' ↓' : ' ↑') : ''}</button></th>)}</tr></thead>
-        <tbody className="divide-y divide-[var(--border)]">{sortedItems.map((item, index) => <tr key={String(item.id || index)} className="align-top hover:bg-slate-50">{columns.map((column) => <td key={column} className={`max-w-80 px-4 py-3 ${/price|amount|balance/i.test(column) ? 'whitespace-nowrap tabular-nums' : 'break-words'}`}>{format(item[column])}</td>)}</tr>)}</tbody>
+        <thead className="bg-[var(--surface-muted)] text-xs font-medium text-[var(--muted)]"><tr>{columns.map((column) => <th scope="col" key={column} className="whitespace-nowrap px-4 py-3"><button type="button" onClick={() => setSort((current) => ({ key: column, descending: current?.key === column ? !current.descending : false }))} className="text-left hover:text-[var(--foreground)]">{labels[column] || column}{sort?.key === column ? (sort.descending ? ' ↓' : ' ↑') : ''}</button></th>)}{listings && <th scope="col" className="px-4 py-3 text-right">Boshqaruv</th>}</tr></thead>
+        <tbody className="divide-y divide-[var(--border)]">{sortedItems.map((item, index) => <tr key={String(item.id || index)} className="align-top hover:bg-slate-50">{columns.map((column) => <td key={column} className={`max-w-80 px-4 py-3 ${/price|amount|balance/i.test(column) ? 'whitespace-nowrap tabular-nums' : 'break-words'}`}>{format(item[column])}</td>)}{listings && <td className="px-4 py-2 text-right"><select aria-label={`${String(item.title)} holati`} disabled={updatingId === item.id} value={String(item.status)} onChange={async event => { const status = event.target.value; setUpdatingId(String(item.id)); setActionError(''); try { const response = await fetch('/api/admin/listings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ listingId: item.id, status }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Holat saqlanmadi.'); onListingUpdated?.(); } catch (failure) { setActionError(failure instanceof Error ? failure.message : 'Holat saqlanmadi.'); } finally { setUpdatingId(''); } }} className="min-h-10 rounded-lg border border-[var(--border)] bg-white px-2 text-xs"><option value="ACTIVE">Faol</option><option value="DRAFT">Qoralama</option><option value="SOLD">Sotilgan</option><option value="REJECTED">Rad etilgan</option><option value="INACTIVE">Nofaol</option></select></td>}</tr>)}</tbody>
       </table>
     </div> : <p className="px-5 py-12 text-center text-sm text-[var(--muted)]">Mos yozuv topilmadi.</p>}
+    {actionError && <p role="alert" className="px-4 py-2 text-sm text-red-700">{actionError}</p>}
     <footer className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted)]">
       <span>{page} / {pageCount}-sahifa</span>
       <div className="flex gap-2">

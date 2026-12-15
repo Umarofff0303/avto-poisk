@@ -16,6 +16,7 @@ interface AdminSellersTableProps {
   onSort: () => void;
   onPageChange: (page: number) => void;
   onRoleChange: (seller: AdminSeller, role: AdminSeller['role']) => void;
+  onEdit: (seller: AdminSeller) => void;
 }
 
 const roleLabel: Record<AdminSeller['role'], string> = { BUYER: 'Xaridor', SELLER: 'Sotuvchi', ADMIN: 'Admin' };
@@ -24,7 +25,7 @@ const roleClass: Record<AdminSeller['role'], string> = {
 };
 
 export function AdminSellersTable(props: AdminSellersTableProps) {
-  const { totalSellers, sellers, visible, pendingApplicationByUserId, currentUserId, loadingRoleId, page, pageCount, sortAscending, onSort, onPageChange, onRoleChange } = props;
+  const { totalSellers, sellers, visible, pendingApplicationByUserId, currentUserId, loadingRoleId, page, pageCount, sortAscending, onSort, onPageChange, onRoleChange, onEdit } = props;
   return (
     <>
       <div className="overflow-x-auto border-y border-[var(--border)]">
@@ -34,7 +35,7 @@ export function AdminSellersTable(props: AdminSellersTableProps) {
             <th className="px-3 py-3">Shartnoma</th><th className="px-3 py-3">Aloqa va hudud</th><th className="px-3 py-3">Telegram</th><th className="px-3 py-3">E’lonlar va balans</th><th className="px-3 py-3 text-right">Rol</th>
           </tr></thead>
           <tbody className="divide-y divide-[var(--border)]">
-            {visible.map((seller) => <AdminSellerRow key={seller.id} seller={seller} pendingApplication={pendingApplicationByUserId.get(seller.id)} isSelf={seller.id === currentUserId} loading={loadingRoleId === seller.id} onRoleChange={onRoleChange} />)}
+            {visible.map((seller) => <AdminSellerRow key={seller.id} seller={seller} pendingApplication={pendingApplicationByUserId.get(seller.id)} isSelf={seller.id === currentUserId} loading={loadingRoleId === seller.id} onRoleChange={onRoleChange} onEdit={onEdit} />)}
           </tbody>
         </table>
         {!visible.length && <div className="flex flex-col items-center gap-2 py-12 text-center text-sm text-[var(--muted)]"><Users aria-hidden="true" className="size-6" /><p>{totalSellers ? 'Qidiruv yoki filtr bo‘yicha foydalanuvchi topilmadi.' : 'Foydalanuvchilar mavjud emas.'}</p></div>}
@@ -47,7 +48,7 @@ export function AdminSellersTable(props: AdminSellersTableProps) {
   );
 }
 
-function AdminSellerRow({ seller, pendingApplication, isSelf, loading, onRoleChange }: { seller: AdminSeller; pendingApplication?: AdminApplication; isSelf: boolean; loading: boolean; onRoleChange: (seller: AdminSeller, role: AdminSeller['role']) => void }) {
+function AdminSellerRow({ seller, pendingApplication, isSelf, loading, onRoleChange, onEdit }: { seller: AdminSeller; pendingApplication?: AdminApplication; isSelf: boolean; loading: boolean; onRoleChange: (seller: AdminSeller, role: AdminSeller['role']) => void; onEdit: (seller: AdminSeller) => void }) {
   return (
     <tr className="align-top hover:bg-slate-50">
       <td className="px-3 py-4"><p className="font-medium">{seller.name || 'Ism ko‘rsatilmagan'}{isSelf && <span className="ml-2 text-xs text-[var(--muted)]">Siz</span>}</p><p className="mt-1 text-xs text-[var(--muted)]">{seller.email || seller.phone || '—'}</p>{pendingApplication && <p className="mt-1 text-xs text-amber-800">Ariza: {pendingApplication.storeName}</p>}</td>
@@ -55,7 +56,7 @@ function AdminSellerRow({ seller, pendingApplication, isSelf, loading, onRoleCha
       <td className="px-3 py-4"><p>{seller.phone || '—'}</p><p className="mt-1 text-xs text-[var(--muted)]">{seller.region || '—'}</p></td>
       <td className="px-3 py-4 text-sm">{seller.telegramId ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3.5" />{seller.telegramUsername || 'Ulangan'}</span> : seller.telegramUsername ? <span className="inline-flex items-center gap-1 text-amber-700"><RefreshCw aria-hidden="true" className="size-3.5" />@{seller.telegramUsername}</span> : 'Ulanmagan'}</td>
       <td className="px-3 py-4"><p>{seller._count?.listings || 0} ta e’lon</p><p className="mt-1 text-xs tabular-nums text-[var(--muted)]">{seller.walletBalance.toLocaleString('uz-UZ')} so‘m</p></td>
-      <td className="px-3 py-4 text-right"><div className="inline-flex items-center gap-2"><span className={`rounded px-2 py-1 text-xs font-medium ${roleClass[seller.role]}`}>{roleLabel[seller.role]}</span><select aria-label={`${seller.name || seller.email || 'Foydalanuvchi'} roli`} disabled={loading || isSelf} value={seller.role} onChange={(event) => onRoleChange(seller, event.target.value as AdminSeller['role'])} className="min-h-9 rounded-md border border-[var(--border)] bg-white px-2 text-sm disabled:opacity-50"><option value="BUYER">Xaridor</option><option value="SELLER">Sotuvchi</option><option value="ADMIN">Admin</option></select></div></td>
+      <td className="px-3 py-4 text-right"><div className="inline-flex items-center gap-2"><button type="button" onClick={() => onEdit(seller)} className="min-h-10 rounded-md border border-[var(--border)] px-3 text-xs font-medium hover:bg-slate-50">Tahrirlash</button><span className={`rounded px-2 py-1 text-xs font-medium ${roleClass[seller.role]}`}>{roleLabel[seller.role]}</span><select aria-label={`${seller.name || seller.email || 'Foydalanuvchi'} roli`} disabled={loading || isSelf} value={seller.role} onChange={(event) => onRoleChange(seller, event.target.value as AdminSeller['role'])} className="min-h-9 rounded-md border border-[var(--border)] bg-white px-2 text-sm disabled:opacity-50"><option value="BUYER">Xaridor</option><option value="SELLER">Sotuvchi</option><option value="ADMIN">Admin</option></select></div></td>
     </tr>
   );
 }

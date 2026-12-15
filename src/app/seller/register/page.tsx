@@ -21,6 +21,7 @@ import {
   FileCheck,
   RefreshCw,
 } from 'lucide-react';
+import { RegionPicker } from '@/components/ui/RegionPicker';
 import { StoreLocationLinkBuilder } from '@/components/map/StoreLocationLinkBuilder';
 
 const REGIONS = [
@@ -68,7 +69,7 @@ interface ApplicationData {
 
 export default function SellerRegisterPage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
 
   const [existingApp, setExistingApp] = useState<ApplicationData | null>(null);
   const [appLoading, setAppLoading] = useState(true);
@@ -110,6 +111,14 @@ export default function SellerRegisterPage() {
       setAppLoading(false);
     }
   }, [session, status]);
+
+  useEffect(() => {
+    if (existingApp?.status !== 'PENDING' || session?.user?.role !== 'BUYER') return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void update();
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [existingApp?.status, session?.user?.role, update]);
 
   const toggleBrand = (brand: string) => {
     setSpecializationBrands((prev) =>
@@ -206,7 +215,7 @@ export default function SellerRegisterPage() {
     );
   }
 
-  const isSeller = (session.user as any).role === 'SELLER';
+  const isSeller = session.user.role === 'SELLER';
 
   // State 1: User is already an active approved SELLER
   if (isSeller) {
@@ -440,22 +449,11 @@ export default function SellerRegisterPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#667085]">
+            <label htmlFor="seller-region" className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#667085]">
               <MapPin className="h-3.5 w-3.5 text-[#667085]" />
               <span>Viloyat / Shahar *</span>
             </label>
-            <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="w-full rounded border border-[#E2E5EA] bg-[#F5F6F8] px-4 py-3 text-xs text-[#182230] focus:border-[var(--accent)] focus:outline-none"
-              required
-            >
-              {REGIONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <RegionPicker id="seller-region" value={region} onChange={setRegion} regions={REGIONS} allowAll={false} />
           </div>
 
           <div>

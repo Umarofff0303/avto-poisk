@@ -52,7 +52,7 @@ async function waitForServer(): Promise<void> {
 
 async function ensureServer(): Promise<void> {
   try {
-    const response = await fetch(baseUrl + '/api/cars/catalog');
+    const response = await fetch(baseUrl + '/api/health');
     if (response.ok) return;
   } catch {
     // Start a dedicated local server below.
@@ -112,7 +112,9 @@ async function visit(page: Page, role: Role, path: string): Promise<void> {
 
 async function main() {
   await ensureServer();
-  const catalogResponse = await fetch(baseUrl + '/api/cars/catalog');
+  const catalogResponse = await fetch(baseUrl + '/api/cars/catalog', {
+    headers: { 'x-forwarded-for': '192.0.2.2' },
+  });
   assert.equal(catalogResponse.status, 200, '/api/cars/catalog must return 200');
   const catalog = await catalogResponse.json() as Array<{ name: string; models: Array<{ name: string }> }>;
   assert(catalog.some(brand => brand.name === 'Chevrolet' && brand.models.some(model => model.name === 'Cobalt')),
@@ -165,15 +167,18 @@ async function main() {
 
     await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('heading', { name: 'Qaysi detal kerak?' }).waitFor();
+    await page.waitForFunction(() => {
+      const button = Array.from(document.querySelectorAll('button')).find(item => item.getAttribute('aria-label') === 'Profil');
+      return Boolean(button && Object.keys(button).some(key => key.startsWith('__reactProps$')));
+    }, undefined, { timeout: 15000 });
     const profileButton = page.getByRole('button', { name: 'Profil' });
     const profileMenuId = await profileButton.getAttribute('aria-controls');
     assert(profileMenuId, role + ' profile button must identify its menu');
+    const currencyControl = page.locator('header').getByRole('group', { name: 'Narx valyutasini tanlash' }).first();
+    assert.equal(await currencyControl.isVisible(), true, role + ' must see visible currency control in header');
     await profileButton.click();
     const profileMenu = page.locator(`[id="${profileMenuId}"]`);
-    const currencyControl = profileMenu.getByRole('group', { name: 'Narx valyutasini tanlash' });
-    assert.equal(await currencyControl.count(), 1, role + ' must see one price display currency control');
-    assert.equal(await currencyControl.isVisible(), true, role + ' must be able to find the currency control in the profile menu');
-    await profileMenu.getByText('Bu tanlov faqat ko‘rsatiladigan narxni o‘zgartiradi.', { exact: true }).waitFor({ state: 'visible' });
+    await profileMenu.waitFor({ state: 'visible', timeout: 5000 });
     const sellerCabinetLink = profileMenu.getByRole('link', { name: 'Sotuvchi kabineti', exact: true });
     const sellerSignupLink = profileMenu.getByRole('link', { name: 'Sotuvchi bo‘lish', exact: true });
     if (role === Role.ADMIN) {
@@ -217,7 +222,9 @@ async function main() {
     await context.close();
   }
 
-  const providersResponse = await fetch(baseUrl + '/api/auth/providers');
+  const providersResponse = await fetch(baseUrl + '/api/auth/providers', {
+    headers: { 'x-forwarded-for': '192.0.2.3' },
+  });
   assert.equal(providersResponse.status, 200, 'Auth.js provider discovery must be available');
   const providers = await providersResponse.json() as Record<string, { id: string }>;
   assert(providers.google, 'Google OAuth provider must be configured');
@@ -245,10 +252,10 @@ async function main() {
   assert.equal((await modelSearchResponse).status(), 200, 'Car model search must return the database-backed catalog result');
   const cobaltOption = page.getByRole('option').filter({ hasText: 'Chevrolet' }).filter({ hasText: 'Cobalt' }).first();
   await cobaltOption.waitFor({ state: 'visible', timeout: 20000 });
-  await cobaltOption.getByRole('button').click();
-  const year = vehicleDialog.getByRole('spinbutton', { name: 'Avtomobil yili' }).first();
+  await cobaltOption.click();
+  const year = vehicleDialog.getByRole('combobox', { name: 'Avtomobil yili' }).first();
   assert.equal(await year.isEnabled(), true, 'Year input must enable after choosing a catalog model');
-  await year.fill('2024');
+  await year.selectOption('2024');
   await vehicleDialog.getByRole('button', { name: 'Tanlash', exact: true }).click();
   const search = page.getByRole('combobox', { name: 'OEM yoki detal nomi' });
   await search.fill('Cobalt');

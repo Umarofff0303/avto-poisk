@@ -62,9 +62,57 @@ textarea {
   color-scheme: light;
 }
 
-:is(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--focus) !important;
-  outline-offset: 2px !important;
+:is(button, a, summary, input, select, textarea) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(button, a, summary, input, select, textarea):is(.rounded, .rounded-md),
+.field-group {
+  border-radius: theme('borderRadius.lg');
+}
+
+:is(button, a, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:is(input, select, textarea):focus-visible,
+.field-group:has(> :is(input, textarea):focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* The field's border encloses its icon and editor. Keyboard actions keep their own focus. */
+.field-group > :is(input, textarea):focus-visible {
+  outline: none;
+}
+
+.field-group > button:focus-visible,
+[role="group"] > button:focus-visible,
+[role="tablist"] > button:focus-visible {
+  outline-offset: -2px;
+}
+
+:is([role="group"] > button[aria-pressed="true"], [role="tab"][aria-selected="true"]):focus-visible {
+  outline-color: currentColor;
+}
+
+input[type="radio"]:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline-offset: 2px;
+}
+
+.region-popover {
+  z-index: 60;
+  width: min(theme('width.80'), var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.region-popover [cmdk-list] {
+  max-height: min(16.5rem, calc(var(--radix-popover-content-available-height) - 4.5rem));
 }
 
 .precision-card {
@@ -87,7 +135,6 @@ textarea {
 
 .precision-input:focus {
   border-color: var(--accent);
-  outline: none;
 }
 
 .tma-safe-area {
@@ -219,11 +266,27 @@ textarea {
 .marketplace-dialog::backdrop { background: rgb(10 31 68 / 36%); }
 @media (max-width: 767px) { .marketplace-width { width: calc(100% - 24px); } }
 
+.vehicle-photo { width: 88px; }
+.vehicle-frame { height: 44px; }
+@media (min-width: 768px) {
+  .vehicle-photo { width: 200px; }
+  .vehicle-frame { height: 76px; }
+}
+.catalog-filter-scroll .vehicle-photo { width: 100%; }
+.vehicle-photo figcaption { flex-wrap: wrap; }
+
 .catalog-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
+}
+
+.listing-card { container-type: inline-size; }
+@container (width < 15rem) {
+  .listing-actions { grid-template-columns: 1fr; gap: 0.25rem; }
+  .listing-location { flex-direction: column; align-items: start; gap: 0.25rem; }
+  .listing-location > span { max-width: 100%; }
 }
 
 .catalog-listing-grid {
@@ -236,9 +299,8 @@ textarea {
 .catalog-mobile-search-row { padding-block: 4px; }
 .catalog-mobile-search > div { height: 48px; gap: 8px; }
 .catalog-mobile-search > div > div { height: 48px; border-radius: 8px; }
-.catalog-mobile-search > div > div > button,
 .catalog-mobile-search > div > button[type="submit"] { height: 48px; }
-.catalog-mobile-search > div > div > button { width: 48px; }
+.catalog-mobile-search > div > div > button { height: 100%; width: 48px; }
 .catalog-mobile-search > div > button[type="submit"] { border-radius: 8px; background: #e9a23b; border-color: #e9a23b; color: #102a3a; }
 .catalog-mobile-search > div > button[type="submit"]:hover { background: #d8902f; border-color: #d8902f; }
 
@@ -247,11 +309,11 @@ textarea {
 }
 
 @media (min-width: 768px) {
-  .catalog-listing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .catalog-listing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 }
 
 @media (min-width: 1024px) {
-  .catalog-layout { grid-template-columns: 232px minmax(0, 1fr); gap: 14px; }
+  .catalog-layout { grid-template-columns: 232px minmax(0, 1fr); gap: 16px; }
 }
 
 @media (min-width: 1200px) {
@@ -259,8 +321,8 @@ textarea {
 }
 
 @media (min-width: 1440px) {
-  .catalog-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
-  .catalog-listing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .catalog-layout { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; }
+  .catalog-listing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 }
 
 @media (max-width: 359px) {

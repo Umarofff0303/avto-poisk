@@ -39,7 +39,7 @@ export function BuyerHero() {
         <p>Nomini yozing yoki rasmdan tanlang.</p>
         <CatalogSearch className={styles.search} />
         <div className={styles.under}>
-          <Button ref={vehicleButton} variant="ghost" onClick={() => setVehicleOpen(true)} className="px-0 text-foreground"><CarFront size={19} aria-hidden="true" />{selectedCar?.modelName ? `${selectedCar.brandName || ''} ${selectedCar.modelName} ${selectedCar.year || ''}` : 'Avtomobil tanlash'}</Button>
+          <Button ref={vehicleButton} variant="secondary" onClick={() => setVehicleOpen(true)} className="px-3 text-foreground"><CarFront size={19} aria-hidden="true" />{selectedCar?.modelName ? `${selectedCar.brandName || ''} ${selectedCar.modelName} ${selectedCar.year || ''}` : 'Avtomobil tanlash'}</Button>
           <Button variant="ghost" onClick={openRequest} className="px-0">Detal topilmadimi?</Button>
         </div>
       </div>

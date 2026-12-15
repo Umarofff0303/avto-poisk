@@ -1,20 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit } from '@/lib/redis';
+import { getClientIp } from '@/lib/request-ip';
+import { checkContentLengthLimit, createConcurrencyLimiter, QueueSaturatedError, serviceBusyResponse, withTimeout } from '@/lib/load-guard';
 
 export const runtime = 'nodejs';
+
+const aiAutofillLimiter = createConcurrencyLimiter('AI Autofill', 8, 24, 8000);
 
 export async function POST(req: NextRequest) {
   try {
     // Rate limit: 25 autofill requests per 5 minutes per IP
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const clientIp = getClientIp(req.headers);
     const rateCheck = await checkRateLimit(`ratelimit:ai_autofill:${clientIp}`, 25, 300);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { error: 'AI to‘ldirish so‘rovlar chegarasidan oshdingiz. Iltimos, 5 daqiqa kuting.' },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': '60' } }
       );
     }
+
+    const tooLarge = checkContentLengthLimit(req, 16 * 1024, 'So‘rov hajmi juda katta.');
+    if (tooLarge) return tooLarge;
 
     const { oemNumber, partialTitle, carModel } = await req.json();
 
@@ -67,7 +73,9 @@ Qat'iy faqat quyidagi JSON formatida javob ber:
   "oemNumber": string
 }`;
 
-    const result = await model.generateContent(prompt);
+    const result = await aiAutofillLimiter.run(() =>
+      withTimeout(model.generateContent(prompt), 15_000, 'Gemini Autofill')
+    );
     const text = result.response.text();
     const data = JSON.parse(text);
 
@@ -76,6 +84,9 @@ Qat'iy faqat quyidagi JSON formatida javob ber:
       data,
     });
   } catch (error: any) {
+    if (error instanceof QueueSaturatedError) {
+      return serviceBusyResponse(error);
+    }
     console.error('[AI Autofill Error]:', error);
     return NextResponse.json(
       { error: 'AI orqali ma’lumotlarni to‘ldirishda xatolik: ' + (error.message || '') },

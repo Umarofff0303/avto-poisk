@@ -13,12 +13,14 @@ vi.mock('@/lib/prisma', () => ({
 }));
 
 import { prisma } from '@/lib/prisma';
+import { clearLoadGuardCachesForTests } from '@/lib/load-guard';
 import { GET as getMap } from '@/app/api/map/route';
 import { GET as getStoreDetail } from '@/app/api/map/stores/[id]/route';
 
 describe('Map API & Store Zoom Deep-Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearLoadGuardCachesForTests();
   });
 
   const mockListings = [

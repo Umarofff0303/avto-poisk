@@ -9,7 +9,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public&connection_limit=20&pool_timeout=15
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,7 +30,7 @@ services:
       - NODE_OPTIONS=--max-old-space-size=2048 --no-network-family-autoselection --dns-result-order=ipv4first
       - PORT=3000
       - HOSTNAME=0.0.0.0
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-avtopoisk}:${POSTGRES_PASSWORD:-securepassword}@postgres:5432/${POSTGRES_DB:-avtopoisk_db}?schema=public&connection_limit=20&pool_timeout=15
       - REDIS_URL=redis://:${REDIS_PASSWORD:-redissecurepassword}@redis:6379
       - MEILISEARCH_HOST=http://meilisearch:7700
       - MEILISEARCH_API_KEY=${MEILISEARCH_MASTER_KEY:-avtopoisk_meili_master_key_123}

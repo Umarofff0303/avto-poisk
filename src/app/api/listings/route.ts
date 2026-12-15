@@ -18,6 +18,7 @@ const CreateListingSchema = z.object({
 });
 
 import { calculateDistanceKm, parseCoordinatesFromInput } from '@/lib/geo-map';
+import { checkContentLengthLimit } from '@/lib/load-guard';
 import { parseSharedPartIds } from '@/lib/parts-list-share';
 
 export async function GET(req: NextRequest) {
@@ -31,8 +32,18 @@ export async function GET(req: NextRequest) {
     const region = searchParams.get('region');
     const latParam = parseFloat(searchParams.get('lat') || '');
     const lngParam = parseFloat(searchParams.get('lng') || '');
-    const limit = sharedIds.length ? sharedIds.length : parseInt(searchParams.get('limit') || '20', 10);
-    const offset = sharedIds.length ? 0 : parseInt(searchParams.get('offset') || '0', 10);
+    const rawLimit = Number.parseInt(searchParams.get('limit') || '20', 10);
+    const rawOffset = Number.parseInt(searchParams.get('offset') || '0', 10);
+    const limit = sharedIds.length
+      ? sharedIds.length
+      : Number.isFinite(rawLimit)
+        ? Math.min(Math.max(rawLimit, 1), 100)
+        : 20;
+    const offset = sharedIds.length
+      ? 0
+      : Number.isFinite(rawOffset)
+        ? Math.min(Math.max(rawOffset, 0), 5000)
+        : 0;
 
     const where: any = { status: 'ACTIVE' };
     if (sharedIds.length) where.id = { in: sharedIds };
@@ -176,6 +187,9 @@ export async function POST(req: NextRequest) {
     if (userRole !== 'SELLER' && userRole !== 'ADMIN') {
       return NextResponse.json({ error: 'Faqat sotuvchilar e‘lon yarata oladi' }, { status: 403 });
     }
+
+    const tooLarge = checkContentLengthLimit(req, 512 * 1024, 'So‘rov hajmi juda katta.');
+    if (tooLarge) return tooLarge;
 
     const sellerId = session.user.id;
     const body = await req.json().catch(() => null);

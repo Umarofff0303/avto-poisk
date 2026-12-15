@@ -37,16 +37,7 @@ export function Footer({ telegramHref }: { telegramHref: string | null }) {
             <h2 id="footer-buyers-title" className="mb-3 text-sm font-bold text-white">Xaridorlar uchun</h2>
             <ul className="space-y-1">
               <li><Link href="/#catalog-search" className={footerLink}>Qidiruv</Link></li>
-              <li><Link href="/#vehicle-selector" onClick={event => {
-                if (window.location.pathname === '/') {
-                  event.preventDefault();
-                  if (window.location.hash !== '#vehicle-selector') window.location.hash = 'vehicle-selector';
-                  else {
-                    window.dispatchEvent(new HashChangeEvent('hashchange'));
-                    document.getElementById('vehicle-selector')?.focus();
-                  }
-                }
-              }} className={footerLink}>VIN kod orqali tekshirish</Link></li>
+              <li><Link href="/catalog#vehicle-selector" className={footerLink}>VIN kod orqali tekshirish</Link></li>
               <li><Link href="/requests" className={footerLink}>Detal so‘rovi qoldirish</Link></li>
               {!isTma && (
                 <li>

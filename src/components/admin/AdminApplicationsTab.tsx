@@ -10,13 +10,12 @@ import { AdminApplicationTable, AdminApplicationsHeading } from './AdminApplicat
 
 interface AdminApplicationsTabProps {
   applications: AdminApplication[];
-  sellersCount: number;
   onReload: () => Promise<void>;
 }
 
 type ApplicationFilter = 'ALL' | AdminApplication['status'];
 
-export function AdminApplicationsTab({ applications, sellersCount, onReload }: AdminApplicationsTabProps) {
+export function AdminApplicationsTab({ applications, onReload }: AdminApplicationsTabProps) {
   const [filter, setFilter] = useState<ApplicationFilter>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -82,7 +81,7 @@ export function AdminApplicationsTab({ applications, sellersCount, onReload }: A
       {feedbackError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{feedbackError}</p>}
       <AdminApplicationTable applications={sorted} visibleApplications={visibleApplications} page={page} pageCount={pageCount}
         newestFirst={newestFirst} onSort={() => setNewestFirst((value) => !value)} onPageChange={setPage}
-        onApprove={(application) => { setApproveApplication(application); setContractNumber(`SH-2026/0${sellersCount + 1}`); }}
+        onApprove={(application) => { setApproveApplication(application); setContractNumber(`SH-${new Date().getFullYear()}/${application.id.slice(-8).toUpperCase()}`); }}
         onReject={(application) => { setRejectApplication(application); setRejectionReason('Do‘kon ma’lumotlari yoki hujjatlar talablarga to‘liq javob bermadi.'); }} />
       <AdminApplicationApproveDialog application={approveApplication} contractNumber={contractNumber} saving={approveLoading}
         onContractNumberChange={setContractNumber} onClose={() => setApproveApplication(null)} onSubmit={(event) => void submitReview(event, 'APPROVE')} />

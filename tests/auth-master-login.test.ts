@@ -58,11 +58,12 @@ describe('authentication and authorization hardening', () => {
   });
 
   it('reads the effective session role from the database', async () => {
-    harness.findUnique.mockResolvedValue({ role: 'SELLER' });
+    harness.findUnique.mockResolvedValue({ role: 'SELLER', name: 'Updated Seller' });
     const session = { user: { name: 'Seller' } };
     const result = await harness.options.callbacks.session({ session, token: { id: 'user-1', role: 'ADMIN' } });
     expect(result.user.role).toBe('SELLER');
-    expect(harness.findUnique).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { role: true, email: true } });
+    expect(result.user.name).toBe('Updated Seller');
+    expect(harness.findUnique).toHaveBeenCalledWith({ where: { id: 'user-1' }, select: { role: true, email: true, name: true } });
   });
 
   it.each(['ADMIN', 'SELLER'])('preserves the existing %s role after valid email OTP login', async (role) => {

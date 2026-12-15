@@ -43,7 +43,7 @@ function NavDropdown({ label, icon, children, seller = false, buyer = false }: {
         setOpen(false);
         trigger.current?.focus();
       }
-    }} className="absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-24px)] rounded border border-[#E2E5EA] bg-white p-1 shadow-sm">
+    }} className="absolute right-0 top-full z-50 mt-1.5 w-52 max-w-[calc(100vw-24px)] rounded-xl border border-[#E2E5EA] bg-white p-1">
       {open && children}
     </div>
   </div>;
@@ -86,7 +86,7 @@ export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = 
           <p className="text-xs text-[#667085]">Administrator</p>
         </div>
         <Link href="/admin" className={menuLink}>Boshqaruv paneli</Link>
-        <Link href="/" className={menuLink}>Xaridor bozori</Link>
+        <Link href="/admin?view=LISTINGS" className={menuLink}>E’lonlarni boshqarish</Link>
         <Link href="/profile" className={menuLink}>Mening profilim</Link>
         <button type="button" onClick={() => void signOut({ callbackUrl: '/' })} className="mt-1 flex w-full items-center gap-2 border-t border-[#E2E5EA] px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut size={15} aria-hidden="true" />Chiqish</button>
       </NavDropdown>

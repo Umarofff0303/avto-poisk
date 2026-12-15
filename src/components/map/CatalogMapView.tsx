@@ -23,6 +23,7 @@ import { toast } from 'sonner';
 import type { ListingItem } from '@/components/listings/ListingCard';
 import type { Currency } from '@/context/CurrencyContext';
 import { PartListButton } from '@/components/listings/PartListButton';
+import { toSavedPart } from '@/context/PartListContext';
 import { BuyerPartImagePlaceholder } from '@/components/buyer/BuyerPartImagePlaceholder';
 import { PartsMap, type MapMarkerItem } from '@/components/map/PartsMap';
 import { getFallbackCoordinates } from '@/lib/uzbekistan-locations';
@@ -521,7 +522,7 @@ export function CatalogMapView({
                               monospace={false}
                             />
                           </div>
-                          <PartListButton compact part={{ id: item.id, title: item.title, category: item.category, oemNumber: item.oemNumber, condition: item.condition, priceUzs: item.priceUzs, priceUsd: item.priceUsd, images: item.images || [], carModels: item.carModels }} />
+                          <PartListButton compact part={toSavedPart(item)} />
                           <Link
                             href={`/listings/${item.id}`}
                             className="inline-flex items-center text-[10px] font-semibold text-[var(--accent)] hover:underline"

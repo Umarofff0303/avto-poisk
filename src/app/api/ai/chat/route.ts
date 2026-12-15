@@ -3,8 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { normalizeSearchText } from '@/lib/transliteration';
 import { checkRateLimit } from '@/lib/redis';
+import { getClientIp } from '@/lib/request-ip';
+import { checkContentLengthLimit, createConcurrencyLimiter, QueueSaturatedError, serviceBusyResponse, withTimeout } from '@/lib/load-guard';
 
 export const runtime = 'nodejs';
+
+const aiChatLimiter = createConcurrencyLimiter('AI Chat', 12, 36, 8000);
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'model';
@@ -50,8 +54,7 @@ function formatGeminiConversation(messages: unknown[]): GeminiContent[] {
 export async function POST(req: NextRequest) {
   try {
     // 1. Anti-DDoS & LLM abuse protection: 20 prompts per min per IP
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const clientIp = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const clientIp = getClientIp(req.headers);
     const rateCheck = await checkRateLimit(`ratelimit:ai_chat:${clientIp}`, 20, 60);
     if (!rateCheck.allowed) {
       return NextResponse.json(
@@ -59,9 +62,12 @@ export async function POST(req: NextRequest) {
           reply:
             'So‘rovlar chegarasidan oshdingiz. Iltimos, 1 daqiqa kuting va qayta murojaat qiling.',
         },
-        { status: 429 }
+        { status: 429, headers: { 'Retry-After': '60' } }
       );
     }
+
+    const tooLarge = checkContentLengthLimit(req, 64 * 1024, 'Xabar hajmi juda katta.');
+    if (tooLarge) return tooLarge;
 
     // 2. Per-User rate limit if authenticated (prevents account-level quota drainage)
     const session = await auth().catch(() => null);
@@ -180,15 +186,15 @@ ${platformContextText}`;
       systemInstruction: systemPrompt,
     });
 
-    let result;
-    try {
-      result = await model.generateContent({ contents });
-    } catch (error: any) {
-      // Gemini can briefly reject otherwise valid requests during capacity spikes.
-      if (error?.status !== 503) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      result = await model.generateContent({ contents });
-    }
+    const result = await aiChatLimiter.run(async () => {
+      try {
+        return await withTimeout(model.generateContent({ contents }), 15_000, 'Gemini Chat');
+      } catch (error: any) {
+        if (error?.status !== 503) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        return await withTimeout(model.generateContent({ contents }), 15_000, 'Gemini Chat Retry');
+      }
+    });
 
     const replyText = result.response.text();
 
@@ -197,6 +203,9 @@ ${platformContextText}`;
       matchedProducts: platformProducts,
     });
   } catch (error: any) {
+    if (error instanceof QueueSaturatedError) {
+      return serviceBusyResponse(error);
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     const status = typeof error?.status === 'number' ? error.status : null;
     const message = String(error?.message || 'Unknown Gemini error')

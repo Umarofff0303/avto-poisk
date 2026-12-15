@@ -23,7 +23,7 @@ export function PartRequestForm({ initialQuery = '', initialCar = null, initialI
   const [editCar, setEditCar] = useState(!initialCar?.modelId);
   async function submit(event: FormEvent) {
     event.preventDefault(); setError('');
-    if (!car?.modelId) { setEditCar(true); setError('So‘rovni mos sotuvchilarga yuborish uchun mashinani tanlang.'); return; }
+    if (editCar || !car?.modelId) { setEditCar(true); setError('So‘rovni mos sotuvchilarga yuborish uchun mashinani tanlang.'); return; }
     const buyerPhone = phone.replace(/[\s()-]/g, '');
     if (!/^\+998\d{9}$/.test(buyerPhone)) { setError('Telefonni +998XXXXXXXXX ko‘rinishida kiriting.'); return; }
     if (uploading || submitting) return;
@@ -41,7 +41,7 @@ export function PartRequestForm({ initialQuery = '', initialCar = null, initialI
     finally { setSubmitting(false); }
   }
   return <form onSubmit={submit} className="space-y-3">
-    {editCar ? <div className="rounded border border-gray-300 bg-white p-3 text-gray-800"><CarSelector initialCar={car} onSelectCar={setCar} />{car?.modelId && <button type="button" onClick={() => setEditCar(false)} className="mt-2 text-xs font-semibold underline">{car.brandName} {car.modelName} — tasdiqlash</button>}</div> : <p className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[#182230]"><span>{car?.brandName} {car?.modelName} {car?.year && <span className="font-mono tabular-nums">({car.year})</span>}</span><button type="button" onClick={() => setEditCar(true)} className="text-[var(--accent-hover)] underline underline-offset-2">O‘zgartirish</button></p>}
+    {editCar ? <div className="rounded border border-gray-300 bg-white p-3 text-gray-800"><CarSelector expanded initialCar={car} onSelectCar={value => { setCar(value); setEditCar(!value); }} /></div> : <p className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[#182230]"><span>{car?.brandName} {car?.modelName} {car?.year && <span className="font-mono tabular-nums">({car.year})</span>}</span><button type="button" onClick={() => setEditCar(true)} className="text-[var(--accent-hover)] underline underline-offset-2">O‘zgartirish</button></p>}
     <div className={`grid gap-3 ${compact ? 'sm:grid-cols-2 2xl:grid-cols-[1.3fr_1fr_1fr_auto]' : 'sm:grid-cols-2'}`}>
       <label className="block text-xs"><span className="mb-1 block">Detal nomi *</span><input required minLength={2} maxLength={200} value={partName} onChange={e => setPartName(e.target.value)} placeholder="Masalan, Cobalt old amortizator" className="catalog-input" /></label>
       <label className="block text-xs"><span className="mb-1 block">Telefon *</span><input required type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+998 90 123 45 67" className="catalog-input font-mono tabular-nums" /></label>

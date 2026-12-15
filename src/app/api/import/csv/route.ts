@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
 import * as XLSX from 'xlsx';
+import type { Prisma } from '@prisma/client';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { indexListing } from '@/lib/meilisearch';
+import { indexListingsBatch, type ListingSearchDoc } from '@/lib/meilisearch';
+import { checkContentLengthLimit, createConcurrencyLimiter, QueueSaturatedError, serviceBusyResponse } from '@/lib/load-guard';
 import {
   classifyBatchWithSafetySplit,
   type ClassifiedPart,
   type ImportRow,
 } from '@/lib/gemini-classifier';
+
+const csvImportLimiter = createConcurrencyLimiter('CSV Import', 2, 6, 10_000);
 
 interface RawCsvRow {
   [key: string]: any;
@@ -111,19 +116,10 @@ export async function POST(req: NextRequest) {
     }
 
     const sellerId = session.user.id;
+    const tooLarge = checkContentLengthLimit(req, 5 * 1024 * 1024 + 256 * 1024, 'Fayl hajmi 5MB dan oshmasligi kerak');
+    if (tooLarge) return tooLarge;
 
-    // Check user role: Only verified SELLER or ADMIN can bulk import parts
-    const userRole = (session.user as any)?.role;
-    if (userRole !== 'SELLER' && userRole !== 'ADMIN') {
-      return NextResponse.json(
-        {
-          error: 'Faqat tasdiqlangan sotuvchilar e’lonlarni ommaviy yuklay oladi',
-          requiresApplication: true,
-          redirectTo: '/seller/register',
-        },
-        { status: 403 }
-      );
-    }
+    return await csvImportLimiter.run(async () => {
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
 
@@ -304,7 +300,62 @@ export async function POST(req: NextRequest) {
       }, { status: 402 });
     }
 
-    // 5. Atomic Bulk Database Insertion & Fee Deduction
+    // 5. Atomic Bulk Database Insertion & Fee Deduction (no external HTTP calls inside DB transaction)
+    const docsToIndex: ListingSearchDoc[] = [];
+    const modelNameById = new Map(modelsCatalog.map((m) => [m.id, m.name]));
+    const importedAtMs = Date.now();
+
+    const listingRows: Prisma.ListingCreateManyInput[] = [];
+    const modelLinkRows: Prisma.ListingCarModelCreateManyInput[] = [];
+
+    for (const part of normalizedParts) {
+      const listingId = `c${randomBytes(12).toString('hex')}`;
+      const isNeedsReview = part.status === 'NEEDS_REVIEW';
+      const listingStatus = isNeedsReview ? 'DRAFT' : 'ACTIVE';
+      const uniqueModelIds = Array.from(new Set(part.carModelIds.filter(Boolean)));
+
+      listingRows.push({
+        id: listingId,
+        sellerId,
+        title: part.title,
+        normalizedTitle: part.normalizedTitle,
+        oemNumber: part.oemNumber ?? null,
+        condition: part.condition,
+        priceUsd: part.priceUsd,
+        priceUzs: part.priceUzs,
+        currency: part.currency,
+        category: part.category ?? null,
+        status: listingStatus,
+      });
+
+      for (const carModelId of uniqueModelIds) {
+        modelLinkRows.push({ listingId, carModelId });
+      }
+
+      if (listingStatus === 'ACTIVE') {
+        docsToIndex.push({
+          id: listingId,
+          title: part.title,
+          normalizedTitle: part.normalizedTitle,
+          oemNumber: part.oemNumber,
+          category: part.category,
+          condition: part.condition,
+          priceUsd: Number(part.priceUsd),
+          priceUzs: Number(part.priceUzs),
+          currency: part.currency,
+          images: [],
+          status: 'ACTIVE',
+          region: user?.region,
+          sellerId,
+          sellerName: user?.name,
+          carBrands: [],
+          carModels: uniqueModelIds.map((id) => modelNameById.get(id)).filter((n): n is string => Boolean(n)),
+          carModelIds: uniqueModelIds,
+          createdAt: importedAtMs,
+        });
+      }
+    }
+
     await prisma.$transaction(async (tx) => {
       // Deduct fee and update quota atomically
       if (totalFee > 0) {
@@ -338,54 +389,23 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // Insert listings
-      for (const part of normalizedParts) {
-        const isNeedsReview = part.status === 'NEEDS_REVIEW';
-        const listingStatus = isNeedsReview ? 'DRAFT' : 'ACTIVE';
-
-        const created = await tx.listing.create({
-          data: {
-            sellerId,
-            title: part.title,
-            normalizedTitle: part.normalizedTitle,
-            oemNumber: part.oemNumber,
-            condition: part.condition,
-            priceUsd: part.priceUsd,
-            priceUzs: part.priceUzs,
-            currency: part.currency,
-            category: part.category,
-            status: listingStatus,
-            compatibleModels: {
-              create: part.carModelIds.map((mId) => ({ carModelId: mId })),
-            },
-          },
-        });
-
-        // Index in Meilisearch only if ACTIVE
-        if (listingStatus === 'ACTIVE') {
-          await indexListing({
-            id: created.id,
-            title: created.title,
-            normalizedTitle: created.normalizedTitle,
-            oemNumber: created.oemNumber,
-            category: created.category,
-            condition: created.condition,
-            priceUsd: Number(created.priceUsd),
-            priceUzs: Number(created.priceUzs),
-            currency: created.currency,
-            images: [],
-            status: 'ACTIVE',
-            region: user?.region,
-            sellerId,
-            sellerName: user?.name,
-            carBrands: [],
-            carModels: [],
-            carModelIds: part.carModelIds,
-            createdAt: Date.now(),
-          });
-        }
+      // Batch-insert listings & fitment links cleanly instead of 5000+ sequential round-trips
+      const DB_CHUNK_SIZE = 500;
+      for (let i = 0; i < listingRows.length; i += DB_CHUNK_SIZE) {
+        await tx.listing.createMany({ data: listingRows.slice(i, i + DB_CHUNK_SIZE) });
       }
-    });
+      const LINK_CHUNK_SIZE = 1000;
+      for (let i = 0; i < modelLinkRows.length; i += LINK_CHUNK_SIZE) {
+        await tx.listingCarModel.createMany({
+          data: modelLinkRows.slice(i, i + LINK_CHUNK_SIZE),
+          skipDuplicates: true,
+        });
+      }
+    }, { maxWait: 10_000, timeout: 30_000 });
+
+    if (docsToIndex.length > 0) {
+      await indexListingsBatch(docsToIndex);
+    }
 
     const readyParts = normalizedParts.filter((p) => p.status === 'READY');
     const needsReviewParts = normalizedParts.filter((p) => p.status === 'NEEDS_REVIEW');
@@ -413,7 +433,11 @@ export async function POST(req: NextRequest) {
       })),
       message: `${readyParts.length} ta e'lon muvaffaqiyatli import qilindi va qidiruvga joylandi.${needsReviewParts.length > 0 ? ` ${needsReviewParts.length} ta qator xavfsizlik sababli qo‘lda ko‘rib chiqish uchun saqlandi.` : ''}`,
     });
+    });
   } catch (error) {
+    if (error instanceof QueueSaturatedError) {
+      return serviceBusyResponse(error, 'Import navbati band. Birozdan so‘ng qayta urinib ko‘ring.');
+    }
     console.error('CSV import error:', error);
     return NextResponse.json({ error: 'CSV faylni qayta ishlashda xatolik yuz berdi' }, { status: 500 });
   }

@@ -382,7 +382,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-md border border-[#E2E5EA] bg-white p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-md rounded-md border border-[#E2E5EA] bg-white p-6 sm:p-8">
         {/* Logo & Header */}
         <div className="text-center">
           <Link
@@ -428,7 +428,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               onClick={() => switchMode('login')}
               className={`min-h-10 rounded px-3 text-xs font-bold transition-colors ${
                 mode === 'login'
-                  ? 'bg-white text-[#182230] shadow-sm'
+                  ? 'bg-white text-[#182230]'
                   : 'text-[#667085] hover:text-[#182230]'
               }`}
             >
@@ -441,7 +441,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
               onClick={() => switchMode('register')}
               className={`min-h-10 rounded px-3 text-xs font-bold transition-colors ${
                 mode === 'register'
-                  ? 'bg-white text-[#182230] shadow-sm'
+                  ? 'bg-white text-[#182230]'
                   : 'text-[#667085] hover:text-[#182230]'
               }`}
             >
@@ -1000,7 +1000,7 @@ export function AuthScreen({ initialMode = 'login' }: { initialMode?: 'login' | 
                 <button
                   type="submit"
                   disabled={isLoading || forgotOtp.length < 6}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {isLoading ? (
                     <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />

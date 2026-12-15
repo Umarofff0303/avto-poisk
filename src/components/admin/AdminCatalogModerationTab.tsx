@@ -8,11 +8,11 @@ import { AdminFitmentReview } from './AdminFitmentReview';
 import { AdminVehicleImageManager } from './AdminVehicleImageManager';
 
 interface BrandOption { id: string; name: string }
-interface AdminCatalogModerationTabProps { pendingListings: ModerationListing[] }
+interface AdminCatalogModerationTabProps { pendingListings: ModerationListing[]; listingError?: string }
 
 const statusLabels: Record<string, string> = { ACTIVE: 'Faol', DRAFT: 'Qoralama', SOLD: 'Sotilgan', REJECTED: 'Rad etilgan', INACTIVE: 'Nofaol' };
 
-export function AdminCatalogModerationTab({ pendingListings }: AdminCatalogModerationTabProps) {
+export function AdminCatalogModerationTab({ pendingListings, listingError }: AdminCatalogModerationTabProps) {
   const [brands, setBrands] = useState<BrandOption[]>([]);
   const [brandId, setBrandId] = useState('');
   const [modelName, setModelName] = useState('');
@@ -59,7 +59,7 @@ export function AdminCatalogModerationTab({ pendingListings }: AdminCatalogModer
 
       <section>
         <h2 className="border-b border-[var(--border)] pb-3 text-base font-semibold">Yaqinda joylangan e’lonlar</h2>
-        {pendingListings.length ? <ul className="divide-y divide-[var(--border)]">{pendingListings.slice(0, 20).map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-[var(--muted)]">{item.sellerName} · {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so‘m</p></div><span className="rounded bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--muted)]">{statusLabels[item.status] || 'Noma’lum holat'}</span></li>)}</ul> : <p className="py-8 text-sm text-[var(--muted)]">Hozircha e’lonlar mavjud emas.</p>}
+        {listingError ? <p role="alert" className="py-5 text-sm text-red-700">{listingError}</p> : pendingListings.length ? <ul className="divide-y divide-[var(--border)]">{pendingListings.slice(0, 20).map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.title}</p><p className="mt-1 text-xs text-[var(--muted)]">{item.sellerName} · {new Intl.NumberFormat('uz-UZ').format(item.priceUzs)} so‘m</p></div><span className="rounded bg-[var(--surface-muted)] px-2 py-1 text-xs text-[var(--muted)]">{statusLabels[item.status] || 'Noma’lum holat'}</span></li>)}</ul> : <p className="py-8 text-sm text-[var(--muted)]">Hozircha e’lonlar mavjud emas.</p>}
         <p className="mt-4 rounded-md bg-[var(--surface-muted)] p-3 text-xs leading-5 text-[var(--muted)]">E’lon holatini bu sahifadan o‘zgartirib bo‘lmaydi. Ro‘yxat faqat ko‘rish uchun.</p>
       </section>
       <AdminFitmentReview />
