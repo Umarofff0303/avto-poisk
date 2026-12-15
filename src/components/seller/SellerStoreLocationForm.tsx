@@ -16,12 +16,7 @@ import { RegionPicker } from '@/components/ui/RegionPicker';
 import { StoreLocationLinkBuilder } from '@/components/map/StoreLocationLinkBuilder';
 import { REGIONS } from '@/lib/catalog';
 
-interface SellerStoreLocationFormProps {
-  /** Emphasize location link generation first (used on /seller/location). */
-  focusLocation?: boolean;
-}
-
-export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLocationFormProps) {
+export function SellerStoreLocationForm() {
   const { data: session, status } = useSession();
 
   const [loading, setLoading] = useState(true);
@@ -172,17 +167,13 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
         </div>
 
         <div className="overflow-hidden rounded-md border border-[#E2E5EA] bg-white shadow-sm">
-          <div className="border-b border-[#E2E5EA] bg-[#F0F2F5] px-5 py-4">
+          <div className="border-b border-[var(--border)] bg-white px-5 py-4">
             <h1 className="flex items-center gap-2 text-xl font-semibold text-[#182230]">
               <Store className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-              <span>
-                {focusLocation
-                  ? 'Do‘kon Yandex Maps Lokatsiyasini Yaratish'
-                  : 'Do‘kon Manzili va Yandex Maps Lokatsiyasi'}
-              </span>
+              Do‘kon profili
             </h1>
             <p className="mt-0.5 text-xs text-[#667085]">
-              Do‘kon joylashuvini belgilang va xaridorlar bilan Yandex Maps havolasini ulashing.
+              Aloqa ma’lumotlari, manzil va xaritadagi joylashuv.
             </p>
           </div>
 
@@ -208,8 +199,6 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
                 <span>{successMsg}</span>
               </div>
             )}
-
-            {focusLocation && locationBuilderSection}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -332,7 +321,7 @@ export function SellerStoreLocationForm({ focusLocation = false }: SellerStoreLo
               </div>
             </div>
 
-            {!focusLocation && locationBuilderSection}
+            {locationBuilderSection}
 
             <div className="flex justify-end border-t border-[#E2E5EA] pt-3">
                 <button

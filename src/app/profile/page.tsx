@@ -204,11 +204,11 @@ export default function ProfilePage() {
             </Link>
             {role === 'SELLER' && (
               <Link
-                href="/seller/location"
+                href="/seller/profile"
                 className="flex items-center gap-3 p-4 text-sm font-medium hover:bg-slate-50"
               >
                 <Phone size={18} className="text-[var(--accent)]" aria-hidden="true" />
-                <span>Do‘kon lokatsiyasi (Yandex Maps link yaratish)</span>
+                <span>Do‘kon profili</span>
                 <ChevronRight size={15} className="ml-auto text-[#667085]" aria-hidden="true" />
               </Link>
             )}

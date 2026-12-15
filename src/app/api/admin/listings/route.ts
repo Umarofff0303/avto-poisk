@@ -78,9 +78,12 @@ export async function PATCH(request: NextRequest) {
   const input = StatusInput.safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ error: 'E’lon holati noto‘g‘ri.' }, { status: 400 });
   const result = await prisma.listing.updateMany({
-    where: { id: input.data.listingId },
-    data: { status: input.data.status },
+    where: { id: input.data.listingId, ...(input.data.status === 'ACTIVE' ? { OR: [{ quantity: null }, { quantity: { gt: 0 } }] } : {}) },
+    data: { status: input.data.status, ...(input.data.status === 'SOLD' ? { quantity: 0 } : {}) },
   });
+  if (!result.count && input.data.status === 'ACTIVE' && await prisma.listing.count({ where: { id: input.data.listingId, quantity: 0 } })) {
+    return NextResponse.json({ error: 'Avval mahsulot qoldig‘ini kiriting.' }, { status: 409 });
+  }
   if (!result.count) return NextResponse.json({ error: 'E’lon topilmadi.' }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

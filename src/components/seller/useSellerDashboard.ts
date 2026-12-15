@@ -25,7 +25,9 @@ export interface SellerCustomerRequest {
 
 interface ListingResponse {
   listings: SellerDashboardListing[];
-  total: number;
+  active: number;
+  drafts: number;
+  missingImage: number;
 }
 
 interface RequestResponse {
@@ -35,17 +37,20 @@ interface RequestResponse {
 
 interface BillingResponse {
   walletBalance: number;
+  chargeMode: 'FREE' | 'FIXED_FEE' | 'PERCENTAGE';
   freeQuotaUsed: number;
   freeListingLimit: number;
 }
 
 export interface SellerDashboardData {
+  missingImage: number;
   active: number;
   drafts: number;
   listings: SellerDashboardListing[];
   requests: SellerCustomerRequest[];
   requestTotal: number;
   walletBalance: number;
+  chargeMode: 'FREE' | 'FIXED_FEE' | 'PERCENTAGE';
   freeQuotaUsed: number;
   freeListingLimit: number;
 }
@@ -73,17 +78,14 @@ export function useSellerDashboard() {
     setLoading(true);
     setError('');
     Promise.all([
-      getJson<ListingResponse>('/api/seller/listings?status=ACTIVE&page=1', controller.signal),
-      getJson<ListingResponse>('/api/seller/listings?status=DRAFT&page=1', controller.signal),
-      getJson<ListingResponse>('/api/seller/listings?status=all&page=1', controller.signal),
+      getJson<ListingResponse>('/api/seller/listings?summary=1', controller.signal),
       getJson<BillingResponse>('/api/seller/billing-status', controller.signal),
       getJson<RequestResponse>('/api/requests?limit=5&offset=0', controller.signal),
-    ]).then(([active, drafts, allListings, billing, requests]) => {
+    ]).then(([summary, billing, requests]) => {
       if (controller.signal.aborted) return;
       setData({
-        active: active.total,
-        drafts: drafts.total,
-        listings: allListings.listings.slice(0, 5),
+        ...summary,
+        chargeMode: billing.chargeMode,
         requests: requests.requests,
         requestTotal: requests.total,
         walletBalance: billing.walletBalance,

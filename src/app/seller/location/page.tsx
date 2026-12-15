@@ -1,7 +1,5 @@
-'use client';
-
-import { SellerStoreLocationForm } from '@/components/seller/SellerStoreLocationForm';
+import { redirect } from 'next/navigation';
 
 export default function SellerLocationPage() {
-  return <SellerStoreLocationForm focusLocation={true} />;
+  redirect('/seller/profile');
 }

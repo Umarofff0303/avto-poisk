@@ -72,6 +72,11 @@ describe('Telegram Bot Interactive Search & Location Experience', () => {
       expect(adminMenu).not.toContain('/seller/');
       expect(sellerMenu).toContain('/seller/listings');
       expect(sellerMenu).toContain('/seller/requests');
+      for (const path of ['/seller/listings/new', '/seller/profile', '/seller/import', '/seller/wallet', 'stock:0']) {
+        expect(sellerMenu).toContain(path);
+        expect(buyerMenu).not.toContain(path);
+      }
+      expect(sellerMenu).not.toContain('/seller/location');
       expect(sellerMenu).toContain('/compare');
       expect(sellerMenu).not.toContain('/admin');
       expect(buyerMenu).toContain('/seller/register');

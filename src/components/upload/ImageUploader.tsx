@@ -78,13 +78,13 @@ export function ImageUploader({ onUploadComplete, initialImages = [], maxImages 
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`flex flex-1 items-center justify-center gap-2 text-sm font-medium text-gray-700 disabled:opacity-50 ${compact ? 'px-3' : 'min-h-24 w-full flex-col'}`}>
         {busy ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
         {busy ? 'Yuklanmoqda…' : compact ? 'Rasm yuklash' : 'Rasmni tashlang yoki fayl tanlang'}
-        {!compact && <span className="text-xs font-normal text-gray-500">Rasm serverda WebP formatida siqiladi, asl nusxasi ham saqlanadi</span>}
+        {!compact && <span className="text-xs font-normal text-gray-500">{uploadEndpoint.includes('receipt') ? 'Chek rasmi · 20 MB gacha' : 'Rasm serverda WebP formatida siqiladi, asl nusxasi ham saqlanadi'}</span>}
       </button>
       <button type="button" disabled={busy} onClick={() => camera.current?.click()} aria-label="Kameradan surat olish" className={`flex items-center justify-center gap-2 text-xs text-gray-600 ${compact ? 'border-l border-gray-200 px-3' : 'mt-2 w-full border-t border-gray-200 pt-3'}`}><Camera size={16} />{!compact && 'Kameradan olish'}</button>
     </div>}
     {items.length > 0 && <div className="mt-2 flex flex-wrap gap-2">
       {items.map(item => <div key={item.id} className="relative h-16 w-16 rounded border border-gray-300 bg-gray-50">
-        <Image src={item.preview} alt="Detal namunasi" fill unoptimized sizes="64px" className="rounded object-cover" />
+        <Image src={item.preview} alt={uploadEndpoint.includes('receipt') ? 'To‘lov cheki' : 'Detal namunasi'} fill unoptimized sizes="64px" className="rounded object-cover" />
         {item.status === 'loading' && <span className="absolute inset-0 grid place-items-center bg-white/80 text-gray-700"><Loader2 size={18} className="animate-spin" /></span>}
         {item.status === 'error' && <span title={item.error} className="absolute inset-0 grid place-items-center bg-red-50/90 text-red-700"><AlertCircle size={20} /></span>}
         <button type="button" disabled={item.status === 'loading'} aria-label="Rasmni olib tashlash" onClick={() => remove(item.id)} className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded border border-gray-300 bg-white text-gray-600 disabled:hidden"><X size={13} /></button>

@@ -18,6 +18,7 @@ const ListingInput = z.object({
   condition: z.enum(['NEW', 'USED', 'ORIGINAL', 'ANALOG']).default('NEW'),
   origin: z.enum(['ORIGINAL', 'ANALOG']).nullable().optional(),
   currency: z.enum(['UZS', 'USD']).default('UZS'),
+  quantity: z.number().int().min(1).max(2147483647).optional(),
   price: z.coerce.number().finite().positive(),
   description: z.string().max(4000).nullable().optional(),
   carModelIds: z.array(z.string().min(1).max(100)).min(1).max(20),
@@ -32,7 +33,22 @@ export async function GET(req: NextRequest) {
     if (!session?.user?.id) return NextResponse.json({ error: 'UNAUTHORIZED', message: 'Avval tizimga kiring.' }, { status: 401 });
     const seller = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true } });
     if (!seller || !['SELLER', 'ADMIN'].includes(seller.role)) return NextResponse.json({ error: 'FORBIDDEN', message: 'Sotuvchi sifatida tasdiqlanishingiz kerak.' }, { status: 403 });
+    if (req.nextUrl.searchParams.get('summary') === '1') {
+      const where = { sellerId: session.user.id };
+      const [counts, missingImage, listings] = await Promise.all([
+        prisma.listing.groupBy({ by: ['status'], where, _count: true }),
+        prisma.listing.count({ where: { ...where, images: { isEmpty: true } } }),
+        prisma.listing.findMany({ where, take: 5, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          select: { id: true, title: true, oemNumber: true, status: true, priceUzs: true, priceUsd: true, currency: true } }),
+      ]);
+      return NextResponse.json({
+        active: counts.find(row => row.status === 'ACTIVE')?._count ?? 0,
+        drafts: counts.find(row => row.status === 'DRAFT')?._count ?? 0,
+        missingImage, listings: listings.map(row => ({ ...row, priceUzs: Number(row.priceUzs), priceUsd: Number(row.priceUsd) })),
+      });
+    }
     const parsed = z.object({
+      missingImage: z.enum(['1', '0']).optional(),
       q: z.string().max(200).default(''),
       status: z.enum(['all', 'ACTIVE', 'SOLD', 'DRAFT']).default('all'),
       page: z.coerce.number().int().min(1).max(10000).default(1),
@@ -40,6 +56,7 @@ export async function GET(req: NextRequest) {
     if (!parsed.success) return NextResponse.json({ error: 'INVALID_INPUT', message: 'Filtrlar noto‘g‘ri.' }, { status: 400 });
     const { q, status, page } = parsed.data;
     const where: Prisma.ListingWhereInput = { sellerId: session.user.id,
+      ...(parsed.data.missingImage === '1' ? { images: { isEmpty: true } } : {}),
       ...(status !== 'all' ? { status } : {}),
       ...(q ? { OR: [{ title: { contains: q, mode: 'insensitive' } }, { oemNumber: { contains: q, mode: 'insensitive' } }] } : {}),
     };
@@ -47,7 +64,7 @@ export async function GET(req: NextRequest) {
       prisma.listing.count({ where }),
       prisma.listing.findMany({ where, include: listingInclude, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * 40, take: 40 }),
     ]);
-    return NextResponse.json({ listings: items.map(item => serializeListing(item)), total, page, pageSize: 40 });
+    return NextResponse.json({ listings: items.map(item => ({ ...serializeListing(item), quantity: item.quantity })), total, page, pageSize: 40 });
   } catch (error) {
     console.error('[Seller listings]', error);
     return NextResponse.json({ error: 'LOAD_FAILED', message: 'E’lonlarni yuklab bo‘lmadi.' }, { status: 500 });
@@ -61,7 +78,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
-    const sessionRole = (session.user as any)?.role;
+    const sessionRole = session.user.role;
     if (sessionRole !== 'SELLER' && sessionRole !== 'ADMIN') {
       return NextResponse.json(
         {
@@ -229,6 +246,7 @@ export async function POST(req: NextRequest) {
             category: category || null,
             condition: condition || 'NEW',
             origin,
+            quantity: input.data.quantity,
             priceUsd,
             priceUzs,
             currency: currency || 'UZS',

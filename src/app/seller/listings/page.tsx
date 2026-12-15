@@ -1,86 +1,55 @@
 'use client';
+import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
-import { Plus, Search, Upload, Wallet } from 'lucide-react';
+import { ImageOff, Plus, RefreshCw, Search, Upload, Wallet } from 'lucide-react';
+import { Input } from '@/components/ui/Input';
 import { InventoryRow } from '@/components/seller/InventoryRow';
 import { InventoryPagination } from '@/components/seller/InventoryPagination';
 import { useSellerInventory } from '@/components/seller/useSellerInventory';
 export default function SellerListingsPage() {
- const { listings, setListings, total, query, setQuery, status, setStatus, page, setPage, loading, error, accessStatus, setRetry } = useSellerInventory();
+ const { missingImage, setMissingImage, listings, updateRow, refreshRows, total, query, setQuery, status, setStatus, page, setPage, loading, error, accessStatus, setRetry } = useSellerInventory();
   return (
-    <div className="catalog-width">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            Mening e’lonlarim{' '}
-            <span className="tabular-nums text-sm font-normal text-muted">{total}</span>
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Narx ustiga bosing. Qoralamalarga model tanlab faollashtiring.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/seller/wallet"
-            className="flex h-9 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 text-xs font-medium"
-          >
-            <Wallet size={14} />
-            Hamyon
+    <div className="seller-stock">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+          E’lonlar
+          <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium tabular-nums text-gray-600">{total}</span>
+        </h1>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Link href="/seller/wallet" aria-label="Hamyon" title="Hamyon" className="stock-wide grid size-11 place-items-center rounded-lg text-gray-600 hover:bg-gray-100">
+            <Wallet size={18}/>
           </Link>
-          <Link
-            href="/seller/import"
-            className="flex h-9 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 text-xs font-medium"
-          >
-            <Upload size={14} />
-            Excel yuklash
+          <Link href="/seller/import" aria-label="Excel yuklash" title="Excel yuklash" className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 hover:bg-gray-50">
+            <Upload size={16}/><span className="stock-wide">Excel yuklash</span>
           </Link>
-          <Link
-            href="/seller/listings/new"
-            className="flex h-9 items-center gap-1.5 rounded bg-[var(--accent)] px-3 text-xs font-bold text-white hover:bg-[var(--accent-hover)]"
-          >
-            <Plus size={14} />
-            E’lon qo‘shish
+          <Link href="/seller/listings/new" aria-label="E’lon qo‘shish" className="flex h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-3 font-semibold text-white hover:bg-[var(--accent-hover)]">
+            <Plus size={17}/><span>Qo‘shish</span>
           </Link>
         </div>
       </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="field-group flex h-10 min-w-52 flex-1 items-center rounded border border-gray-300 bg-white px-3">
-          <Search size={16} className="text-gray-400" />
-          <input
-            aria-label="O‘z e’lonlaringizni qidirish"
-            placeholder="Detal nomi yoki OEM kodi"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent px-2 text-sm outline-none"
-          />
+      <div className="mb-4 flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"/>
+          <Input type="search" aria-label="O‘z e’lonlaringizni qidirish" placeholder="Detal yoki OEM kodi"
+            value={query} onChange={e => setQuery(e.target.value)} className="pl-10"/>
         </div>
-
-        <select
-          aria-label="E’lon mavjudligi"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="h-10 rounded border border-gray-300 bg-white px-3 text-sm"
-        >
-          <option value="all">Barcha holatlar</option>
-          <option value="ACTIVE">Bor (Faol)</option>
-          <option value="SOLD">Tugadi</option>
-          <option value="DRAFT">Qoralamalar (Model kerak)</option>
-        </select>
-
-        <button
-          type="button"
-          onClick={() => setRetry((value) => value + 1)}
-          className="h-10 rounded border border-gray-300 bg-white px-3 text-sm"
-        >
-          Yangilash
-        </button>
+        <Button variant={missingImage ? 'primary' : 'secondary'} aria-label="Rasmsiz" title="Rasmsiz e’lonlar" aria-pressed={missingImage}
+          className="px-3" onClick={() => { setMissingImage(!missingImage); setPage(1); }}>
+          <ImageOff size={16}/><span className="stock-wide">Rasmsiz</span>
+        </Button>
+        <Button variant="secondary" aria-label="Yangilash" title="Yangilash" className="w-11 px-0" disabled={loading}
+          onClick={() => setRetry(value => value + 1)}><RefreshCw size={16}/></Button>
+      </div>
+      <div role="group" aria-label="E’lon holati" className="stock-tabs mb-4 flex gap-6 border-b border-gray-200">
+        {[['all','Barchasi'],['ACTIVE','Faol'],['SOLD','Tugagan'],['DRAFT','Qoralama']].map(([key,label]) =>
+          <Button key={key} variant="ghost" aria-pressed={status === key} onClick={() => { setStatus(key); setPage(1); }}
+            className="rounded-none border-0 border-b-2 px-0 font-medium hover:bg-transparent aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--accent)]">
+            {label}
+          </Button>)}
       </div>
 
       {loading ? (
-        <p role="status" className="rounded border border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+        <p role="status" className="rounded-lg border border-[var(--border)] bg-white p-8 text-center text-sm text-gray-500">
           E’lonlar yuklanmoqda…
         </p>
       ) : error ? (
@@ -101,12 +70,12 @@ export default function SellerListingsPage() {
           )}
         </div>
       ) : listings.length ? (
-        <div className="overflow-x-auto rounded border border-gray-300 bg-white">
+        <div className="stock-list rounded-xl border border-gray-200 bg-white">
           <table className="seller-inventory w-full border-collapse text-left">
             <caption className="sr-only">E’lon narxi, mavjudligi va yetkazib berishni tahrirlash</caption>
-            <thead className="border-b border-gray-300 bg-gray-50 text-xs font-semibold text-gray-500">
+            <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500">
               <tr>
-                {['Detal / OEM / mos avtomobillar', 'Narx', 'Mavjudlik', 'Yetkazib berish'].map((label) => (
+                {['Mahsulot', 'Narx', 'Qoldiq (dona)', 'Yetkazish', 'Amal'].map((label) => (
                   <th key={label} scope="col" className="px-4 py-3">
                     {label}
                   </th>
@@ -118,18 +87,15 @@ export default function SellerListingsPage() {
                 <InventoryRow
                   key={listing.id}
                   listing={listing}
-                  onUpdate={(updated) =>
-                    setListings((previous) =>
-                      previous.map((item) => (item.id === updated.id ? updated : item))
-                    )
-                  }
+                  onUpdate={updateRow}
+                  onDelete={refreshRows}
                 />
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <div className="rounded border border-gray-300 bg-white p-8 text-center">
+        <div className="rounded-lg border border-[var(--border)] bg-white p-8 text-center">
           <p className="text-sm text-gray-500">
             {query ? 'Mos e’lon topilmadi.' : 'Bu ro‘yxatda hali e’lon yo‘q.'}
           </p>

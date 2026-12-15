@@ -9,6 +9,9 @@ export async function GET() {
       return NextResponse.json({ error: 'Avtorizatsiyadan o‘ting' }, { status: 401 });
     }
 
+    if (session.user.role !== 'SELLER' && session.user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Ruxsat berilmagan.' }, { status: 403 });
+    }
     const userId = session.user.id;
 
     const [user, config, topUps, transactions] = await Promise.all([
@@ -20,7 +23,7 @@ export async function GET() {
         take: 20,
       }),
       prisma.walletTransaction.findMany({
-        where: { userId },
+        where: { userId, OR: [{ topUpRequestId: null }, { type: { not: 'TOP_UP' } }] },
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
@@ -32,11 +35,12 @@ export async function GET() {
 
     const effectiveConfig = config || {
       freeListingLimit: 20,
-      adminCardNumber: '8600 0000 0000 0000',
+      adminCardNumber: '',
       adminCardName: 'AvtoPoisk Rasmiy Admin',
     };
 
-    // Combine topUps and transactions for display
+    const digits = effectiveConfig.adminCardNumber.replace(/\s/g, '');
+    const configured = /^\d{16}$/.test(digits) && !['8600000000000000', '8600123456789012', '0000000000000000'].includes(digits);
     const transactionItems = topUps.map((t) => ({
       id: t.id,
       amount: Number(t.amount),
@@ -51,9 +55,15 @@ export async function GET() {
       walletBalance: Number(user.walletBalance),
       freeQuotaUsed: user.freeQuotaUsed,
       freeListingLimit: effectiveConfig.freeListingLimit,
-      adminCardNumber: effectiveConfig.adminCardNumber,
+      adminCardNumber: configured ? digits.replace(/(.{4})(?=.)/g, '$1 ') : '',
+      chargeMode: config?.chargeMode ?? 'FREE',
+      fixedFeeAmount: Number(config?.fixedFeeAmount ?? 0),
+      percentageRate: Number(config?.percentageRate ?? 0),
       adminCardName: effectiveConfig.adminCardName,
-      transactions: transactionItems,
+      transactions: [...transactionItems, ...transactions.map(item => ({
+        id: item.id, type: item.type, status: item.status, amount: Number(item.amount),
+        createdAt: item.createdAt.toISOString(), adminNotes: item.type === 'ADMIN_ADJUSTMENT' ? item.description?.split(' (Admin:')[0] : null,
+      }))].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20),
     });
   } catch (error) {
     console.error('Fetch seller wallet error:', error);

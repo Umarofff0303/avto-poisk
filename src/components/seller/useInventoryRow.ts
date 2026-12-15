@@ -1,10 +1,11 @@
 'use client';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { useCurrency } from '@/context/CurrencyContext';
 import type { ListingItem } from '@/components/listings/ListingCard';
 import type { CarModelOption } from '@/components/search/CarModelPicker';
-export interface SellerListing extends ListingItem { currency: 'UZS' | 'USD'; status: string; updatedAt: string; carBrands?: string[] }
-export function useInventoryRow(listing: SellerListing, onUpdate: (listing: SellerListing) => void) {
+export interface SellerListing extends ListingItem { quantity: number | null; currency: 'UZS' | 'USD'; status: string; updatedAt: string; carBrands?: string[] }
+export function useInventoryRow(listing: SellerListing, onUpdate: (listing: SellerListing) => void, onDelete: () => void) {
   const { formatPrice } = useCurrency();
   const [editing, setEditing] = useState(false);
   const [selectingModel, setSelectingModel] = useState(false);
@@ -19,6 +20,7 @@ export function useInventoryRow(listing: SellerListing, onUpdate: (listing: Sell
   const isDraft = listing.status === 'DRAFT';
 
   const patch = async (change: {
+    quantity?: number;
     price?: number;
     currency?: 'UZS' | 'USD';
     status?: 'ACTIVE' | 'SOLD' | 'DRAFT';
@@ -48,6 +50,22 @@ export function useInventoryRow(listing: SellerListing, onUpdate: (listing: Sell
     }
   };
 
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const params = new URLSearchParams({ updatedAt: listing.updatedAt });
+      const response = await fetch('/api/seller/listings/' + listing.id + '?' + params, { method: 'DELETE' });
+      if (!response.ok) throw new Error((await response.json()).message);
+      toast.success('E’lon o‘chirildi');
+      onDelete();
+    } catch (failure) {
+      toast.error(failure instanceof Error ? failure.message : 'O‘chirib bo‘lmadi.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const savePrice = (event: FormEvent) => {
     event.preventDefault();
     if (!price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
@@ -65,6 +83,6 @@ export function useInventoryRow(listing: SellerListing, onUpdate: (listing: Sell
     void patch({ carModelIds: [selectedModels[0].id], status: 'ACTIVE' });
   };
 
-  return { listing, formatPrice, editing, setEditing, selectingModel, setSelectingModel, selectedModels, setSelectedModels, price, setPrice, currency, setCurrency, busy, error, setError, saved, editable, isDraft, patch, savePrice, activateWithModel };
+  return { remove, listing, formatPrice, editing, setEditing, selectingModel, setSelectingModel, selectedModels, setSelectedModels, price, setPrice, currency, setCurrency, busy, error, setError, saved, editable, isDraft, patch, savePrice, activateWithModel };
 }
 export type InventoryRowState = ReturnType<typeof useInventoryRow>;

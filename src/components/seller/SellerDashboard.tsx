@@ -35,7 +35,7 @@ export function SellerDashboard() {
         </div>
       ) : null}
 
-      <section aria-label="Hisob va e’lonlar holati" className="mb-7 grid grid-cols-2 border-y border-[var(--border)] bg-white sm:grid-cols-4">
+      <section aria-label="Hisob va e’lonlar holati" className="mb-7 grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--border)] bg-white sm:grid-cols-4">
         {[
           { label: 'Faol e’lonlar', value: loading || error ? '—' : String(data?.active ?? 0), href: '/seller/listings?status=ACTIVE' },
           { label: 'Qoralamalar', value: loading || error ? '—' : String(data?.drafts ?? 0), href: '/seller/listings?status=DRAFT' },
@@ -44,13 +44,13 @@ export function SellerDashboard() {
         ].map((item, index) => (
           <Link key={item.label} href={item.href} className={`min-h-[92px] px-4 py-4 hover:bg-slate-50 ${index < 3 ? 'border-b border-[var(--border)] sm:border-b-0 sm:border-r' : ''}`}>
             <span className="text-xs text-slate-500">{item.label}</span>
-            <strong className="mt-2 block truncate text-lg font-semibold tabular-nums text-[var(--foreground)]">{item.value}</strong>
+            <strong className="mt-2 block break-words text-xl sm:text-2xl font-semibold tabular-nums text-[var(--foreground)]">{item.value}</strong>
           </Link>
         ))}
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <section className="min-w-0 border border-[var(--border)] bg-white">
+        <section className="min-w-0 rounded-xl border border-[var(--border)] bg-white">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
             <div><h2 className="text-sm font-semibold">Yangi mijoz so‘rovlari</h2><p className="mt-0.5 text-xs text-slate-500">Mos ehtiyot qismlarga yuborilgan so‘rovlar</p></div>
             <Link href="/seller/requests" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)]">Barchasi <ArrowUpRight size={14} aria-hidden="true" /></Link>
@@ -69,7 +69,7 @@ export function SellerDashboard() {
           ) : <div className="px-4 py-9 text-center text-sm text-slate-500">Hozircha ochiq so‘rov yo‘q.</div>}
         </section>
 
-        <section className="min-w-0 border border-[var(--border)] bg-white">
+        <section className="min-w-0 rounded-xl border border-[var(--border)] bg-white">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
             <div><h2 className="text-sm font-semibold">So‘nggi e’lonlar</h2><p className="mt-0.5 text-xs text-slate-500">Narx va mavjudlikni boshqaring</p></div>
             <Link href="/seller/listings" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)]">Ro‘yxat <ArrowUpRight size={14} aria-hidden="true" /></Link>
@@ -78,8 +78,8 @@ export function SellerDashboard() {
             <ul className="divide-y divide-[var(--border)]">
               {data.listings.slice(0, 5).map((listing) => (
                 <li key={listing.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <span className="min-w-0"><Link href={`/listings/${listing.id}`} className="block truncate text-sm font-medium hover:underline">{listing.title}</Link><span className="mt-1 block truncate font-mono text-xs text-slate-500">OEM: {listing.oemNumber || 'Ko‘rsatilmagan'}</span></span>
-                  <span className="shrink-0 text-right"><strong className="block text-sm font-semibold tabular-nums">{new Intl.NumberFormat('uz-UZ', { maximumFractionDigits: 2 }).format(listing.currency === 'USD' ? listing.priceUsd : listing.priceUzs)} {listing.currency}</strong><span className={`mt-1 block text-xs ${listing.status === 'ACTIVE' ? 'text-emerald-700' : 'text-amber-700'}`}>{listing.status === 'ACTIVE' ? 'Faol' : 'Qoralama'}</span></span>
+                  <span className="min-w-0"><Link href={listing.status === 'ACTIVE' ? `/listings/${listing.id}` : '/seller/listings'} className="block truncate text-sm font-medium hover:underline">{listing.title}</Link><span className="mt-1 block truncate font-mono text-xs text-slate-500">OEM: {listing.oemNumber || 'Ko‘rsatilmagan'}</span></span>
+                  <span className="shrink-0 text-right"><strong className="block text-sm font-semibold tabular-nums">{new Intl.NumberFormat('uz-UZ', { maximumFractionDigits: 2 }).format(listing.currency === 'USD' ? listing.priceUsd : listing.priceUzs)} {listing.currency}</strong><span className={`mt-1 block text-xs ${listing.status === 'ACTIVE' ? 'text-emerald-700' : 'text-amber-700'}`}>{({ ACTIVE: 'Faol', SOLD: 'Tugadi', INACTIVE: 'Nofaol', REJECTED: 'Rad etilgan', DRAFT: 'Qoralama' } as Record<string, string>)[listing.status] || listing.status}</span></span>
                 </li>
               ))}
             </ul>
@@ -87,7 +87,10 @@ export function SellerDashboard() {
         </section>
       </div>
 
-      {!loading && data && <p className="mt-5 flex items-center gap-2 text-xs text-slate-500"><ClipboardList size={14} aria-hidden="true" /> Bepul e’lonlar: {data.freeQuotaUsed} / {data.freeListingLimit} ishlatilgan</p>}
+      {!loading && !!data?.missingImage && <Link href="/seller/listings?missingImage=1" className="mt-5 flex items-center justify-between rounded-xl border border-[var(--border)] p-4 text-sm font-medium hover:bg-slate-50">
+        {data.missingImage} ta e’londa rasm yo‘q <span className="flex items-center gap-1 text-[var(--accent)]">Ko‘rish <ArrowUpRight size={16}/></span>
+      </Link>}
+      {!loading && data && <p className="mt-5 flex items-center gap-2 text-xs text-slate-500"><ClipboardList size={14} aria-hidden="true" /> <span>{data.chargeMode === 'FREE' ? 'E’lon joylash bepul' : <>Bepul e’lonlar: {data.freeQuotaUsed} / {data.freeListingLimit} ishlatilgan</>}</span></p>}
     </div>
   );
 }

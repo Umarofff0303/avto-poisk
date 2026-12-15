@@ -1,32 +1,33 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ImageOff, Loader2, Check, Car } from 'lucide-react';
+import { Package, Loader2, Check, Car } from 'lucide-react';
+import { CategoryIcon } from '@/components/search/CategoryIcon';
+import { PART_ZONES } from '@/lib/part-zones';
 import { requiresUnoptimizedImage } from '@/lib/image-variants';
 import { CarModelPicker } from '@/components/search/CarModelPicker';
 import type { InventoryRowState } from './useInventoryRow';
 export function InventoryDetailCell({ state }: { state: InventoryRowState }) {
   const { listing, isDraft, selectingModel, selectedModels, setSelectedModels, busy, activateWithModel, setSelectingModel } = state;
-  return (<td data-label="Detal" className="w-[35%] min-w-60 px-4 py-3">
-        <div className="mb-3 flex items-start gap-3"><div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-[var(--surface-muted)]">{listing.images[0] ? <Image src={listing.images[0]} alt="" fill sizes="64px" unoptimized={requiresUnoptimizedImage(listing.images[0])} className="object-contain" /> : <ImageOff className="m-5 size-6 text-muted" aria-label="Rasm mavjud emas" />}</div><Link href={`/listings/${listing.id}`} className="text-sm font-medium hover:underline">
-          {listing.title}
-        </Link></div>
-        <div className="mt-1 flex items-center gap-2 text-xs text-gray-500">
-          <span className="font-mono tabular-nums">{listing.oemNumber || 'OEM yo‘q'}</span>
-          {listing.category && <><span>·</span><span>{listing.category}</span></>}
-          <span>·</span>
-          <span>{listing.condition === 'USED' ? 'Ishlatilgan' : 'Yangi'}{listing.origin ? ` · ${listing.origin === 'ORIGINAL' ? 'Original' : 'Analog'}` : ''}</span>
-          {isDraft && (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-              Model kutilmoqda
-            </span>
-          )}
+  const zone = PART_ZONES.find(item => item.label === listing.category || item.id === listing.category);
+  const models = [listing.carBrands?.join(', '), listing.carModels?.join(' · ')].filter(Boolean).join(' ');
+  const condition = listing.condition === 'USED' ? 'Ishlatilgan' : 'Yangi';
+  return (<td data-label="Detal" className="px-4 py-4">
+        <div className="flex items-center gap-3">
+          <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-slate-500">
+            {listing.images[0] ? <Image src={listing.images[0]} alt="" fill sizes="56px" unoptimized={requiresUnoptimizedImage(listing.images[0])} className="object-contain"/>
+              : <span role="img" aria-label="Rasm mavjud emas" title={listing.category || 'Rasm mavjud emas'}>
+                {zone ? <CategoryIcon category={zone.id} className="size-9"/> : <Package size={24}/>}
+              </span>}
+          </div>
+          <div className="min-w-0 space-y-1 text-xs text-gray-600">
+            <div className="text-sm font-semibold text-gray-900">
+              {listing.status === 'ACTIVE' ? <Link href={'/listings/' + listing.id} className="hover:text-blue-700 hover:underline">{listing.title}</Link> : listing.title}
+            </div>
+            <p>{listing.oemNumber && <span className="font-mono">OEM {listing.oemNumber} · </span>}{condition}{listing.origin ? (listing.origin === 'ORIGINAL' ? ' · Original' : ' · Analog') : ''}</p>
+            <p>{[models, listing.category].filter(Boolean).join(' · ') || 'Model biriktirilmagan'}</p>
+          </div>
         </div>
-        <p className="mt-1 text-[11px] text-gray-400">
-          {listing.carModels && listing.carModels.length > 0
-            ? `${listing.carBrands?.length ? `${listing.carBrands.join(', ')}: ` : ''}${listing.carModels.join(' · ')}`
-            : 'Avtomobil modeli biriktirilmagan'}
-        </p>
 
         {/* Model Selector for DRAFT / NEEDS_REVIEW listings */}
         {isDraft && (

@@ -1,12 +1,13 @@
 'use client';
 
+import { Input } from '@/components/ui/Input';
 import type { NewListingForm } from './useNewListing';
 
 export function ListingPriceFields({ form }: { form: NewListingForm }) {
   const { condition, setCondition, origin, setOrigin, currency, setCurrency, price, setPrice, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails } = form;
   return <div className="space-y-4">
         {/* Condition & Price */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
               Holati
@@ -62,6 +63,10 @@ export function ListingPriceFields({ form }: { form: NewListingForm }) {
               required
             />
           </div>
+          <label className="text-xs font-bold text-slate-700">Qoldiq (dona)
+            <Input className="mt-1" type="number" inputMode="numeric" min={1} max={2147483647} required
+              value={form.quantity} onChange={event => form.setQuantity(event.target.value)} />
+          </label>
         </div>
 
         <div className="rounded border border-[var(--border)] bg-white p-4">

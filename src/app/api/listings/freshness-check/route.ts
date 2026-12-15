@@ -78,6 +78,8 @@ async function handleFreshnessCheck(req: NextRequest) {
         listingId: listing.id,
         title: listing.title,
         priceUzs: Number(listing.priceUzs),
+        quantity: listing.quantity,
+        updatedAt: listing.updatedAt,
       });
 
       if (delivered) {

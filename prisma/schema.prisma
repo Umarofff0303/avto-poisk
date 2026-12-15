@@ -203,6 +203,7 @@ model Listing {
   currency          String            @default("USD") // Base currency input by seller
   images            String[]          @default([]) // URLs to optimized WebP; originals live in file storage
   status            ListingStatus     @default(ACTIVE)
+  quantity          Int?              // null means stock has not been counted yet
   contactClicks     Int               @default(0) // Phone / Telegram click telemetry
   deliveryAvailable Boolean           @default(false)
   deliveryDetails   String?           // Seller-confirmed carrier or delivery terms

@@ -22,6 +22,7 @@ export function useNewListing() {
   const [condition, setCondition] = useState<'NEW' | 'USED'>('NEW');
   const [origin, setOrigin] = useState<'ORIGINAL' | 'ANALOG' | ''>('');
   const [currency, setCurrency] = useState<'UZS' | 'USD'>('UZS');
+  const [quantity, setQuantity] = useState('1');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
@@ -151,8 +152,9 @@ export function useNewListing() {
           oemNumber: oemNumber.trim() || null,
           category: category.trim() || null,
           condition,
-          origin,
+          origin: origin || null,
           currency,
+          quantity: Number(quantity),
           price: numericPrice,
           description: description.trim() || null,
           carModelIds: selectedModels.map((model) => model.id),
@@ -169,7 +171,7 @@ export function useNewListing() {
 
           return;
         }
-        throw new Error(errJson.error || 'E‘lonni yaratishda xatolik yuz berdi');
+        throw new Error(errJson.message || errJson.error || 'E‘lonni yaratishda xatolik yuz berdi');
       }
 
       router.push('/seller/listings');
@@ -180,7 +182,7 @@ export function useNewListing() {
     }
   };
 
-  return { title, setTitle, oemNumber, setOemNumber, category, setCategory, condition, setCondition, origin, setOrigin, currency, setCurrency, price, setPrice, description, setDescription, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails, uploading, setUploading, selectedModels, setSelectedModels, images, setImages, billing, isSubmitting, isAutofilling, handleAiAutofill, errorMsg, calculatedFeeUzs, hasInsufficientBalance, handleSubmit };
+  return { quantity, setQuantity, title, setTitle, oemNumber, setOemNumber, category, setCategory, condition, setCondition, origin, setOrigin, currency, setCurrency, price, setPrice, description, setDescription, deliveryAvailable, setDeliveryAvailable, deliveryDetails, setDeliveryDetails, uploading, setUploading, selectedModels, setSelectedModels, images, setImages, billing, isSubmitting, isAutofilling, handleAiAutofill, errorMsg, calculatedFeeUzs, hasInsufficientBalance, handleSubmit };
 }
 
 export type NewListingForm = ReturnType<typeof useNewListing>;

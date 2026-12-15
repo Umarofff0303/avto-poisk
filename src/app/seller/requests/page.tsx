@@ -78,8 +78,8 @@ export default function SellerRequestsPage() {
       </div>
 
       {error ? <div role="alert" className="border border-red-200 bg-white p-5 text-sm text-red-700">{error}<button type="button" onClick={() => setRetry((value) => value + 1)} className="ml-3 font-semibold underline">Qayta urinish</button></div> : loading ? <div role="status" className="border border-[var(--border)] bg-white p-10 text-center text-sm text-slate-500">So‘rovlar yuklanmoqda…</div> : visibleRequests.length ? (
-        <div className="overflow-x-auto border border-[var(--border)] bg-white">
-          <table className="w-full min-w-[760px] border-collapse text-left">
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-white">
+          <table className="seller-requests w-full md:min-w-[760px] border-collapse text-left">
             <caption className="sr-only">Mijozlarning ochiq ehtiyot qism so‘rovlari</caption>
             <thead className="border-b border-[var(--border)] bg-[#F0F2F5] text-xs font-semibold text-slate-600">
               <tr>{['Detal', 'Avtomobil', 'Holati', 'Hudud', 'Takliflar', 'Sana', ''].map((label) => <th key={label || 'action'} scope="col" className="px-4 py-3">{label}</th>)}</tr>
@@ -87,13 +87,13 @@ export default function SellerRequestsPage() {
             <tbody className="divide-y divide-[var(--border)]">
               {visibleRequests.map((request) => (
                 <tr key={request.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3"><strong className="block text-sm font-medium">{request.partName}</strong>{request.condition && <span className="mt-1 block text-xs text-slate-500">{conditionLabel[request.condition] || request.condition}</span>}</td>
-                  <td className="px-4 py-3 text-sm">{request.carBrand} {request.carModel}{request.year ? ` · ${request.year}` : ''}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">Ochiq</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{request.region || 'Ko‘rsatilmagan'}</td>
-                  <td className="px-4 py-3 text-sm tabular-nums">{request.offersCount}</td>
-                  <td className="px-4 py-3 text-sm text-slate-600">{new Date(request.createdAt).toLocaleDateString('uz-UZ')}</td>
-                  <td className="px-4 py-3"><Link href={`/requests/${request.id}?action=offer`} className="inline-flex h-9 items-center gap-1 rounded border border-[var(--border)] px-3 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]">Taklif berish <ArrowUpRight size={14} aria-hidden="true" /></Link></td>
+                  <td data-label="Detal" className="px-4 py-3"><strong className="block text-sm font-medium">{request.partName}</strong>{request.condition && <span className="mt-1 block text-xs text-slate-500">{conditionLabel[request.condition] || request.condition}</span>}</td>
+                  <td data-label="Avtomobil" className="px-4 py-3 text-sm">{request.carBrand} {request.carModel}{request.year ? ` · ${request.year}` : ''}</td>
+                  <td data-label="Holat" className="px-4 py-3 text-sm text-slate-600">Ochiq</td>
+                  <td data-label="Hudud" className="px-4 py-3 text-sm text-slate-600">{request.region || 'Ko‘rsatilmagan'}</td>
+                  <td data-label="Takliflar" className="px-4 py-3 text-sm tabular-nums">{request.offersCount}</td>
+                  <td data-label="Sana" className="px-4 py-3 text-sm text-slate-600">{new Date(request.createdAt).toLocaleDateString('uz-UZ')}</td>
+                  <td data-label="Amal" className="px-4 py-3"><Link href={`/requests/${request.id}?action=offer`} className="inline-flex h-9 items-center gap-1 rounded border border-[var(--border)] px-3 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]">Taklif berish <ArrowUpRight size={14} aria-hidden="true" /></Link></td>
                 </tr>
               ))}
             </tbody>

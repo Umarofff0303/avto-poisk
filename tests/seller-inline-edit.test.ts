@@ -30,6 +30,19 @@ beforeEach(() => {
   mocks.index.mockResolvedValue(true);
 });
 describe('Seller inventory PATCH authorization and consistency', () => {
+  it.each([-1, 0.5, 2147483648])('rejects invalid stock %s', async quantity => {
+    expect((await PATCH(request({ quantity, updatedAt }), params)).status).toBe(400);
+    expect(mocks.tx.listing.updateMany).not.toHaveBeenCalled();
+  });
+  it('marks depleted inventory sold', async () => {
+    expect((await PATCH(request({ quantity: 0, updatedAt }), params)).status).toBe(200);
+    expect(mocks.tx.listing.updateMany.mock.calls[0][0].data).toMatchObject({ quantity: 0, status: 'SOLD' });
+  });
+  it('does not publish a draft when counting stock', async () => {
+    mocks.tx.listing.findFirst.mockResolvedValue({ status: 'DRAFT' });
+    expect((await PATCH(request({ quantity: 3, updatedAt }), params)).status).toBe(200);
+    expect(mocks.tx.listing.updateMany.mock.calls[0][0].data).toEqual({ quantity: 3 });
+  });
   it('rejects guests before reading inventory', async () => {
     mocks.auth.mockResolvedValue(null);
     expect((await PATCH(request({ status: 'SOLD', updatedAt }), params)).status).toBe(401);

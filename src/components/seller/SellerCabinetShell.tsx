@@ -5,11 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
-  ChevronRight,
+  PanelLeft,
   ClipboardList,
   FileSpreadsheet,
   Home,
-  MapPin,
   Menu,
   Package,
   Plus,
@@ -39,11 +38,15 @@ const sections = [
     ],
   },
   {
-    label: 'Do‘kon va mablag‘',
+    label: 'Moliya',
     links: [
       { href: '/seller/wallet', label: 'Hamyon va to‘lovlar', Icon: Wallet },
+    ],
+  },
+  {
+    label: 'Do‘kon',
+    links: [
       { href: '/seller/profile', label: 'Do‘kon profili', Icon: Store },
-      { href: '/seller/location', label: 'Manzil va xarita', Icon: MapPin },
     ],
   },
 ];
@@ -59,6 +62,8 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(localStorage.getItem('seller-nav') === 'compact'), []);
   const role = (session?.user as { role?: string } | undefined)?.role;
 
   useEffect(() => setMobileOpen(false), [pathname]);
@@ -72,7 +77,7 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
   }, [mobileOpen]);
 
   return (
-    <div className={styles.workspace}>
+    <div className={styles.workspace} data-compact={collapsed}>
       <header className={styles.header}>
         <div className={styles.headerBrand}>
           <Button
@@ -86,6 +91,10 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </Button>
+          <Button variant="ghost" className={styles.collapse} aria-label="Yon menyuni o‘zgartirish" aria-expanded={!collapsed}
+            onClick={() => { localStorage.setItem('seller-nav', collapsed ? 'full' : 'compact'); setCollapsed(!collapsed); }}>
+            <PanelLeft size={18} />
+          </Button>
           <Link href="/seller" className={styles.brand} aria-label="AvtoPoisk sotuvchi kabineti">
             <SuspensionIcon className={styles.brandIcon} strokeWidth={2.1} aria-hidden="true" />
             <span>AvtoPoisk</span>
@@ -94,19 +103,13 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
         <div className={styles.headerActions}>
-          <Link href="/catalog" className={styles.marketLink}>
-            Xaridor katalogi <ChevronRight size={15} aria-hidden="true" />
-          </Link>
           <UserNav user={session?.user} role={role} sellerWorkspace loading={status === 'loading'} />
         </div>
       </header>
 
-      <nav aria-label="Sotuvchi tezkor navigatsiyasi" className={styles.quickNav}>
-        {sections[0].links.map(({ href, label, Icon }) => <Link key={href} href={href} aria-current={isActive(pathname, href) ? 'page' : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>)}
-      </nav>
       {mobileOpen && <button type="button" aria-label="Menyuni yopish" className={styles.scrim} onClick={() => setMobileOpen(false)} />}
       <aside id="seller-navigation" className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`} aria-label="Sotuvchi bo‘limlari">
-        <div className={styles.shopLabel}>SOTUVCHI MARKAZI</div>
+        <div className={styles.shopLabel}><Store size={18} aria-hidden /><span className="truncate">{session?.user.name || "Sotuvchi"}</span></div>
         {sections.map((section) => (
           <section className={styles.navSection} key={section.label}>
             <h2 className={styles.sectionLabel}>{section.label}</h2>
@@ -114,7 +117,7 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
               {section.links.map(({ href, label, Icon }) => {
                 const active = isActive(pathname, href);
                 return (
-                  <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}>
+                  <Link key={href} title={label} aria-label={label} href={href} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined} className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}>
                     <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                     <span>{label}</span>
                   </Link>
@@ -128,6 +131,12 @@ export function SellerCabinetShell({ children }: { children: ReactNode }) {
       <main className={styles.main}>
         <div className={styles.content}>{children}</div>
       </main>
+      <nav className={styles.bottomNav} aria-label="Tezkor amallar">
+        {[sections[0].links[0], sections[0].links[1], sections[1].links[0], sections[0].links[2], sections[3].links[0]].map(({href, Icon, label}, index) =>
+          <Link key={href} href={href} aria-label={label} aria-current={isActive(pathname, href) ? 'page' : undefined}>
+            <Icon size={20} aria-hidden />{['Asosiy', 'E’lonlar', 'Yangi', 'So‘rovlar', 'Profil'][index]}
+          </Link>)}
+      </nav>
     </div>
   );
 }

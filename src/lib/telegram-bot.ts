@@ -5,6 +5,7 @@ import {
   type TelegramLinkedAccount,
 } from '@/lib/telegram-account-link';
 import { Bot, InlineKeyboard, InputFile, Keyboard } from 'grammy';
+import { adjustStock, inventoryPage, sellerKeyboard } from '@/lib/telegram-inventory';
 import { prisma } from '@/lib/prisma';
 import { queryCatalogDatabase } from '@/lib/catalog-search-service';
 import { removeListingFromIndex } from '@/lib/meilisearch';
@@ -254,8 +255,7 @@ export function getRoleStartKeyboard(role: 'BUYER' | 'SELLER' | 'ADMIN'): Inline
   if (role === 'ADMIN') {
     keyboard.webApp('🛡 Admin paneli', `${APP_URL}/admin`);
   } else if (role === 'SELLER') {
-    keyboard.webApp('🏪 Sotuvchi kabineti', `${APP_URL}/seller/listings`)
-      .webApp('📨 Mijoz so‘rovlari', `${APP_URL}/seller/requests`);
+    keyboard.append(sellerKeyboard(APP_URL));
   } else {
     keyboard.webApp('📝 So‘rov qoldirish', `${APP_URL}/requests?create=1`)
       .webApp('🏪 Sotuvchi bo‘lish', `${APP_URL}/seller/register`);
@@ -782,24 +782,12 @@ async function sendSellerMenu(ctx: any) {
       reply_markup: new InlineKeyboard().webApp('Admin panelini ochish', `${APP_URL}/admin`),
     });
   } else if (sellerUser?.role === 'SELLER') {
-    const store = sellerUser.storeName || sellerUser.name || 'Sizning do‘koningiz';
-    const balance = Number(sellerUser.walletBalance || 0).toLocaleString('uz-UZ');
-    await ctx.reply(
-      `🏪 <b>Sotuvchi Kabineti:</b> ${store}\n\n` +
-        `💰 <b>Hamyon balansi:</b> ${balance} so‘m\n` +
-        `📍 <b>Manzil:</b> ${sellerUser.marketAddress || sellerUser.region || 'Kiritilmagan'}\n\n` +
-        `Mahsulotlaringizni boshqarish yoki yangi detal joylash uchun quyidagi tugmalardan foydalaning:`,
-      {
-        parse_mode: 'HTML',
-        reply_markup: new InlineKeyboard()
-          .webApp('➕ Yangi e‘lon qo‘shish', `${APP_URL}/seller/listings/new`)
-          .row()
-          .webApp('📦 Mening e‘lonlarim', `${APP_URL}/seller/listings`)
-          .webApp('💰 Hamyon va balans', `${APP_URL}/seller/wallet`)
-          .row()
-          .webApp('🚀 Asosiy Mini App', APP_URL),
-      }
-    );
+    const store = sellerUser.storeName || sellerUser.name || 'Do‘kon';
+    const balance = formatSpaceGroupedNumber(Number(sellerUser.walletBalance));
+    const address = sellerUser.marketAddress || sellerUser.region || 'Manzil kiritilmagan';
+    await ctx.reply(['🏪 ' + store, '💰 ' + balance + ' so‘m', '📍 ' + address].join('\n'), {
+      reply_markup: sellerKeyboard(APP_URL),
+    });
   } else {
     await ctx.reply(
       `🏪 <b>AvtoPoisk-da o‘z do‘koningizni oching!</b>\n\n` +
@@ -1656,11 +1644,36 @@ export async function notifySellersAboutPartRequest(params: PartRequestNotificat
   }
 }
 
+bot.callbackQuery(/^stock:(?:(inc|dec):)?(\d{1,7})(?::([0-9a-z]{1,10}):([a-zA-Z0-9_-]{1,36}))?$/, async ctx => {
+  if (ctx.chat?.type !== 'private') return ctx.answerCallbackQuery({ text: 'Shaxsiy chatdan foydalaning.' });
+  const [, action, position, version, id] = ctx.match;
+  const page = Number(position);
+  const fromMenu = !ctx.callbackQuery.message?.text?.startsWith('📦 Mahsulot qoldig‘i');
+  try {
+    const changed = !action || (version && id && await adjustStock(ctx.from.id, id, version, action === 'inc' ? 1 : -1));
+    const view = await inventoryPage(ctx.from.id, page, APP_URL);
+    if (!view) return ctx.answerCallbackQuery({ text: 'Sotuvchi hisobi bilan /login orqali kiring.', show_alert: true });
+    await ctx.answerCallbackQuery({
+      text: changed ? (action ? 'Qoldiq saqlandi' : 'Qoldiq yangilandi') : 'O‘zgarish saqlanmadi. Joriy qoldiqni tekshiring.',
+      show_alert: !changed,
+    });
+    if (fromMenu) await ctx.reply(view.text, { reply_markup: view.keyboard });
+    else await ctx.editMessageText(view.text, { reply_markup: view.keyboard }).catch(error => {
+      if (!String(error).includes('message is not modified')) throw error;
+    });
+  } catch (error) {
+    console.error('[Telegram inventory]', error);
+    await ctx.answerCallbackQuery({ text: 'Qoldiqni /seller orqali tekshiring.', show_alert: true }).catch(() => {});
+  }
+});
+
 // 7. Weekly seller availability check callbacks (`[✅ Ha, aktiv]` / `[🔴 Sotildi]`)
-bot.callbackQuery(/^listing_ack:(.+)$/, async (ctx) => {
+bot.callbackQuery(/^listing_ack:([^:]+)(?::([a-z0-9]+))?$/, async (ctx) => {
   const listingId = ctx.match[1];
   const telegramId = ctx.from?.id;
-  if (!telegramId) return;
+  if (!telegramId || ctx.chat?.type !== 'private' || !ctx.match[2]) {
+    return ctx.answerCallbackQuery({ text: 'Qoldiqni /seller orqali tekshiring.', show_alert: true });
+  }
 
   try {
     const listing = await prisma.listing.findUnique({
@@ -1674,16 +1687,18 @@ bot.callbackQuery(/^listing_ack:(.+)$/, async (ctx) => {
     }
 
     const now = new Date();
-    await Promise.all([
-      prisma.listing.update({
-        where: { id: listing.id },
-        data: { status: 'ACTIVE', updatedAt: now },
-      }),
-      prisma.user.update({
-        where: { id: listing.seller.id },
-        data: { updatedAt: now },
-      }),
-    ]);
+    const updated = await prisma.listing.updateMany({
+      where: {
+        id: listing.id, status: 'ACTIVE', updatedAt: new Date(parseInt(ctx.match[2], 36)),
+        seller: { telegramId: BigInt(telegramId), role: { in: ['SELLER', 'ADMIN'] } },
+      },
+      data: { updatedAt: now },
+    });
+    if (!updated.count) {
+      await ctx.answerCallbackQuery({ text: 'E’lon o‘zgargan. Qoldiqni sotuvchi kabinetida tekshiring.', show_alert: true });
+      return;
+    }
+    await prisma.user.update({ where: { id: listing.seller.id }, data: { updatedAt: now } });
 
     await ctx.answerCallbackQuery({ text: '✅ E’lon faol deb tasdiqlandi!' });
     await ctx.editMessageText(
@@ -1697,10 +1712,12 @@ bot.callbackQuery(/^listing_ack:(.+)$/, async (ctx) => {
   }
 });
 
-bot.callbackQuery(/^listing_sold:(.+)$/, async (ctx) => {
+bot.callbackQuery(/^listing_sold:([^:]+)(?::([a-z0-9]+))?$/, async (ctx) => {
   const listingId = ctx.match[1];
   const telegramId = ctx.from?.id;
-  if (!telegramId) return;
+  if (!telegramId || ctx.chat?.type !== 'private' || !ctx.match[2]) {
+    return ctx.answerCallbackQuery({ text: 'Qoldiqni /seller orqali tekshiring.', show_alert: true });
+  }
 
   try {
     const listing = await prisma.listing.findUnique({
@@ -1713,11 +1730,18 @@ bot.callbackQuery(/^listing_sold:(.+)$/, async (ctx) => {
       return;
     }
 
+    const updated = await prisma.listing.updateMany({
+      where: {
+        id: listing.id, status: 'ACTIVE', updatedAt: new Date(parseInt(ctx.match[2], 36)),
+        seller: { telegramId: BigInt(telegramId), role: { in: ['SELLER', 'ADMIN'] } },
+      },
+      data: { status: 'SOLD', quantity: 0, updatedAt: new Date() },
+    });
+    if (!updated.count) {
+      await ctx.answerCallbackQuery({ text: 'E’lon o‘zgargan. Qoldiqni sotuvchi kabinetida tekshiring.', show_alert: true });
+      return;
+    }
     await Promise.all([
-      prisma.listing.update({
-        where: { id: listing.id },
-        data: { status: 'SOLD', updatedAt: new Date() },
-      }),
       prisma.user.update({
         where: { id: listing.seller.id },
         data: { updatedAt: new Date() },
@@ -1770,6 +1794,8 @@ export async function sendSellerListingFreshnessPrompt(params: {
   listingId: string;
   title: string;
   priceUzs: number;
+  quantity: number | null;
+  updatedAt: Date;
 }): Promise<boolean> {
   if (!isBotConfigured) {
     console.log('[BOT DISABLED] Skipping freshness reminder for listing', params.listingId);
@@ -1777,9 +1803,10 @@ export async function sendSellerListingFreshnessPrompt(params: {
   }
 
   try {
+    const key = params.listingId + ':' + params.updatedAt.getTime().toString(36);
     const keyboard = new InlineKeyboard()
-      .text('✅ Ha, aktiv', `listing_ack:${params.listingId}`)
-      .text('🔴 Sotildi', `listing_sold:${params.listingId}`)
+      .text('✅ Sotuvda', `listing_ack:${key}`)
+      .text('🔴 Hammasi tugadi', `listing_sold:${key}`)
       .row()
       .webApp('📱 E’lonlarni boshqarish', `${APP_URL}/seller/listings`);
 
@@ -1790,6 +1817,7 @@ export async function sendSellerListingFreshnessPrompt(params: {
     const text =
       `📦 <b>E’lon dolzarbligini tekshirish</b>\n\n` +
       `🔧 <b>${escapeHtml(params.title)}</b>\n` +
+      `Qoldiq · ${params.quantity === null ? 'Belgilanmagan' : params.quantity + ' dona'}\n` +
       `💰 <b>Narxi:</b> ${priceLine}\n\n` +
       `<i>Ushbu ehtiyot qism hali ham sotuvda bormi? Bir tugma bilan tasdiqlang:</i>`;
 

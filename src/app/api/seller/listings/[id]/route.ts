@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { ListingStatus } from '@prisma/client';
 import { ListingUpdateSchema, calculateListingPrices, isValidExchangeRate } from '@/lib/listing-update';
 import { listingInclude, serializeListing } from '@/lib/listing-data';
-import { indexListing } from '@/lib/meilisearch';
+import { z } from 'zod';
+import { indexListing, removeListingFromIndex } from '@/lib/meilisearch';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -22,6 +23,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (!current) return { error: 'NOT_FOUND', status: 404, message: 'E’lon topilmadi.' } as const;
       if (!['ACTIVE', 'SOLD', 'DRAFT'].includes(current.status)) return { error: 'MODERATED', status: 409, message: 'Ushbu e’lonni jadvalda tahrirlab bo‘lmaydi.' } as const;
 
+      let status = data.status;
+      let quantity = data.quantity;
+      if (quantity !== undefined && current.status !== 'DRAFT') {
+        status = quantity === 0 ? 'SOLD' : 'ACTIVE';
+      }
+      if (status === 'SOLD') quantity = 0;
+      if (status === 'ACTIVE' && (quantity ?? current.quantity) === 0) {
+        return { error: 'NO_STOCK', status: 409, message: 'Avval qoldiqni kiriting.' } as const;
+      }
+
       // Handle updating compatible models
       if (data.carModelIds && data.carModelIds.length > 0) {
         if (tx.carModel) {
@@ -33,16 +44,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             return { error: 'INVALID_MODEL', status: 400, message: 'Tanlangan modellardan biri bazada topilmadi.' } as const;
           }
         }
-        if (tx.listingCarModel) {
-          await tx.listingCarModel.deleteMany({ where: { listingId: id } });
-          await tx.listingCarModel.createMany({
-            data: data.carModelIds.map(mId => ({ listingId: id, carModelId: mId })),
-          });
-        }
+
       }
 
       // Check model requirement when activating
-      if (data.status === 'ACTIVE' && (!data.carModelIds || data.carModelIds.length === 0)) {
+      if (status === 'ACTIVE' && current.status !== 'ACTIVE' && (!data.carModelIds || data.carModelIds.length === 0)) {
         const modelCount = tx.listingCarModel
           ? await tx.listingCarModel.count({ where: { listingId: id } })
           : 1;
@@ -67,21 +73,44 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         data: {
           ...prices,
           ...(data.currency ? { currency: data.currency } : {}),
-          ...(data.status ? { status: data.status } : {}),
+          ...(status ? { status } : {}),
+          ...(quantity !== undefined ? { quantity } : {}),
           ...(data.deliveryAvailable !== undefined ? { deliveryAvailable: data.deliveryAvailable } : {}),
           ...(data.deliveryDetails !== undefined ? { deliveryDetails: data.deliveryDetails } : {}),
         },
       });
       if (update.count !== 1) return { error: 'CONFLICT', status: 409, message: 'E’lon boshqa oynada o‘zgargan. Jadvalni yangilang.' } as const;
+      // Only replace fitments after the optimistic version check succeeds.
+      if (data.carModelIds) {
+        await tx.listingCarModel.deleteMany({ where: { listingId: id } });
+        await tx.listingCarModel.createMany({
+          data: data.carModelIds.map(carModelId => ({ listingId: id, carModelId })),
+        });
+      }
       const listing = await tx.listing.findUniqueOrThrow({ where: { id }, include: listingInclude });
-      return { listing: serializeListing(listing) };
+      return { listing: serializeListing(listing), quantity: listing.quantity };
     });
     if ('error' in result) return NextResponse.json({ error: result.error, message: result.message }, { status: result.status });
     // Index SOLD as well: the public ACTIVE filter removes unavailable stock.
     const indexed = await indexListing(result.listing);
-    return NextResponse.json({ listing: result.listing, searchSyncPending: !indexed });
+    return NextResponse.json({ listing: { ...result.listing, quantity: result.quantity }, searchSyncPending: !indexed });
   } catch (error) {
     console.error('[Seller listing update]', error);
     return NextResponse.json({ error: 'UPDATE_FAILED', message: 'Saqlab bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 500 });
   }
+}
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth();
+  const sellerId = session?.user?.id;
+  if (!sellerId) return NextResponse.json({ message: 'Avval tizimga kiring.' }, { status: 401 });
+  const version = z.iso.datetime().safeParse(req.nextUrl.searchParams.get('updatedAt'));
+  if (!version.success) return NextResponse.json({ message: 'E’lon versiyasi noto‘g‘ri.' }, { status: 400 });
+  const { id } = await params;
+  const result = await prisma.listing.deleteMany({
+    where: { id, sellerId, seller: { role: { in: ['SELLER', 'ADMIN'] } }, updatedAt: new Date(version.data) },
+  });
+  if (!result.count) return NextResponse.json({ message: 'E’lon topilmadi yoki o‘zgargan. Ro‘yxatni yangilang.' }, { status: 409 });
+  await removeListingFromIndex(id);
+  return NextResponse.json({ ok: true });
 }

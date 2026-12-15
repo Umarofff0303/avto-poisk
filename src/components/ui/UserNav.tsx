@@ -73,8 +73,7 @@ export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = 
       {seller ? <>
         <Link href="/seller/listings" className={menuLink}>Mening e’lonlarim</Link>
         <Link href="/seller/listings/new" className={menuLink}>E’lon berish</Link>
-        <Link href="/seller/location" className={menuLink}>Lokatsiya (Yandex link)</Link>
-        <Link href="/seller/profile" className={menuLink}>Do‘kon manzili</Link>
+        <Link href="/seller/profile" className={menuLink}>Do‘kon profili</Link>
         <Link href="/seller/import" className={menuLink}>Ommaviy yuklash</Link>
         <SellerWalletLink />
       </> : <Link href="/seller/register" className={menuLink}>Do‘kon ochish</Link>}
@@ -95,7 +94,8 @@ export function UserNav({ user, role, adminWorkspace = false, sellerWorkspace = 
         <div className={`mb-1 border-b px-3 py-2 ${buyerWorkspace ? 'border-[#E2E5EA]' : 'border-[#E2E5EA]'}`}><p className="truncate text-sm font-bold">{user.name || 'Profil'}</p><p className={`text-xs ${buyerWorkspace ? 'text-[#667085]' : 'text-[#667085]'}`}>{isAdmin ? buyerWorkspace ? 'Admin' : 'Administrator' : seller ? 'Sotuvchi' : 'Xaridor'}</p></div>
         {isAdmin && <Link href="/admin" className="flex items-center gap-2 rounded px-3 py-2.5 text-sm font-semibold text-[var(--accent-hover)] hover:bg-[var(--accent-soft)]"><ShieldCheck size={15} aria-hidden="true" />Admin paneli</Link>}
         <Link href="/profile" className={buyerWorkspace ? buyerMenuLink : menuLink}>Mening profilim</Link>
-        {!isAdmin && <Link href="/requests" className={buyerWorkspace ? buyerMenuLink : menuLink}>{seller ? 'Mijoz so‘rovlari' : 'So‘rovlarim'}</Link>}
+        {sellerWorkspace && <Link href="/catalog" className={menuLink}>Xaridor katalogi</Link>}
+        {!isAdmin && <Link href={sellerWorkspace ? '/seller/requests' : '/requests'} className={buyerWorkspace ? buyerMenuLink : menuLink}>{seller ? 'Mijoz so‘rovlari' : 'So‘rovlarim'}</Link>}
         {buyerWorkspace && !isAdmin && <button type="button" onClick={() => window.dispatchEvent(new Event('avtopoisk-help'))} className={`${buyerMenuLink} w-full text-left`}>AI yordamchi</button>}
         {buyerWorkspace && seller && <Link href="/seller/listings" className={buyerMenuLink}>Sotuvchi kabineti</Link>}
         {buyerWorkspace && !seller && !isAdmin && <Link href="/seller/register" className={buyerMenuLink}>Sotuvchi bo‘lish</Link>}
